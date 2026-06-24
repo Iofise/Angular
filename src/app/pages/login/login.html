@@ -1,0 +1,36 @@
+<div class="login-container">
+  <nz-card nzTitle="Autentificare - Cabane Bran" class="login-card">
+
+    <form nz-form [formGroup]="loginForm" (ngSubmit)="submitForm()" nzLayout="vertical" method="post" action="javascript:void(0);">
+
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Te rugăm să introduci un email valid!">
+          <nz-input-group nzPrefixIcon="user">
+            <input type="email" nz-input formControlName="email" id="email" name="email" placeholder="Email (ex: eve.holt@reqres.in)" autocomplete="username" />
+          </nz-input-group>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Te rugăm să introduci parola!">
+          <nz-input-group nzPrefixIcon="lock">
+            <input type="password" nz-input formControlName="password" id="password" name="password" placeholder="Parolă" autocomplete="current-password" />
+          </nz-input-group>
+        </nz-form-control>
+      </nz-form-item>
+
+      <div class="form-actions" style="margin-bottom: 20px;">
+        <label nz-checkbox formControlName="remember">Ține-mă minte (Remember me)</label>
+      </div>
+
+      <button nz-button nzType="primary" nzBlock nzSize="large" type="submit" [nzLoading]="isLoading()">
+        Intră în cont
+      </button>
+
+      <div style="text-align: center; margin-top: 20px;">
+        Nu ai cont? <a routerLink="/register">Înregistrează-te acum!</a>
+      </div>
+
+    </form>
+  </nz-card>
+</div>

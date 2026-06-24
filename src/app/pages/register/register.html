@@ -1,0 +1,48 @@
+<div class="register-container">
+  <nz-card nzTitle="Creează un cont - Cabane Bran" class="register-card">
+    <form nz-form [formGroup]="registerForm" (ngSubmit)="submitForm()">
+
+      <div nz-row [nzGutter]="16">
+        <div nz-col nzSpan="12">
+          <nz-form-item>
+            <nz-form-control nzErrorTip="Te rugăm să introduci prenumele!">
+              <input type="text" nz-input formControlName="firstName" placeholder="Prenume" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <div nz-col nzSpan="12">
+          <nz-form-item>
+            <nz-form-control nzErrorTip="Te rugăm să introduci numele!">
+              <input type="text" nz-input formControlName="lastName" placeholder="Nume" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Te rugăm să introduci un email valid!">
+          <input type="email" nz-input formControlName="email" placeholder="Adresa de email" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Minim 6 caractere: o literă mare, una mică, o cifră și un caracter special!">
+          <input type="password" nz-input formControlName="password" placeholder="Parolă" (ngModelChange)="updateConfirmValidator()" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Parolele nu se potrivesc!">
+          <input type="password" nz-input formControlName="confirmPassword" placeholder="Confirmă Parola" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <button nz-button class="register-form-button register-form-margin" [nzType]="'primary'" nzBlock>Înregistrează-te</button>
+
+      <div class="login-link">
+        Ai deja cont? <a routerLink="/login">Autentifică-te aici.</a>
+      </div>
+
+    </form>
+  </nz-card>
+</div>
