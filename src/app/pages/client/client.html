@@ -1,0 +1,156 @@
+<div class="client-wrapper">
+
+  <div class="dashboard-header">
+    <div>
+      <a routerLink="/landing" class="brand-link">BookingCabins</a>
+      <h1>Bine ai venit, {{ firstName }}!</h1>
+      <p>Alege refugiul perfect și gestionează-ți vacanțele.</p>
+    </div>
+    <button nz-button nzType="default" nzDanger (click)="logout()">Deconectare</button>
+  </div>
+
+  <div class="custom-tabs">
+    <div class="tab-item" [class.active]="activeTab() === 'rezervare'" (click)="activeTab.set('rezervare')">Rezervările Mele</div>
+    <div class="tab-item" [class.active]="activeTab() === 'cont'" (click)="activeTab.set('cont')">Setări Cont</div>
+  </div>
+
+  @if (activeTab() === 'rezervare') {
+    <div class="fade-in">
+
+      <div class="dashboard-card form-card">
+        <div class="card-header">
+          <h3> Programează o nouă vacanță</h3>
+        </div>
+        <div class="card-body">
+
+          <div class="reservation-layout">
+
+            <div class="layout-image-zone">
+              @if (selectedCabin()) {
+                <div class="cabin-side-image fade-in">
+                  <img [src]="cabinImages[selectedCabin()]" [alt]="selectedCabin()" />
+                  <div class="preview-overlay">
+                    <span>Ai selectat:</span>
+                    <strong>{{ selectedCabin() }}</strong>
+                  </div>
+                </div>
+              } @else {
+                <div class="cabin-side-placeholder">
+                  <div class="placeholder-content">
+                    <span style="font-size: 36px;">🏕️</span>
+                    <p>Selectează o unitate pentru a vedea previzualizarea</p>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="layout-form-zone">
+              <form nz-form [formGroup]="bookingForm" nzLayout="vertical" (ngSubmit)="submitBooking()">
+
+                <nz-form-item>
+                  <nz-form-label nzRequired>Alege Unitatea</nz-form-label>
+                  <nz-form-control>
+                    <nz-select formControlName="cabinType" nzSize="large">
+                      <nz-option nzValue="A-Frame Panoramic" nzLabel="A-Frame Panoramic"></nz-option>
+                      <nz-option nzValue="Cabana Tradițională" nzLabel="Cabana Tradițională"></nz-option>
+                      <nz-option nzValue="Tiny House" nzLabel="Tiny House"></nz-option>
+                    </nz-select>
+                  </nz-form-control>
+                </nz-form-item>
+
+                <nz-form-item>
+                  <nz-form-label nzRequired>Data Sosirii (Check-in)</nz-form-label>
+                  <nz-form-control>
+                    <input type="date" formControlName="checkIn" [min]="todayDate" class="date-picker-input" />
+                  </nz-form-control>
+                </nz-form-item>
+
+                <nz-form-item>
+                  <nz-form-label nzRequired>Data Plecării (Check-out)</nz-form-label>
+                  <nz-form-control>
+                    <input type="date" formControlName="checkOut" [min]="bookingForm.value.checkIn || todayDate" class="date-picker-input" />
+                  </nz-form-control>
+                </nz-form-item>
+
+                <div class="form-actions" style="margin-top: 24px;">
+                  <button nz-button nzType="primary" nzSize="large" nzBlock [disabled]="!bookingForm.valid">Trimite Cererea de Rezervare</button>
+                </div>
+              </form>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <div class="dashboard-card">
+        <div class="card-header">
+          <h3> Istoric Rezervări</h3>
+        </div>
+        <div class="card-body">
+          <nz-table #clientTable [nzData]="myReservations()" nzBordered>
+            <thead>
+            <tr>
+              <th>Cabană</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Preț Total</th>
+              <th>Status</th>
+              <th>Acțiune</th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (data of clientTable.data; track data.id) {
+                <tr>
+                  <td><strong>{{ data.cabinType }}</strong></td>
+                  <td>{{ data.checkIn }}</td>
+                  <td>{{ data.checkOut }}</td>
+                  <td>{{ data.price }} lei</td>
+                  <td><nz-tag [nzColor]="getStatusColor(data.status)">{{ data.status }}</nz-tag></td>
+                  <td>
+                    <button nz-button nzDanger nzSize="small" nz-popconfirm nzPopconfirmTitle="Sigur vrei să anulezi această rezervare?" (nzOnConfirm)="deleteMyReservation(data.id, data.status)">Anulează</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+
+          @if (myReservations().length === 0) {
+            <div class="empty-state">
+              Nu ai nicio rezervare activă momentan.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (activeTab() === 'cont') {
+    <div class="dashboard-grid fade-in">
+      <div class="dashboard-card profile-summary-card">
+        <div class="card-body">
+          <div class="avatar-placeholder admin-avatar">
+            <i nz-icon nzType="user" style="font-size: 36px;"></i>
+          </div>
+          <h2>{{ currentUserName }}</h2>
+          <p class="user-email">{{ currentUserEmail }}</p>
+          <nz-tag nzColor="blue">Client Platformă</nz-tag>
+        </div>
+      </div>
+      <div class="dashboard-card account-card">
+        <div class="card-header">
+          <h3>Date Personale</h3>
+        </div>
+        <div class="card-body">
+          <form nz-form [formGroup]="accountForm" nzLayout="vertical" (ngSubmit)="updateAccount()">
+            <nz-form-item><nz-form-label>Prenume</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="firstName"/></nz-form-control></nz-form-item>
+            <nz-form-item><nz-form-label>Nume</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="lastName"/></nz-form-control></nz-form-item>
+            <nz-form-item><nz-form-label>Email (Nu se poate modifica)</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="email"/></nz-form-control></nz-form-item>
+            <nz-form-item><nz-form-label>Noua Parolă</nz-form-label><nz-form-control><input type="password" nz-input nzSize="large" formControlName="password"/></nz-form-control></nz-form-item>
+            <button nz-button nzType="primary" nzSize="large" [disabled]="!accountForm.valid">Actualizează Contul</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+</div>

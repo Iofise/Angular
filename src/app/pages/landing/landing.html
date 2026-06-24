@@ -1,0 +1,71 @@
+<div class="landing-page">
+
+  <header class="navbar">
+
+    <div class="nav-brand">
+
+      <a nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click" class="hamburger-icon">
+        <span>☰</span>
+      </a>
+
+      <nz-dropdown-menu #menu="nzDropdownMenu">
+        <ul nz-menu>
+          <li nz-menu-item> Acasă</li>
+          <li nz-menu-item> Prețuri și Oferte</li>
+          <li nz-menu-item> Despre Noi</li>
+          <li nz-menu-item> Contact</li>
+        </ul>
+      </nz-dropdown-menu>
+
+      <a href="/landing" class="logo" style="text-decoration: none;">
+        BookingCabins
+      </a>
+    </div>
+
+    <div class="nav-actions">
+      @if (!isLoggedIn()) {
+        <button nz-button nzType="text" routerLink="/login">Autentificare</button>
+        <button nz-button nzType="primary" routerLink="/register">Înregistrare Gratuită</button>
+      } @else {
+        @if (userRole() === 'admin') {
+          <button nz-button nzType="primary" (click)="goToDashboard('gestiune')">Administrare</button>
+        } @else {
+          <button nz-button nzType="primary" (click)="goToDashboard('cont')">Contul Meu</button>
+        }
+      }
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-overlay">
+      <h1>Evadează în natură, aproape de Brașov</h1>
+      <p>Alege refugiul perfect și rezervă-l instant prin platforma noastră modernă.</p>
+
+      @if (!isLoggedIn()) {
+        <button nz-button nzType="primary" nzSize="large" routerLink="/register">Găsește-ți cabana</button>
+      } @else {
+        <button nz-button nzType="primary" nzSize="large" (click)="goToDashboard('rezervare')">Rezervă Acum!</button>
+      }
+    </div>
+  </section>
+
+  <section class="showcase">
+    <h2>Unitățile noastre de cazare din Bran</h2>
+    <div class="cabins-grid">
+      @for (cabin of cabins; track cabin.title) {
+        <nz-card nzHoverable [nzCover]="coverTemplate" class="cabin-card">
+          <nz-card-meta [nzTitle]="cabin.title" [nzDescription]="cabin.price + ' lei / noapte'"></nz-card-meta>
+
+          <ng-template #coverTemplate>
+            <img [src]="cabin.image" [alt]="cabin.title" class="card-img" />
+          </ng-template>
+        </nz-card>
+      }
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 BookingCabins. Toate drepturile rezervate.</p>
+    <p class="subtitle">Proiect - Informatică Aplicată, UniTBV</p>
+  </footer>
+</div>
