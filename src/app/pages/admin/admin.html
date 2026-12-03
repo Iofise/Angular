@@ -2,39 +2,49 @@
 
   <div class="dashboard-header">
     <div>
-      <a routerLink="/landing" class="brand-link"> BookingCabins</a>
-      <h1>Panou de Control, {{ firstName }}!</h1>
-      <p>Gestionează centralizat toate rezervările și configurează platformei.</p>
+      <a routerLink="/landing" class="brand-link">BookingCabins</a>
+      <h1>Panou de control, {{ firstName }}</h1>
+      <p>Gestionează centralizat rezervările și configurările platformei.</p>
+
+      <dl class="admin-stats">
+        <div><dt>Rezervări active</dt><dd>{{ stats().active }}</dd></div>
+        <div><dt>Încasat</dt><dd>{{ stats().incasat | lei }}</dd></div>
+        <div><dt>De încasat</dt><dd>{{ stats().deIncasat | lei }}</dd></div>
+      </dl>
     </div>
-    <button nz-button nzType="default" nzDanger (click)="logout()">Deconectare</button>
+    <button nz-button nzType="default" (click)="logout()">Deconectare</button>
   </div>
 
   <div class="custom-tabs">
-    <div class="tab-item" [class.active]="activeTab() === 'gestiune'" (click)="activeTab.set('gestiune')">Gestiune Rezervări</div>
-    <div class="tab-item" [class.active]="activeTab() === 'cont'" (click)="activeTab.set('cont')">Setări Administrator</div>
+    <div class="tab-item" [class.active]="activeTab() === 'gestiune'" (click)="activeTab.set('gestiune')">Rezervări</div>
+    <div class="tab-item" [class.active]="activeTab() === 'calendar'" (click)="activeTab.set('calendar')">Ocupare</div>
+    <div class="tab-item" [class.active]="activeTab() === 'cont'" (click)="activeTab.set('cont')">Setări administrator</div>
   </div>
 
   @if (activeTab() === 'gestiune') {
     <div class="fade-in">
-      <div class="dashboard-card">
+      <section class="dashboard-card">
         <div class="card-header header-flex">
-          <h3>📋 Toate Rezervările din Sistem</h3>
+          <h3>Toate rezervările</h3>
           <div class="toolbar-actions">
-            <input type="text" nz-input placeholder="Caută client sau cabană..." [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" class="search-input" />
-            <button nz-button nzType="primary" (click)="openCustomModal()">+ Adaugă Rezervare</button>
+            <input type="text" nz-input placeholder="Caută client sau cabană" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" class="search-input" />
+            <button nz-button nzType="primary" (click)="openCustomModal()">Adaugă rezervare</button>
           </div>
         </div>
+
         <div class="card-body">
-          <nz-table #filterTable [nzData]="filteredReservations()" nzBordered>
+          <nz-table #filterTable [nzData]="filteredReservations()">
             <thead>
             <tr>
               <th [nzSortFn]="sortByName">Client</th>
               <th [nzSortFn]="sortByType">Cabană</th>
-              <th>Check-in</th>
-              <th>Check-out</th>
+              <th>Sosire</th>
+              <th>Plecare</th>
+              <th>Oaspeți</th>
               <th [nzSortFn]="sortByPrice">Preț</th>
+              <th>Plată</th>
               <th>Status</th>
-              <th>Acțiuni</th>
+              <th></th>
             </tr>
             </thead>
             <tbody>
@@ -44,10 +54,19 @@
                   <td>{{ data.cabinType }}</td>
                   <td>{{ data.checkIn }}</td>
                   <td>{{ data.checkOut }}</td>
-                  <td>{{ data.price }} lei</td>
-                  <td><nz-tag [nzColor]="getStatusColor(data.status)">{{ data.status }}</nz-tag></td>
+                  <td>{{ data.guests }}</td>
+                  <td>{{ data.price | lei }}</td>
                   <td>
-                    <button nz-button nzSize="small" (click)="openCustomModal(data)" style="margin-right: 8px;">Editează</button>
+                    <span class="payment-cell">
+                      <nz-tag [nzColor]="paymentColors[data.paymentStatus] || 'default'">{{ data.paymentStatus || 'Neachitat' }}</nz-tag>
+                      @if (data.amountPaid > 0) {
+                        <span class="pay-note">{{ data.amountPaid | lei }} din {{ data.price | lei }}</span>
+                      }
+                    </span>
+                  </td>
+                  <td><nz-tag [nzColor]="statusColors[data.status] || 'default'">{{ data.status }}</nz-tag></td>
+                  <td class="action-cell">
+                    <button nz-button nzSize="small" (click)="openCustomModal(data)">Editează</button>
                     <button nz-button nzDanger nzSize="small" nz-popconfirm nzPopconfirmTitle="Ștergi această rezervare?" (nzOnConfirm)="delete(data.id)">Șterge</button>
                   </td>
                 </tr>
@@ -55,65 +74,158 @@
             </tbody>
           </nz-table>
         </div>
-      </div>
+      </section>
+    </div>
+  }
+
+  @if (activeTab() === 'calendar') {
+    <div class="fade-in">
+      <section class="dashboard-card">
+        <div class="card-header">
+          <h3>Ocuparea unităților</h3>
+        </div>
+        <div class="card-body">
+          <p class="calendar-hint">
+            Selectează un interval liber ca să deschizi direct formularul de rezervare, precompletat.
+          </p>
+          <app-availability-calendar (rangeChange)="onCalendarRange($event)"></app-availability-calendar>
+        </div>
+      </section>
     </div>
   }
 
   @if (activeTab() === 'cont') {
     <div class="dashboard-grid fade-in">
-      <div class="dashboard-card profile-summary-card">
+
+      <section class="dashboard-card profile-summary-card">
         <div class="card-body">
-          <div class="avatar-placeholder admin-avatar">
-            <i nz-icon nzType="safety-certificate" style="font-size: 36px;"></i>
+
+          <div class="avatar-wrapper" (click)="fileInput.click()" role="button" tabindex="0" (keydown.enter)="fileInput.click()">
+            @if (profileImageUrl()) {
+              <img [src]="profileImageUrl()" alt="Poza de profil" class="profile-img" loading="lazy" />
+            } @else {
+              <svg class="default-avatar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            }
+            <div class="avatar-overlay">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)" />
           </div>
+
           <h2>{{ currentUserName }}</h2>
           <p class="user-email">{{ currentUserEmail }}</p>
-          <nz-tag nzColor="gold">Super Administrator</nz-tag>
+          <nz-tag nzColor="gold">Administrator</nz-tag>
         </div>
-      </div>
-      <div class="dashboard-card account-card">
+      </section>
+
+      <section class="dashboard-card account-card">
         <div class="card-header">
-          <h3>Editează Datele de Administrator</h3>
+          <h3>Datele contului</h3>
         </div>
         <div class="card-body">
           <form nz-form [formGroup]="accountForm" nzLayout="vertical" (ngSubmit)="updateAccount()">
-            <nz-form-item><nz-form-label>Prenume</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="firstName"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Nume Sistem</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="lastName"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Email (Securizat)</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="email"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Noua Parolă</nz-form-label><nz-form-control><input type="password" nz-input nzSize="large" formControlName="password"/></nz-form-control></nz-form-item>
-            <button nz-button nzType="primary" nzSize="large" [disabled]="!accountForm.valid">Salvează Modificările</button>
+            <div class="field-row">
+              <nz-form-item>
+                <nz-form-label>Prenume</nz-form-label>
+                <nz-form-control><input nz-input formControlName="firstName" /></nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Nume</nz-form-label>
+                <nz-form-control><input nz-input formControlName="lastName" /></nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <nz-form-item>
+              <nz-form-label>Email</nz-form-label>
+              <nz-form-control>
+                <input nz-input formControlName="email" />
+                <p class="field-help">Emailul contului de administrator nu poate fi schimbat.</p>
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <nz-form-label>Parolă nouă</nz-form-label>
+              <nz-form-control>
+                <input type="password" nz-input formControlName="password" autocomplete="new-password" />
+                @if (accountForm.get('password')?.hasError('passwordStrength')) {
+                  <p class="password-hint">Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.</p>
+                }
+              </nz-form-control>
+            </nz-form-item>
+
+            <button nz-button nzType="primary" [disabled]="!accountForm.valid">Salvează modificările</button>
           </form>
         </div>
-      </div>
+      </section>
     </div>
   }
 </div>
 
 @if (isCustomModalVisible()) {
   <div class="custom-modal-backdrop" (click)="closeCustomModal()"></div>
-  <div class="custom-modal-window fade-in">
+
+  <div class="custom-modal-window fade-in" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
     <div class="modal-header">
-      <h3>{{ editingId ? 'Editează Rezervarea' : 'Adaugă Rezervare' }}</h3>
-      <span class="close-btn" (click)="closeCustomModal()">✖</span>
+      <h3 id="admin-modal-title">{{ editingId ? 'Editează rezervarea' : 'Adaugă rezervare' }}</h3>
+      <button type="button" class="close-btn" (click)="closeCustomModal()" aria-label="Închide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
     </div>
+
     <div class="modal-body">
       <form nz-form [formGroup]="reservationForm" nzLayout="vertical">
-        <nz-form-item><nz-form-label nzRequired>Nume Client</nz-form-label><nz-form-control><input nz-input formControlName="clientName" /></nz-form-control></nz-form-item>
+
         <nz-form-item>
-          <nz-form-label nzRequired>Tip Cabană</nz-form-label>
+          <nz-form-label nzRequired>Nume client</nz-form-label>
+          <nz-form-control><input nz-input formControlName="clientName" /></nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label nzRequired>Cabană</nz-form-label>
           <nz-form-control>
             <nz-select formControlName="cabinType">
-              <nz-option nzValue="A-Frame Panoramic" nzLabel="A-Frame Panoramic"></nz-option>
-              <nz-option nzValue="Cabana Tradițională" nzLabel="Cabana Tradițională"></nz-option>
-              <nz-option nzValue="Tiny House" nzLabel="Tiny House"></nz-option>
+              @for (cabin of cabins; track cabin.name) {
+                <nz-option [nzValue]="cabin.name" [nzLabel]="cabin.name + ' — ' + cabin.capacity"></nz-option>
+              }
             </nz-select>
           </nz-form-control>
         </nz-form-item>
-        <div nz-row [nzGutter]="16">
-          <div nz-col nzSpan="12"><nz-form-item><nz-form-label nzRequired>Check-in</nz-form-label><nz-form-control><input type="date" nz-input formControlName="checkIn" class="date-picker-input" /></nz-form-control></nz-form-item></div>
-          <div nz-col nzSpan="12"><nz-form-item><nz-form-label nzRequired>Check-out</nz-form-label><nz-form-control><input type="date" nz-input formControlName="checkOut" class="date-picker-input" /></nz-form-control></nz-form-item></div>
+
+        <!-- Grilă CSS în locul lui nz-row / nz-col, care avea nevoie de NzGridModule -->
+        <div class="field-row">
+          <nz-form-item>
+            <nz-form-label nzRequired>Sosire</nz-form-label>
+            <nz-form-control><input type="date" nz-input formControlName="checkIn" class="date-picker-input" /></nz-form-control>
+          </nz-form-item>
+          <nz-form-item>
+            <nz-form-label nzRequired>Plecare</nz-form-label>
+            <nz-form-control><input type="date" nz-input formControlName="checkOut" class="date-picker-input" /></nz-form-control>
+          </nz-form-item>
         </div>
-        <nz-form-item><nz-form-label nzRequired>Preț Total (lei)</nz-form-label><nz-form-control><nz-input-number formControlName="price" [nzMin]="0" style="width: 100%;"></nz-input-number></nz-form-control></nz-form-item>
+
+        <div class="field-row">
+          <nz-form-item>
+            <nz-form-label nzRequired>Oaspeți</nz-form-label>
+            <nz-form-control>
+              <nz-input-number formControlName="guests" [nzMin]="1" [nzMax]="maxGuests" style="width: 100%;"></nz-input-number>
+              @if (reservationForm.value.cabinType) {
+                <p class="field-help">Maximum {{ maxGuests }} pentru această unitate.</p>
+              }
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <nz-form-item>
+          <nz-form-label nzRequired>Preț total (lei)</nz-form-label>
+          <nz-form-control>
+            <nz-input-number formControlName="price" [nzMin]="0" style="width: 100%;"></nz-input-number>
+          </nz-form-control>
+        </nz-form-item>
+
         <nz-form-item>
           <nz-form-label nzRequired>Status</nz-form-label>
           <nz-form-control>
@@ -124,10 +236,12 @@
             </nz-select>
           </nz-form-control>
         </nz-form-item>
+
       </form>
     </div>
+
     <div class="modal-footer">
-      <button nz-button nzType="default" (click)="closeCustomModal()" style="margin-right: 12px; background: transparent; color: white;">Anulează</button>
+      <button nz-button nzType="default" (click)="closeCustomModal()">Anulează</button>
       <button nz-button nzType="primary" (click)="saveCustomReservation()" [disabled]="!reservationForm.valid">Salvează</button>
     </div>
   </div>

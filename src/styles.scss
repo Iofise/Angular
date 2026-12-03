@@ -1,295 +1,599 @@
-/* ========================================================= */
-/* TEMATICA PREMIUM COZY CABIN (Rich Saturated Dark/Warm)    */
-/* ========================================================= */
+/* =========================================================
+   BookingCabins — SISTEM DE DESIGN
+   Fișier: src/styles.scss
+   ========================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600;700&display=swap');
 
+html { scroll-behavior: smooth; }
+
+/* =========================================================
+   1. TOKENS
+   ========================================================= */
 :root {
   color-scheme: dark;
-  --bg-darkest: #1F1916;
-  --bg-card: #3A231C;
-  --bg-hover: #4D3027;
-  --accent-fire: #D97D38;
-  --accent-red: #B53F2B;
-  --text-cream: #FFF8E7;
-  --text-muted: #BCAC9F;
-  --border-cozy: #5C3D32;
+
+  /* Suprafețe */
+  --ink:       #100C0A;
+  --surface:   #191412;
+  --surface-2: #201A17;
+  --surface-3: #2A221D;
+  --void:      #0A0807;
+
+  /* Contururi */
+  --hairline:      rgba(255, 255, 255, 0.07);
+  --hairline-soft: rgba(255, 255, 255, 0.045);
+  --hairline-hi:   rgba(255, 255, 255, 0.12);
+
+  /* Accent — cupru ars, desaturat.
+     Două valori: una pentru suprafețe pline, una pentru text. */
+  --ember:      #A0602F;   /* butoane, tab activ, borduri active */
+  --ember-hi:   #B87038;   /* hover pe suprafață plină */
+  --ember-deep: #7A4A24;   /* apăsat / muchii */
+  --ember-text: #C99464;   /* text, linkuri, prețuri, iconuri mici */
+  --ember-dim:  rgba(160, 96, 47, 0.14);
+  --on-ember:   #F7F3EE;   /* text peste suprafață de cupru */
+
+  /* Text */
+  --birch: #F6F2EC;
+  --bone:  #DCD5CD;
+  --smoke: #9C948C;
+  --dim:   #6F6862;
+
+  /* Semantice — la fel de desaturate ca accentul */
+  --ok:   #7FAE68;
+  --warn: #C79049;
+  --stop: #C4675F;
+
+  /* Sticlă */
+  --glass:        rgba(20, 16, 14, 0.62);
+  --glass-strong: rgba(14, 11, 10, 0.90);
+  --glass-blur:   20px;
+
+  /* Umbre */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 18px 36px -22px rgba(0, 0, 0, 0.9);
+  --shadow-lg: 0 32px 64px -28px rgba(0, 0, 0, 0.95);
+
+  /* Rază */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 12px;
+
+  /* Tipografie */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+
+  /* Aliasuri vechi */
+  --accent-fire: var(--ember-text);
+  --accent-red: var(--stop);
+  --text-cream: var(--bone);
+  --text-muted: var(--smoke);
+  --bg-darkest: var(--ink);
+  --bg-card: var(--surface);
+  --bg-hover: var(--surface-2);
+  --border-cozy: var(--hairline);
 }
+
+/* =========================================================
+   2. BAZĂ
+   ========================================================= */
+* { box-sizing: border-box; }
 
 body {
-  background-color: var(--bg-darkest) !important;
-  color: var(--text-cream) !important;
-  font-family: 'Poppins', sans-serif !important;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--ink) !important;
+  color: var(--bone) !important;
+  font-family: var(--font-body) !important;
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* ========================================================= */
-/* 1. FIX CALENDAR NATIV SI ICONITE                          */
-/* ========================================================= */
-/* Face iconita de calendar din input sa fie deschisa la culoare */
+h1, h2, h3, h4 {
+  font-family: var(--font-display) !important;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--birch);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+/* Cifre de lățime egală: prețurile, datele și tabelele nu „dansează" */
+.price, dd, td, .ant-table, .pay-amount, [class*="cal-"], .ant-statistic {
+  font-variant-numeric: tabular-nums;
+}
+
+a { text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--ember-text);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Garanții de responsive — nimic nu depășește lățimea ecranului */
+img, svg, video, iframe, canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Tabelele ng-zorro derulează orizontal pe ecrane mici în loc să lățească pagina */
+.ant-table-content,
+.ant-table-body {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ținta minimă de atingere pe mobil */
+@media (max-width: 640px) {
+  body { font-size: 15.5px; }
+  .ant-btn { min-height: 38px; }
+  .ant-btn-sm { min-height: 32px; }
+}
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin: 0 0 14px 0;
+}
+
+/* =========================================================
+   3. CONTROALE
+   ========================================================= */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select-selector,
+.date-picker-input,
+input[type="date"],
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  background-color: var(--surface-2) !important;
+  color: var(--bone) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: var(--r-sm) !important;
+  font-family: var(--font-body) !important;
+  font-size: 15px !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.ant-input-affix-wrapper > input.ant-input,
+.ant-input-number-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--bone) !important;
+}
+
+.ant-input::placeholder,
+input::placeholder { color: var(--dim) !important; }
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-input-number:hover,
+.ant-select-selector:hover,
+input:hover {
+  border-color: var(--hairline-hi) !important;
+  background-color: var(--surface-3) !important;
+}
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-input-number-focused,
+.ant-select-focused .ant-select-selector,
+input:focus,
+.date-picker-input:focus {
+  border-color: var(--ember) !important;
+  background-color: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+
 input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.8) sepia(0.1) saturate(2) hue-rotate(340deg);
+  filter: invert(0.7);
+  opacity: 0.6;
   cursor: pointer;
 }
+input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
 
-/* ========================================================= */
-/* 2. FIX MENIURI PLUTITOARE (DROPDOWNS, SELECT-URI)         */
-/* ========================================================= */
-/* Containerul meniului dropdown (navbar si select) */
-.ant-select-dropdown,
-.ant-dropdown-menu,
-.cdk-overlay-pane .ant-dropdown-menu {
-  background-color: var(--bg-card) !important;
-  border: 1px solid var(--border-cozy) !important;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.8) !important;
-  padding: 4px !important;
-  border-radius: 8px !important;
-}
-
-/* Optiunile din interiorul listelor */
-.ant-select-item,
-.ant-dropdown-menu-item {
-  color: var(--text-cream) !important;
-  background-color: transparent !important;
-  border-radius: 6px !important;
-  transition: all 0.2s ease !important;
-}
-
-/* Hover pe optiunile din liste */
-.ant-select-item:hover,
-.ant-select-item-option-active,
-.ant-dropdown-menu-item:hover {
-  background-color: var(--bg-hover) !important;
-  color: var(--accent-fire) !important;
-}
-
-/* ========================================================= */
-/* 3. FIX TEXTE CARDURI (Landing Page: Titlu si Pret)        */
-/* ========================================================= */
-.ant-card, .ant-card-head, .ant-card-body, .ant-card-bordered {
-  background-color: var(--bg-card) !important;
-  border-color: var(--border-cozy) !important;
-}
-
-/* Fortam textele din card sa nu mai fie negre */
-.ant-card-meta-title {
-  color: var(--text-cream) !important;
-  font-weight: 700 !important;
-  font-size: 18px !important;
-}
-
-.ant-card-meta-description {
-  color: var(--accent-fire) !important; /* Punem pretul in chihlimbar ca sa iasa in evidenta */
-  font-weight: 600 !important;
-  opacity: 0.9;
-}
-
-/* ========================================================= */
-/* 4. ELIMINARE FUNDALURI ALBE SI AUTOFILL                   */
-/* ========================================================= */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-text-fill-color: var(--text-cream) !important;
-  -webkit-box-shadow: 0 0 0px 1000px #1a1512 inset !important;
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--bone) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-2) inset !important;
   transition: background-color 5000s ease-in-out 0s;
 }
 
-.ant-input,
-.ant-input-affix-wrapper,
-.ant-input-number-input,
-.date-picker-input,
-.ant-select-selector {
-  background-color: #1a1512 !important;
-  color: var(--text-cream) !important;
-  border: 1px solid var(--border-cozy) !important;
-  border-radius: 6px !important;
-}
-
-.ant-input-affix-wrapper > input.ant-input {
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  color: var(--text-cream) !important;
-}
-
-.ant-input:hover,
-.ant-input:focus,
-.ant-input-affix-wrapper:hover,
-.ant-input-affix-wrapper-focused,
-.ant-select-selector:hover {
-  border-color: var(--accent-fire) !important;
-  box-shadow: 0 0 0 2px rgba(217, 125, 56, 0.25) !important;
-}
-
 .ant-form-item-label > label {
-  color: var(--text-muted) !important;
+  color: var(--smoke) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+}
+
+.ant-form-item-label > label.ant-form-item-required::before {
+  color: var(--ember-deep) !important;
+}
+
+.ant-select-arrow { color: var(--dim) !important; }
+.ant-select-selection-item { color: var(--bone) !important; }
+.ant-select-selection-placeholder { color: var(--dim) !important; }
+
+.ant-form-item-explain-error {
+  color: var(--stop) !important;
+  font-size: 12.5px;
+  margin-top: 5px;
+}
+
+.ant-form-item-has-error .ant-input,
+.ant-form-item-has-error .ant-select-selector {
+  border-color: rgba(196, 103, 95, 0.5) !important;
+}
+
+/* =========================================================
+   4. STRATURI PLUTITOARE
+   ========================================================= */
+.ant-select-dropdown,
+.ant-dropdown-menu,
+.ant-popover-inner {
+  background: var(--glass-strong) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
+  border: 1px solid var(--hairline) !important;
+  box-shadow: var(--shadow-lg) !important;
+  border-radius: var(--r-md) !important;
+  padding: 5px !important;
+}
+
+.ant-popover-inner-content,
+.ant-popover-arrow-content {
+  background: transparent !important;
+  color: var(--bone) !important;
+}
+
+.ant-select-item,
+.ant-dropdown-menu-item {
+  color: var(--bone) !important;
+  background: transparent !important;
+  border-radius: var(--r-sm) !important;
+  font-size: 14.5px;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.ant-select-item:hover,
+.ant-select-item-option-active,
+.ant-dropdown-menu-item:hover {
+  background: var(--surface-3) !important;
+  color: var(--birch) !important;
+}
+
+.ant-select-item-option-selected {
+  background: var(--ember-dim) !important;
+  color: var(--ember-text) !important;
   font-weight: 600 !important;
 }
 
-/* ========================================================= */
-/* 5. TABELE SI BUTOANE                                      */
-/* ========================================================= */
-.ant-table, .ant-table-wrapper, .ant-table-container, .ant-table-content {
-  background-color: var(--bg-card) !important;
-  border-color: var(--border-cozy) !important;
+.ant-dropdown-menu-item a { color: inherit; display: block; width: 100%; }
+
+.ant-message-notice-content {
+  background: var(--glass-strong) !important;
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--hairline) !important;
+  color: var(--bone) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: var(--shadow-lg) !important;
+  font-size: 14.5px;
 }
 
+/* =========================================================
+   5. TABELE
+   ========================================================= */
+.ant-table,
+.ant-table-wrapper,
+.ant-table-container,
+.ant-table-content { background: transparent !important; }
+
 .ant-table-thead > tr > th {
-  background-color: var(--bg-hover) !important;
-  color: var(--text-muted) !important;
-  border-bottom: 1px solid var(--border-cozy) !important;
-  font-weight: 700;
+  background: transparent !important;
+  color: var(--dim) !important;
+  border-bottom: 1px solid var(--hairline) !important;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 16px !important;
 }
 
 .ant-table-tbody > tr > td {
-  background-color: var(--bg-card) !important;
-  color: var(--text-cream) !important;
-  border-bottom: 1px solid var(--border-cozy) !important;
+  background: transparent !important;
+  color: var(--bone) !important;
+  border-bottom: 1px solid var(--hairline-soft) !important;
+  padding: 15px 16px !important;
+  font-size: 14.5px;
 }
 
-.ant-table-tbody > tr.ant-table-row:hover > td {
-  background-color: var(--bg-hover) !important;
+.ant-table-tbody > tr:last-child > td { border-bottom: none !important; }
+.ant-table-tbody > tr.ant-table-row:hover > td { background: var(--surface-2) !important; }
+
+.ant-table.ant-table-bordered > .ant-table-container,
+.ant-table.ant-table-bordered thead > tr > th,
+.ant-table.ant-table-bordered tbody > tr > td {
+  border-inline-end: none !important;
+  border-left: none !important;
+}
+.ant-table.ant-table-bordered > .ant-table-container { border: none !important; }
+
+.ant-table-column-sorter { color: var(--dim) !important; }
+.ant-table-column-sorter-up.active,
+.ant-table-column-sorter-down.active { color: var(--ember-text) !important; }
+
+.ant-table-placeholder,
+.ant-empty-description {
+  background: transparent !important;
+  color: var(--dim) !important;
 }
 
-/* Butoane Actiuni */
-.ant-table-tbody > tr > td .ant-btn:not(.ant-btn-dangerous):not(.ant-btn-primary) {
-  background-color: var(--bg-hover) !important;
-  border: 1px solid var(--border-cozy) !important;
-  color: var(--text-cream) !important;
+/* =========================================================
+   6. BUTOANE
+   Acoperim și clasele vechi (ant-btn-default) și pe cele noi
+   (ant-btn-color-* / ant-btn-variant-*) din Ant Design 5.21+,
+   altfel butoanele rămân cu stilul albastru implicit.
+   ========================================================= */
+.ant-btn {
+  /* Fără asta, <a nz-button> nu își centrează textul pe verticală:
+     ancora nu primește line-height-ul înălțimii fixe. */
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px;
+
+  font-family: var(--font-body) !important;
+  font-size: 14px;
   font-weight: 600;
-  border-radius: 6px;
-  &:hover { border-color: var(--accent-fire) !important; color: var(--accent-fire) !important; }
+  letter-spacing: 0.005em;
+  border-radius: var(--r-sm) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
 }
 
-.ant-btn-dangerous {
-  background-color: rgba(181, 63, 43, 0.12) !important;
-  border: 1px solid var(--accent-red) !important;
-  color: #ffb4a2 !important;
+/* Ant pune un contur albastru pe focus și un val de undă la click — scoatem ambele */
+.ant-btn:focus,
+.ant-btn:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.ant-btn:focus-visible {
+  outline: 2px solid var(--ember-text) !important;
+  outline-offset: 2px;
+}
+
+.ant-wave { display: none !important; }
+
+/* ---- Secundar: tot ce nu e primar sau periculos ---- */
+.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-text):not(.ant-btn-link),
+.ant-btn-default,
+.ant-btn-color-default,
+.ant-btn-variant-outlined {
+  background: transparent !important;
+  border: 1px solid var(--hairline-hi) !important;
+  color: var(--bone) !important;
+}
+
+.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-text):not(.ant-btn-link):hover,
+.ant-btn-default:hover,
+.ant-btn-color-default:hover,
+.ant-btn-variant-outlined:hover {
+  background: var(--surface-2) !important;
+  border-color: rgba(201, 148, 100, 0.45) !important;
+  color: var(--birch) !important;
+}
+
+/* ---- Primar ---- */
+.ant-btn-primary,
+.ant-btn-color-primary,
+.ant-btn.ant-btn-primary.ant-btn-variant-solid {
+  background: var(--ember) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: var(--on-ember) !important;
+  /* muchie superioară fină, ca butonul să nu pară un dreptunghi plat */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.ant-btn-primary:hover,
+.ant-btn-color-primary:hover,
+.ant-btn.ant-btn-primary.ant-btn-variant-solid:hover {
+  background: var(--ember-hi) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: var(--on-ember) !important;
+}
+
+.ant-btn-primary:active {
+  background: var(--ember-deep) !important;
+}
+
+/* ---- Text / link ---- */
+.ant-btn-text,
+.ant-btn-link,
+.ant-btn-variant-text,
+.ant-btn-variant-link {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--smoke) !important;
+}
+
+.ant-btn-text:hover,
+.ant-btn-link:hover,
+.ant-btn-variant-text:hover,
+.ant-btn-variant-link:hover {
+  background: var(--surface-2) !important;
+  color: var(--birch) !important;
+}
+
+/* ---- Periculos ---- */
+.ant-btn-dangerous,
+.ant-btn-color-dangerous {
+  background: transparent !important;
+  border: 1px solid rgba(196, 103, 95, 0.30) !important;
+  color: var(--stop) !important;
+  box-shadow: none !important;
+}
+
+.ant-btn-dangerous:hover,
+.ant-btn-color-dangerous:hover {
+  background: rgba(196, 103, 95, 0.12) !important;
+  border-color: rgba(196, 103, 95, 0.55) !important;
+  color: #D98B84 !important;
+}
+
+/* ---- Dezactivat ---- */
+.ant-btn:disabled,
+.ant-btn.ant-btn-disabled,
+.ant-btn[disabled] {
+  background: var(--surface-2) !important;
+  border-color: var(--hairline) !important;
+  color: var(--dim) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* ---- Dimensiuni ---- */
+.ant-btn-lg { height: 46px !important; padding: 0 22px !important; font-size: 15px !important; }
+.ant-btn:not(.ant-btn-sm):not(.ant-btn-lg) { height: 40px; padding: 0 18px; }
+.ant-btn-sm {
+  height: 30px !important;
+  padding: 0 13px !important;
+  font-size: 12.5px !important;
   font-weight: 600;
-  border-radius: 6px;
-  &:hover { background-color: var(--accent-red) !important; color: #fff !important; }
+  border-radius: 5px !important;
 }
 
-/* Tag-uri */
+/* Butoanele mici din tabele: contur discret, accent doar la hover */
+.ant-table-tbody .ant-btn-sm:not(.ant-btn-primary):not(.ant-btn-dangerous) {
+  border-color: var(--hairline) !important;
+  color: var(--smoke) !important;
+}
+
+.ant-table-tbody .ant-btn-sm:not(.ant-btn-primary):not(.ant-btn-dangerous):hover {
+  border-color: rgba(201, 148, 100, 0.5) !important;
+  color: var(--ember-text) !important;
+}
+
+/* Grup de butoane lipite unul de altul */
+.ant-table-tbody td .ant-btn + .ant-btn { margin-left: 8px; }
+
+/* =========================================================
+   7. TAG-URI DE STATUS
+   ========================================================= */
 .ant-tag {
-  padding: 4px 12px !important;
-  font-weight: 700 !important;
-  border-radius: 6px !important;
-  text-transform: uppercase;
-  font-size: 11px !important;
-  border: none !important;
-
-  &.ant-tag-green, &[nzColor="green"] { background-color: rgba(39, 110, 22, 0.25) !important; color: #73d13d !important; box-shadow: inset 0 0 0 1px #52c41a !important; }
-  &.ant-tag-red, &[nzColor="red"] { background-color: rgba(115, 32, 22, 0.25) !important; color: #ff4d4f !important; box-shadow: inset 0 0 0 1px #f5222d !important; }
-  &.ant-tag-orange, &[nzColor="orange"] { background-color: rgba(115, 69, 22, 0.25) !important; color: #ff9c6e !important; box-shadow: inset 0 0 0 1px #fa8c16 !important; }
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  background: transparent !important;
+  border: 1px solid var(--hairline) !important;
+  color: var(--smoke) !important;
+  padding: 3px 11px 3px 9px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  margin: 0;
 }
 
-/* Paginatie */
-/* ========================================================= */
-/* FIX PAGINATIE (ELIMINARE SAGETI ALBE)                     */
-/* ========================================================= */
+.ant-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.ant-tag-green  { color: var(--ok) !important; }
+.ant-tag-red    { color: var(--stop) !important; }
+.ant-tag-orange { color: var(--warn) !important; }
+.ant-tag-gold   { color: var(--ember-text) !important; }
+.ant-tag-blue   { color: #7E9EC4 !important; }
+
+/* =========================================================
+   8. CHECKBOX
+   ========================================================= */
+.ant-checkbox-wrapper {
+  color: var(--smoke) !important;
+  font-size: 14px;
+  user-select: none;
+}
+.ant-checkbox-wrapper:hover { color: var(--bone) !important; }
+
+.ant-checkbox-inner {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--hairline-hi) !important;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner {
+  background: var(--ember) !important;
+  border-color: var(--ember) !important;
+}
+.ant-checkbox-checked .ant-checkbox-inner::after { border-color: var(--on-ember) !important; }
+.ant-checkbox-checked::after { border-color: var(--ember) !important; }
+
+/* =========================================================
+   9. PAGINAȚIE
+   ========================================================= */
 .ant-pagination-item,
 .ant-pagination-prev,
 .ant-pagination-next,
 .ant-pagination-jump-prev,
 .ant-pagination-jump-next {
-  background-color: var(--bg-hover) !important;
-  border: 1px solid var(--border-cozy) !important;
-  border-radius: 6px !important;
-  overflow: hidden; /* Ne asiguram ca nimic nu iese din margini */
+  background: transparent !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: var(--r-sm) !important;
+  overflow: hidden;
 }
 
-/* Tintim specific fundalul alb ascuns de pe link-urile interioare NgZorro */
 .ant-pagination-item a,
 .ant-pagination-prev .ant-pagination-item-link,
 .ant-pagination-next .ant-pagination-item-link {
-  background-color: transparent !important;
-  color: var(--text-cream) !important;
+  background: transparent !important;
+  color: var(--smoke) !important;
+  border: none !important;
 }
 
-/* Hover pentru sageti si numere */
 .ant-pagination-item:hover,
 .ant-pagination-prev:hover .ant-pagination-item-link,
 .ant-pagination-next:hover .ant-pagination-item-link {
-  border-color: var(--accent-fire) !important;
-  color: var(--accent-fire) !important;
+  border-color: var(--hairline-hi) !important;
+  color: var(--birch) !important;
 }
 
-/* Stilizarea iconitelor SVG (sagetile efective) */
 .ant-pagination-prev .anticon,
-.ant-pagination-next .anticon {
-  color: var(--text-cream) !important;
-}
+.ant-pagination-next .anticon { color: var(--smoke) !important; }
 
-.ant-pagination-prev:hover .anticon,
-.ant-pagination-next:hover .anticon {
-  color: var(--accent-fire) !important;
-}
-
-/* Pagina activa (Ex: Numarul 1 portocaliu) */
 .ant-pagination-item-active {
-  background-color: var(--accent-fire) !important;
-  border-color: var(--accent-fire) !important;
+  background: var(--ember) !important;
+  border-color: var(--ember) !important;
 }
+.ant-pagination-item-active a { color: var(--on-ember) !important; font-weight: 700 !important; }
 
-.ant-pagination-item-active a {
-  color: #fff !important;
-  font-weight: 600 !important;
-}
-
-/* Butoane Primare */
-.ant-btn-primary {
-  background-color: var(--accent-fire) !important;
-  border-color: var(--accent-fire) !important;
-  color: #fff !important;
-  font-weight: 700;
-  border-radius: 8px !important;
-  &:hover, &:focus { background-color: #E68D4C !important; border-color: #E68D4C !important; }
-}
-
-/* Buton Text (Acasa) */
-.ant-btn-text {
-  color: var(--text-cream) !important;
-  font-weight: 600 !important;
-  background: transparent !important;
-  &:hover { color: var(--accent-fire) !important; }
-}
-
-/* ========================================================= */
-/* FIX RADICAL PENTRU TEXTE NEGRE IN LOGIN & REGISTER        */
-/* ========================================================= */
-.login-container,
-.register-container,
-.auth-container {
-  /* Fortam textul de baza sa fie crem */
-  color: var(--text-cream) !important;
-
-  /* Vanam absolut orice tag de text, titlu sau div intern si ii spargem stilul nativ negru */
-  div, p, h1, h2, h3, h4, h5, h6, span, label, strong {
-    color: var(--text-cream) !important;
-  }
-
-  /* Pentru textele secundare (cum e textul de langa checkbox sau paragrafele ajutatoare),
-     folosim taupe-ul saturat, care este extrem de lizibil pe fundalul maro */
-  .ant-form-item-label > label,
-  .ant-checkbox-wrapper span,
-  .ant-checkbox + span,
-  p {
-    color: var(--text-muted) !important;
-    font-weight: 500 !important;
-  }
-
-  /* Ne asiguram ca link-ul de jos ramane Chihlimbar Vibrant si NU devine crem */
-  a, a span, a strong {
-    color: var(--accent-fire) !important;
-    font-weight: 700 !important;
-    transition: color 0.2s ease !important;
-
-    &:hover {
-      color: #E68D4C !important; /* Chihlimbar deschis la hover */
-      text-decoration: underline !important;
-    }
-  }
-}
+.ant-pagination-options .ant-select-selector { background: var(--surface-2) !important; }

@@ -1,20 +1,21 @@
-import { ApplicationConfig, importProvidersFrom, provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, importProvidersFrom, provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router'; // Am eliminat withHashLocation
 import { routes } from './app.routes';
-import { en_US, provideNzI18n } from 'ng-zorro-antd/i18n';
+import { ro_RO, provideNzI18n } from 'ng-zorro-antd/i18n';
 import { registerLocaleData } from '@angular/common';
-import en from '@angular/common/locales/en';
+import ro from '@angular/common/locales/ro';
 import { FormsModule } from '@angular/forms';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
 
-registerLocaleData(en);
+registerLocaleData(ro);
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideNzI18n(en_US),
+    provideNzI18n(ro_RO),
+    { provide: LOCALE_ID, useValue: 'ro' },
     importProvidersFrom(FormsModule),
     provideAnimations(),
     provideHttpClient()

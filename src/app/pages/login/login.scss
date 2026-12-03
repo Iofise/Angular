@@ -1,83 +1,178 @@
-/* Fundalul Dark Vibrant */
-:host {
+/* =========================================================
+   LOGIN — src/app/pages/login/login.scss
+   ========================================================= */
+
+:host { display: block; }
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* =========================================================
+   1. PANOUL VIZUAL
+   ========================================================= */
+.auth-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px;
+  background-image: url('https://images.unsplash.com/photo-1595521624992-48a59aef95e3?q=80&w=1600&auto=format&fit=crop');
+  background-size: cover;
+  background-position: center;
+  border-right: 1px solid var(--hairline);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgba(7, 6, 6, 0.94) 8%, rgba(7, 6, 6, 0.35) 60%),
+      linear-gradient(to right, rgba(7, 6, 6, 0.5), transparent 40%);
+  }
+
+  > * { position: relative; z-index: 1; }
+}
+
+.visual-brand {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--birch);
+  letter-spacing: -0.02em;
+}
+
+.visual-caption {
+  max-width: 340px;
+
+  .visual-line {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--birch);
+    margin: 0;
+  }
+}
+
+/* =========================================================
+   2. PANOUL DE FORMULAR
+   ========================================================= */
+.auth-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  background-color: var(--bg-darkest);
-  /* Un gradient radial subtil care lumineaza zona centrala */
-  background-image: radial-gradient(circle at center, var(--bg-hover) 0%, var(--bg-darkest) 80%);
-  color: var(--text-cream);
+  padding: 48px 40px;
+  background: var(--ink);
 }
 
-/* Cardul Central de Logare / Inregistrare */
-.auth-container, .login-container, .register-container {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-cozy) !important;
-  padding: 40px !important;
-  border-radius: 16px !important;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4) !important;
+.auth-form-wrap {
   width: 100%;
-  max-width: 420px;
-  text-align: center;
-}
+  max-width: 380px;
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 
-/* Stiluri pentru Titlu */
-h2 {
-  color: var(--text-cream) !important;
-  font-weight: 800;
-  font-size: 28px;
-  margin-bottom: 8px;
-}
-
-p {
-  color: var(--text-muted);
-  margin-bottom: 24px;
-  font-weight: 500;
-}
-
-/* Logo-ul pentru Formular */
-.logo {
-  font-size: 34px;
-  font-weight: 800;
-  color: var(--accent-fire);
-  margin-bottom: 24px;
-  text-shadow: 0 2px 8px rgba(217, 125, 56, 0.4);
-  display: inline-block;
-  text-decoration: none;
-}
-
-/* Link-uri extra (Rezolva textul slab vizibil) */
-a {
-  color: var(--accent-fire) !important; /* Chihlimbar Vibrant */
-  font-weight: 600;
-  transition: color 0.3s;
-  &:hover { color: #E68D4C !important; } /* Chihlimbar deschis saturat la hover */
-}
-
-/* Animatie la intrare */
-form {
-  animation: fadeIn 0.5s ease-out;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Prindem textul liber din interiorul formularului ("Nu ai cont?") */
-.login-container, .register-container, .auth-container {
-  color: var(--text-muted) !important;
-}
-
-/* Ne asiguram ca link-ul in sine iese in evidenta */
-a {
-  color: var(--accent-fire) !important;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    color: #E68D4C !important;
-    text-decoration: underline;
+  h1 {
+    font-size: 32px;
+    font-weight: 400;
+    margin: 0 0 10px 0;
   }
+
+  .auth-sub {
+    color: var(--smoke);
+    font-size: 15px;
+    margin: 0 0 32px 0;
+    line-height: 1.6;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--dim);
+  margin-bottom: 40px;
+  transition: color 0.2s ease;
+  &:hover { color: var(--bone); }
+}
+
+.login-form input { height: 44px; }
+
+.form-actions {
+  margin: -6px 0 26px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.forgot-link {
+  font-size: 13.5px;
+  color: var(--dim);
+  transition: color 0.2s ease;
+  &:hover { color: var(--ember-text); }
+}
+
+:host ::ng-deep .form-actions .ant-checkbox-wrapper {
+  color: var(--smoke) !important;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  &:hover { color: var(--bone) !important; }
+}
+
+:host ::ng-deep .form-actions .ant-checkbox { top: 0 !important; }
+
+.submit-btn {
+  height: 46px !important;
+  font-size: 15px !important;
+}
+
+.auth-switch {
+  margin: 28px 0 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline-soft);
+  font-size: 14px;
+  color: var(--smoke);
+
+  a {
+    color: var(--ember-text);
+    font-weight: 600;
+    transition: color 0.2s ease;
+    &:hover { color: var(--birch); }
+  }
+}
+
+/* =========================================================
+   3. RESPONSIVE — panoul vizual devine bandă, apoi dispare
+   ========================================================= */
+@media (max-width: 1024px) {
+  .auth-shell { grid-template-columns: 1fr; }
+
+  .auth-visual {
+    min-height: 180px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+    padding: 28px;
+
+    .visual-caption .visual-line { font-size: 19px; }
+  }
+
+  .auth-panel { padding: 48px 24px 64px; }
+}
+
+@media (max-width: 560px) {
+  .auth-visual { min-height: 140px; }
+  .auth-visual .visual-caption { display: none; }
+  .back-link { margin-bottom: 28px; }
 }

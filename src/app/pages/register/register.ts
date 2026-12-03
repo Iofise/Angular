@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
-import { AuthService } from '../../services/auth.service'; // Am importat serviciul creat
+import { AuthService } from '../../services/auth.service';
+import { strongPassword } from '../../validators/password';
 
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -24,7 +25,7 @@ export class Register {
   registerForm: FormGroup;
   isLoading = signal(false);
 
-  private authService = inject(AuthService); // Injectam serviciul
+  private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private message = inject(NzMessageService);
@@ -34,7 +35,7 @@ export class Register {
       firstName: ['', Validators.required],
       lastName: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', Validators.required],
+      password: ['', [Validators.required, strongPassword()]],
       confirmPassword: ['', Validators.required]
     });
   }
@@ -53,7 +54,6 @@ export class Register {
         return;
       }
 
-      // Folosim direct noul nostru serviciu!
       const newUser = {
         firstName: this.registerForm.value.firstName,
         lastName: this.registerForm.value.lastName,

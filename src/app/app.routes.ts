@@ -17,6 +17,10 @@ export const routes: Routes = [
     path: 'register',
     loadComponent: () => import('./pages/register/register').then(m => m.Register)
   },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./pages/forgot-password/forgot-password').then(m => m.ForgotPassword)
+  },
 
   // PAGINI SECURIZATE (Cu Guard)
   {
@@ -31,5 +35,8 @@ export const routes: Routes = [
   },
 
   // Fallback pentru rute inexistente
-  { path: '**', redirectTo: 'landing' }
+  {
+    path: '**',
+    loadComponent: () => import('./pages/not-found/not-found').then(m => m.NotFound)
+  }
 ];

@@ -1,71 +1,305 @@
 <div class="landing-page">
 
-  <header class="navbar">
-
+  <nav class="navbar" [class.is-hidden]="navHidden()" (focusin)="navHidden.set(false)" aria-label="Principal">
     <div class="nav-brand">
+      <button type="button" nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" nzPlacement="bottomLeft" class="hamburger-icon" aria-label="Meniu" (nzVisibleChange)="menuOpen.set($event)">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="15" y2="17"></line></svg>
+      </button>
 
-      <a nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click" class="hamburger-icon">
-        <span>☰</span>
-      </a>
+      <button type="button" class="logo" (click)="navigateTo('acasa')">BookingCabins</button>
 
       <nz-dropdown-menu #menu="nzDropdownMenu">
         <ul nz-menu>
-          <li nz-menu-item> Acasă</li>
-          <li nz-menu-item> Prețuri și Oferte</li>
-          <li nz-menu-item> Despre Noi</li>
-          <li nz-menu-item> Contact</li>
+          <li nz-menu-item (click)="navigateTo('acasa')">Acasă</li>
+          <li nz-menu-item (click)="navigateTo('preturi')">Cabane</li>
+          <li nz-menu-item (click)="navigateTo('dotari')">Dotări</li>
+          <li nz-menu-item (click)="navigateTo('despre')">Despre noi</li>
+          <li nz-menu-item (click)="navigateTo('contact')">Contact</li>
+          @if (authService.getCurrentUserEmail() !== '') {
+            <li nz-menu-item (click)="router.navigate(['/client'])">Contul meu</li>
+          } @else {
+            <li nz-menu-item (click)="router.navigate(['/login'])">Autentificare</li>
+          }
         </ul>
       </nz-dropdown-menu>
+    </div>
 
-      <a href="/landing" class="logo" style="text-decoration: none;">
-        BookingCabins
-      </a>
+    <div class="nav-links">
+      <button type="button" (click)="navigateTo('preturi')">Cabane</button>
+      <button type="button" (click)="navigateTo('dotari')">Dotări</button>
+      <button type="button" (click)="navigateTo('despre')">Despre noi</button>
+      <button type="button" (click)="navigateTo('contact')">Contact</button>
     </div>
 
     <div class="nav-actions">
-      @if (!isLoggedIn()) {
-        <button nz-button nzType="text" routerLink="/login">Autentificare</button>
-        <button nz-button nzType="primary" routerLink="/register">Înregistrare Gratuită</button>
+      @if (authService.getCurrentUserEmail() !== '') {
+        <a routerLink="/client" nz-button nzType="text">Contul meu</a>
+        <button nz-button nzType="primary" (click)="onLogout()">Deconectare</button>
       } @else {
-        @if (userRole() === 'admin') {
-          <button nz-button nzType="primary" (click)="goToDashboard('gestiune')">Administrare</button>
-        } @else {
-          <button nz-button nzType="primary" (click)="goToDashboard('cont')">Contul Meu</button>
-        }
+        <a routerLink="/login" nz-button nzType="text">Autentificare</a>
+        <button nz-button nzType="primary" routerLink="/register">Creează cont</button>
       }
+    </div>
+  </nav>
+
+  <header id="acasa" class="hero">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <h1>Trei cabane la marginea pădurii, în Carpați</h1>
+        <p class="hero-lead">
+          Acces propriu, priveliște proprie, niciun vecin în câmpul vizual.
+        </p>
+        <div class="hero-actions">
+          <button nz-button nzType="primary" nzSize="large" (click)="navigateTo('preturi')">Vezi cabanele</button>
+          <button nz-button nzType="default" nzSize="large" (click)="navigateTo('dotari')">Ce este inclus</button>
+        </div>
+      </div>
+
+      <dl class="hero-facts">
+        <div><dt>Cazare</dt><dd>2 – 6 persoane</dd></div>
+        <div><dt>Check-in</dt><dd>de la 15:00</dd></div>
+        <div><dt>Preț / noapte</dt><dd>de la {{ minPrice | lei }}</dd></div>
+      </dl>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-overlay">
-      <h1>Evadează în natură, aproape de Brașov</h1>
-      <p>Alege refugiul perfect și rezervă-l instant prin platforma noastră modernă.</p>
+  <!-- ================= CABANE ================= -->
+  <section id="preturi" class="showcase">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>Unitățile noastre</h2>
+        </div>
+        <p class="section-head-right">
+          Fiecare cabană are propria galerie: exterior, interior și împrejurimi.
+        </p>
+      </div>
 
-      @if (!isLoggedIn()) {
-        <button nz-button nzType="primary" nzSize="large" routerLink="/register">Găsește-ți cabana</button>
-      } @else {
-        <button nz-button nzType="primary" nzSize="large" (click)="goToDashboard('rezervare')">Rezervă Acum!</button>
-      }
+      <div class="cabins-grid">
+        @for (cabin of cabins; track cabin.name) {
+          <app-cabin-card
+            [title]="cabin.name"
+            [price]="cabin.price"
+            [images]="cabin.images"
+            [capacity]="cabin.capacity"
+            [rooms]="cabin.rooms"
+            [size]="cabin.size"
+            [description]="cabin.description"
+            (cardClicked)="handleCardClick($event)">
+          </app-cabin-card>
+        }
+      </div>
     </div>
   </section>
 
-  <section class="showcase">
-    <h2>Unitățile noastre de cazare din Bran</h2>
-    <div class="cabins-grid">
-      @for (cabin of cabins; track cabin.title) {
-        <nz-card nzHoverable [nzCover]="coverTemplate" class="cabin-card">
-          <nz-card-meta [nzTitle]="cabin.title" [nzDescription]="cabin.price + ' lei / noapte'"></nz-card-meta>
+  <!-- ================= DOTĂRI ================= -->
+  <section id="dotari" class="amenities-section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>Dotări și facilități</h2>
+        </div>
+        <p class="section-head-right">
+          Alege o categorie ca să vezi ce include prețul.
+        </p>
+      </div>
 
-          <ng-template #coverTemplate>
-            <img [src]="cabin.image" [alt]="cabin.title" class="card-img" />
-          </ng-template>
-        </nz-card>
-      }
+      <div class="amenities-layout">
+
+        <div class="amenity-list">
+          @for (group of amenityGroups; track group.title; let i = $index) {
+            <div
+              class="amenity-row"
+              [class.active]="activeAmenity() === i"
+              (mouseenter)="setAmenity(i)"
+              (focusin)="setAmenity(i)"
+              (click)="setAmenity(i)"
+              tabindex="0"
+              role="button">
+
+              <div class="row-top">
+                <h3>{{ group.title }}</h3>
+                <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </div>
+
+              @if (activeAmenity() === i) {
+                <ul class="row-items">
+                  @for (item of group.items; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="amenity-visual">
+          @for (group of amenityGroups; track group.title; let i = $index) {
+            <img
+              [src]="group.image"
+              [alt]="group.title"
+              [class.on]="activeAmenity() === i"
+              loading="lazy" />
+          }
+          <span class="visual-tag">{{ amenityGroups[activeAmenity()].title }}</span>
+        </div>
+
+      </div>
+
+      <div class="rules">
+        <dl class="rules-grid">
+          <div><dt>Check-in</dt><dd>de la 15:00</dd></div>
+          <div><dt>Check-out</dt><dd>până la 11:00</dd></div>
+          <div><dt>Sejur minim</dt><dd>2 nopți</dd></div>
+          <div><dt>Animale</dt><dd>acceptate, fără taxă</dd></div>
+          <div><dt>Fumat</dt><dd>doar în exterior</dd></div>
+          <div><dt>Anulare</dt><dd>gratuită până la confirmare</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DESPRE ================= -->
+  <section id="despre" class="about-section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>De ce arată locul așa</h2>
+        </div>
+        <p class="section-head-right">
+          Lemn masiv, sticlă pe toată înălțimea, piatră locală.
+        </p>
+      </div>
+
+      <div class="about-layout">
+        <figure class="about-image">
+          <img [src]="aboutImage" alt="Arhitectura cabanelor" loading="lazy" />
+          <figcaption>A-Frame Panoramic, văzut dinspre potecă</figcaption>
+        </figure>
+
+        <div class="about-text">
+          <p class="lead">
+            Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde
+            pădurea să înceapă chiar de la ușă.
+          </p>
+
+          <p>
+            Prima cabană a fost pentru noi. A doua a apărut pentru că prietenii veneau
+            oricum, iar a treia pentru că ne-am dat seama că oamenii nu caută camere,
+            ci un loc unde să nu audă pe nimeni.
+          </p>
+
+          <p>
+            Fiecare unitate a fost așezată separat pe teren, orientată după lumină și
+            după priveliște, astfel încât din nicio terasă să nu se vadă alta. Între
+            ele sunt cel puțin 60 de metri de brazi, păstrați intact.
+          </p>
+
+          <p>
+            Materialele sunt puține și alese pe termen lung: lemn masiv de rășinoase,
+            sticlă termoizolantă pe toată înălțimea, piatră locală la socluri. Ideea a
+            fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai
+            subțire, nu ca interiorul să concureze cu peisajul.
+          </p>
+
+          <ul class="about-principles">
+            <li>
+              <strong>Fără recepție</strong>
+              Primești un cod cu o zi înainte și intri direct, la ora care îți convine.
+            </li>
+            <li>
+              <strong>Fără taxe ascunse</strong>
+              Prețul afișat include curățenia, lemnele și parcarea.
+            </li>
+            <li>
+              <strong>Fără suprapuneri</strong>
+              O singură rezervare pe unitate, niciodată două grupuri în aceeași curte.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONTACT & HARTĂ ================= -->
+  <section id="contact" class="contact-section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>Cum ne găsești</h2>
+        </div>
+        <p class="section-head-right">
+          La 3 km de centrul Branului, pe drum asfaltat până aproape de poartă.
+        </p>
+      </div>
+
+      <div class="contact-layout">
+
+        <div class="contact-details">
+          <div class="contact-item">
+            <dt>Adresă</dt>
+            <dd>Strada Principală 42<br />Bran, Județul Brașov</dd>
+          </div>
+
+          <div class="contact-item">
+            <dt>Telefon</dt>
+            <dd><a href="tel:+40700000000">+40 700 000 000</a><br />Zilnic, 09:00 – 20:00</dd>
+          </div>
+
+          <div class="contact-item">
+            <dt>Email</dt>
+            <dd><a href="mailto:rezervari@bookingcabins.ro">rezervari&#64;bookingcabins.ro</a></dd>
+          </div>
+
+          <div class="contact-item">
+            <dt>Coordonate</dt>
+            <dd>45.5149° N, 25.3671° E</dd>
+          </div>
+        </div>
+
+        <figure class="map-panel">
+          <div class="map-frame">
+            <iframe
+              src="https://www.google.com/maps?q=45.5149,25.3671&hl=ro&z=13&output=embed"
+              title="Locația cabanelor pe hartă"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen>
+            </iframe>
+          </div>
+
+          <figcaption class="map-actions">
+            <div class="map-label">
+              <strong>Bran, Brașov</strong>
+              <span>La 3 km de Castelul Bran</span>
+            </div>
+
+            <div class="map-buttons">
+              <a class="map-btn primary"
+                 href="https://www.google.com/maps/dir/?api=1&destination=45.5149,25.3671"
+                 target="_blank" rel="noopener noreferrer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+                Deschide traseul
+              </a>
+
+              <a class="map-btn"
+                 href="https://www.google.com/maps/search/?api=1&query=45.5149,25.3671"
+                 target="_blank" rel="noopener noreferrer">
+                Vezi pe hartă
+              </a>
+            </div>
+          </figcaption>
+        </figure>
+
+      </div>
     </div>
   </section>
 
   <footer>
-    <p>&copy; 2026 BookingCabins. Toate drepturile rezervate.</p>
-    <p class="subtitle">Proiect - Informatică Aplicată, UniTBV</p>
+    <div class="container footer-inner">
+      <span class="footer-brand">BookingCabins</span>
+      <span class="footer-note">&copy; 2026, Bran, Brașov</span>
+    </div>
   </footer>
+
 </div>

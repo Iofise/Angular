@@ -1,8 +1,8 @@
-import { Component, inject, signal, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 
-import { AuthService } from '../../services/auth.service'; // Am importat serviciul creat!
+import { AuthService } from '../../services/auth.service';
 
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -19,15 +19,17 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
     NzInputModule, NzFormModule, NzCardModule, NzCheckboxModule
   ],
   templateUrl: './login.html',
-  styleUrl: './login.scss'
+  styleUrl: './login.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush // <-- Adăugat pentru performanță
 })
 export class Login implements OnInit {
   loginForm: FormGroup;
   isLoading = signal(false);
 
-  private authService = inject(AuthService); // Injectam serviciul
+  private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -45,14 +47,19 @@ export class Login implements OnInit {
       const role = localStorage.getItem('userRole');
 
       if (token && role) {
-        this.router.navigate([role === 'admin' ? '/admin' : '/client']);
+        const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
+        if (cabinToSelect && role === 'client') {
+          this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
+        } else {
+          this.router.navigate([role === 'admin' ? '/admin' : '/client']);
+        }
         return;
       }
 
+      // Doar emailul se reține; parola o completează managerul de parole al browserului
       const savedEmail = localStorage.getItem('rememberedEmail');
-      const savedPassword = localStorage.getItem('rememberedPassword');
-      if (savedEmail && savedPassword) {
-        this.loginForm.patchValue({ email: savedEmail, password: savedPassword, remember: true });
+      if (savedEmail) {
+        this.loginForm.patchValue({ email: savedEmail, remember: true });
         this.cdr.markForCheck();
       }
     }
@@ -63,13 +70,18 @@ export class Login implements OnInit {
       this.isLoading.set(true);
       const { email, password, remember } = this.loginForm.value;
 
-      // Un singur apel curat catre AuthService!
       const result = this.authService.login(email, password, remember);
 
       if (result.success) {
         this.message.success(result.message);
         setTimeout(() => {
-          this.router.navigate([result.role === 'admin' ? '/admin' : '/client']);
+          const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
+
+          if (cabinToSelect && result.role !== 'admin') {
+            this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
+          } else {
+            this.router.navigate([result.role === 'admin' ? '/admin' : '/client']);
+          }
         }, 200);
       } else {
         this.isLoading.set(false);

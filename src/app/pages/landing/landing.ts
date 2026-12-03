@@ -1,71 +1,149 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal, afterNextRender, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule, Router } from '@angular/router';
 
-// NgZorro
+import { CabinCardComponent } from '../../components/cabin-card.component';
+import { CABINS, MIN_PRICE, SITE_PHOTOS } from '../../data/cabins';
+import { LeiPipe } from '../../pipes/lei.pipe';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzCardModule } from 'ng-zorro-antd/card';
+import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
+import { AuthService } from '../../services/auth.service';
 
-// Am corectat litera 'D' in 'd' mic: NzDropdownDirective
-import { NzDropdownDirective, NzDropdownMenuComponent } from 'ng-zorro-antd/dropdown';
+interface AmenityGroup {
+  title: string;
+  items: string[];
+  image: string;
+}
+
 
 @Component({
   selector: 'app-landing',
   standalone: true,
   imports: [
     RouterModule,
+    CabinCardComponent,
     NzButtonModule,
-    NzCardModule,
+    NzDropdownModule,
     NzIconModule,
     NzMenuModule,
-    NzDropdownDirective,     // <-- Actualizat aici
-    NzDropdownMenuComponent
+    LeiPipe
   ],
   templateUrl: './landing.html',
-  styleUrl: './landing.scss'
+  styleUrl: './landing.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class Landing implements OnInit {
-  private router = inject(Router);
+export class Landing {
+  router = inject(Router);
+  authService = inject(AuthService);
 
-  isLoggedIn = signal(false);
-  userRole = signal('');
+  activeAmenity = signal(0);
 
-  cabins = [
+  /** Bara de sus dispare când derulezi în jos și revine când derulezi în sus. */
+  navHidden = signal(false);
+  /** Cât timp meniul de pe telefon e deschis, bara rămâne la locul ei. */
+  menuOpen = signal(false);
+
+  private destroyRef = inject(DestroyRef);
+
+  constructor() {
+    // Ascultătorul se montează doar în browser (aplicația se randează și pe server)
+    afterNextRender(() => {
+      let lastY = window.scrollY;
+
+      const onScroll = () => {
+        const y = window.scrollY;
+        // Sub 8px e zgomot (inerție, rubber-band pe iOS), nu o intenție
+        if (Math.abs(y - lastY) < 8) return;
+        this.navHidden.set(y > lastY && y > 120 && !this.menuOpen());
+        lastY = y;
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      this.destroyRef.onDestroy(() => window.removeEventListener('scroll', onScroll));
+    });
+  }
+
+  aboutImage = SITE_PHOTOS.architecture;
+
+  /** Unitățile vin din sursa unică. */
+  cabins = CABINS;
+
+  readonly minPrice = MIN_PRICE;
+
+  amenityGroups: AmenityGroup[] = [
     {
-      title: 'A-Frame Panoramic',
-      price: '1200',
-      image: 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?q=80&w=800&auto=format&fit=crop'
+      title: 'Interior',
+      image: SITE_PHOTOS.fireplace,
+      items: [
+        'Bucătărie complet utilată',
+        'Espressor, prăjitor, microunde',
+        'Șemineu cu lemne la discreție',
+        'Lenjerie și prosoape incluse'
+      ]
     },
     {
-      title: 'Cabana Tradițională',
-      price: '850',
-      image: 'https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=800&auto=format&fit=crop'
+      title: 'Exterior',
+      image: SITE_PHOTOS.hotTub,
+      items: [
+        'Ciubăr încălzit (contra cost)',
+        'Grătar și masă afară',
+        'Curte proprie de 3.000 m²',
+        'Parcare privată la ușă'
+      ]
     },
     {
-      title: 'Tiny House',
-      price: '500',
-      image: 'https://images.unsplash.com/photo-1521401830884-6c03c1c87ebb?q=80&w=800&auto=format&fit=crop'
+      title: 'Confort',
+      image: SITE_PHOTOS.comfort,
+      items: [
+        'Internet Starlink',
+        'Self check-in cu cod propriu',
+        'Încălzire în pardoseală',
+        'Stație de încărcare electrică'
+      ]
+    },
+    {
+      title: 'Prin apropiere',
+      image: SITE_PHOTOS.trail,
+      items: [
+        'Castelul Bran – 3 km',
+        'Cetatea Râșnov – 15 km',
+        'Pârtia Zănoaga – 9 km',
+        'Magazin și restaurant – 2 km'
+      ]
     }
   ];
 
-  ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const role = localStorage.getItem('userRole');
-
-      if (token && role) {
-        this.isLoggedIn.set(true);
-        this.userRole.set(role);
-      }
-    }
+  setAmenity(index: number): void {
+    this.activeAmenity.set(index);
   }
 
-  async goToDashboard(tabName: string = 'rezervare'): Promise<void> {
-    if (this.userRole() === 'admin') {
-      await this.router.navigate(['/admin'], { queryParams: { tab: tabName } });
-    } else {
-      await this.router.navigate(['/client'], { queryParams: { tab: tabName } });
+  onLogout(): void {
+    this.authService.logout();
+    this.router.navigate(['/landing']);
+  }
+
+  handleCardClick(cabinName: string): void {
+    this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinName } });
+  }
+
+  /**
+   * Derulează astfel încât TITLUL secțiunii să ajungă sub navbar, nu marginea ei.
+   */
+  navigateTo(sectionId: string): void {
+    if (sectionId === 'acasa') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+
+    const section = document.getElementById(sectionId);
+    if (!section) return;
+
+    const target = (section.querySelector('.section-head') as HTMLElement) ?? section;
+    const navbar = document.querySelector('.navbar') as HTMLElement | null;
+    const navHeight = navbar?.offsetHeight ?? 64;
+
+    const top = target.getBoundingClientRect().top + window.scrollY - navHeight - 28;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   }
 }

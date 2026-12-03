@@ -3,154 +3,304 @@
   <div class="dashboard-header">
     <div>
       <a routerLink="/landing" class="brand-link">BookingCabins</a>
-      <h1>Bine ai venit, {{ firstName }}!</h1>
-      <p>Alege refugiul perfect și gestionează-ți vacanțele.</p>
+      <h1>Bine ai venit, {{ firstName }}</h1>
+      <p>Alege perioada din calendar, apoi achită avansul sau integral.</p>
     </div>
-    <button nz-button nzType="default" nzDanger (click)="logout()">Deconectare</button>
+    <button nz-button nzType="default" (click)="logout()">Deconectare</button>
   </div>
 
   <div class="custom-tabs">
-    <div class="tab-item" [class.active]="activeTab() === 'rezervare'" (click)="activeTab.set('rezervare')">Rezervările Mele</div>
-    <div class="tab-item" [class.active]="activeTab() === 'cont'" (click)="activeTab.set('cont')">Setări Cont</div>
+    <div class="tab-item" [class.active]="activeTab() === 'rezervare'" (click)="activeTab.set('rezervare')">Rezervările mele</div>
+    <div class="tab-item" [class.active]="activeTab() === 'cont'" (click)="activeTab.set('cont')">Setări cont</div>
   </div>
 
   @if (activeTab() === 'rezervare') {
     <div class="fade-in">
 
-      <div class="dashboard-card form-card">
-        <div class="card-header">
-          <h3> Programează o nouă vacanță</h3>
-        </div>
-        <div class="card-body">
+      <div class="booking-layout">
 
-          <div class="reservation-layout">
+        <section class="dashboard-card calendar-card">
+          <div class="card-header"><h3>Disponibilitate</h3></div>
+          <div class="card-body">
+            <app-availability-calendar (rangeChange)="onRangeChange($event)"></app-availability-calendar>
+          </div>
+        </section>
 
-            <div class="layout-image-zone">
-              @if (selectedCabin()) {
-                <div class="cabin-side-image fade-in">
-                  <img [src]="cabinImages[selectedCabin()]" [alt]="selectedCabin()" />
-                  <div class="preview-overlay">
-                    <span>Ai selectat:</span>
-                    <strong>{{ selectedCabin() }}</strong>
-                  </div>
-                </div>
-              } @else {
-                <div class="cabin-side-placeholder">
-                  <div class="placeholder-content">
-                    <span style="font-size: 36px;">🏕️</span>
-                    <p>Selectează o unitate pentru a vedea previzualizarea</p>
-                  </div>
+        <aside class="summary-panel">
+          @if (selection(); as sel) {
+            <div class="summary-card fade-in">
+              @if (selectionImage(); as img) {
+                <div class="summary-image">
+                  <img [src]="img" [alt]="sel.cabin" loading="lazy" />
                 </div>
               }
-            </div>
 
-            <div class="layout-form-zone">
-              <form nz-form [formGroup]="bookingForm" nzLayout="vertical" (ngSubmit)="submitBooking()">
+              <div class="summary-body">
+                <h4>{{ sel.cabin }}</h4>
 
-                <nz-form-item>
-                  <nz-form-label nzRequired>Alege Unitatea</nz-form-label>
-                  <nz-form-control>
-                    <nz-select formControlName="cabinType" nzSize="large">
-                      <nz-option nzValue="A-Frame Panoramic" nzLabel="A-Frame Panoramic"></nz-option>
-                      <nz-option nzValue="Cabana Tradițională" nzLabel="Cabana Tradițională"></nz-option>
-                      <nz-option nzValue="Tiny House" nzLabel="Tiny House"></nz-option>
-                    </nz-select>
-                  </nz-form-control>
-                </nz-form-item>
+                <dl class="summary-dates">
+                  <div><dt>Sosire</dt><dd>{{ formatDate(sel.checkIn) }}</dd></div>
+                  <div><dt>Plecare</dt><dd>{{ formatDate(sel.checkOut) }}</dd></div>
+                </dl>
 
-                <nz-form-item>
-                  <nz-form-label nzRequired>Data Sosirii (Check-in)</nz-form-label>
-                  <nz-form-control>
-                    <input type="date" formControlName="checkIn" [min]="todayDate" class="date-picker-input" />
-                  </nz-form-control>
-                </nz-form-item>
+                <dl class="summary-price">
+                  <div>
+                    <dt>{{ sel.pricePerNight | lei }} × {{ sel.nights }} {{ sel.nights === 1 ? 'noapte' : 'nopți' }}</dt>
+                    <dd>{{ sel.total | lei }}</dd>
+                  </div>
+                  <div class="summary-total">
+                    <dt>Total</dt>
+                    <dd>{{ sel.total | lei }}</dd>
+                  </div>
+                </dl>
 
-                <nz-form-item>
-                  <nz-form-label nzRequired>Data Plecării (Check-out)</nz-form-label>
-                  <nz-form-control>
-                    <input type="date" formControlName="checkOut" [min]="bookingForm.value.checkIn || todayDate" class="date-picker-input" />
-                  </nz-form-control>
-                </nz-form-item>
-
-                <div class="form-actions" style="margin-top: 24px;">
-                  <button nz-button nzType="primary" nzSize="large" nzBlock [disabled]="!bookingForm.valid">Trimite Cererea de Rezervare</button>
+                <!-- Numărul de oaspeți -->
+                <p class="field-title">Oaspeți</p>
+                <div class="guest-picker">
+                  @for (n of guestOptions(); track n) {
+                    <button type="button" class="guest-btn" [class.active]="guests() === n" (click)="guests.set(n)">{{ n }}</button>
+                  }
+                  <span class="guest-max">max {{ sel.maxGuests }}</span>
                 </div>
-              </form>
+
+                <!-- Alegerea modului de plată -->
+                <p class="field-title">Cum plătești</p>
+                <div class="pay-options">
+                  <button type="button" class="pay-option" [class.active]="payChoice() === 'deposit'" (click)="payChoice.set('deposit')">
+                    <span class="opt-name">Avans {{ depositPercent }}%</span>
+                    <span class="opt-amount">{{ depositAmount() | lei }}</span>
+                    <span class="opt-note">Restul la sosire</span>
+                  </button>
+
+                  <button type="button" class="pay-option" [class.active]="payChoice() === 'full'" (click)="payChoice.set('full')">
+                    <span class="opt-name">Plata integrală</span>
+                    <span class="opt-amount">{{ sel.total | lei }}</span>
+                    <span class="opt-note">Nu mai ai nimic de plătit</span>
+                  </button>
+
+                  <button type="button" class="pay-option" [class.active]="payChoice() === 'onsite'" (click)="payChoice.set('onsite')">
+                    <span class="opt-name">Plata la sosire</span>
+                    <span class="opt-amount">0 lei</span>
+                    <span class="opt-note">Confirmarea durează mai mult</span>
+                  </button>
+                </div>
+
+                <button nz-button nzType="primary" nzBlock nzSize="large" (click)="submitBooking()">
+                  {{ payChoice() === 'onsite' ? 'Trimite cererea' : 'Continuă spre plată' }}
+                </button>
+
+                <p class="summary-note">Anulare gratuită cât timp cererea e în așteptare.</p>
+              </div>
             </div>
-
-          </div>
-
-        </div>
+          } @else {
+            <div class="summary-empty">
+              <p>Apasă pe o noapte liberă din calendar, apoi pe ultima noapte a sejurului.</p>
+              <ul>
+                <li>Sejur minim: 2 nopți</li>
+                <li>Avans {{ depositPercent }}% sau plată integrală</li>
+                <li>Check-in de la 15:00, check-out până la 11:00</li>
+              </ul>
+            </div>
+          }
+        </aside>
       </div>
 
-      <div class="dashboard-card">
-        <div class="card-header">
-          <h3> Istoric Rezervări</h3>
-        </div>
-        <div class="card-body">
-          <nz-table #clientTable [nzData]="myReservations()" nzBordered>
-            <thead>
-            <tr>
-              <th>Cabană</th>
-              <th>Check-in</th>
-              <th>Check-out</th>
-              <th>Preț Total</th>
-              <th>Status</th>
-              <th>Acțiune</th>
-            </tr>
-            </thead>
-            <tbody>
-              @for (data of clientTable.data; track data.id) {
-                <tr>
-                  <td><strong>{{ data.cabinType }}</strong></td>
-                  <td>{{ data.checkIn }}</td>
-                  <td>{{ data.checkOut }}</td>
-                  <td>{{ data.price }} lei</td>
-                  <td><nz-tag [nzColor]="getStatusColor(data.status)">{{ data.status }}</nz-tag></td>
-                  <td>
-                    <button nz-button nzDanger nzSize="small" nz-popconfirm nzPopconfirmTitle="Sigur vrei să anulezi această rezervare?" (nzOnConfirm)="deleteMyReservation(data.id, data.status)">Anulează</button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </nz-table>
+      <!-- ============ ISTORIC ============ -->
+      <section class="dashboard-card">
+        <div class="card-header"><h3>Istoric rezervări</h3></div>
 
-          @if (myReservations().length === 0) {
+        <div class="card-body">
+          @if (myReservations().length > 0) {
+            <nz-table #clientTable [nzData]="myReservations()" [nzShowPagination]="myReservations().length > 8">
+              <thead>
+              <tr>
+                <th>Cabană</th>
+                <th>Perioada</th>
+                <th>Oaspeți</th>
+                <th>Total</th>
+                <th>Plată</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+              </thead>
+              <tbody>
+                @for (data of clientTable.data; track data.id) {
+                  <tr>
+                    <td><strong>{{ data.cabinType }}</strong></td>
+                    <td class="dates-cell">{{ data.checkIn }} → {{ data.checkOut }}</td>
+                    <td>{{ data.guests }}</td>
+                    <td>{{ data.price | lei }}</td>
+                    <td>
+                      <span class="payment-cell">
+                        <nz-tag [nzColor]="getPaymentColor(data.paymentStatus)">{{ data.paymentStatus }}</nz-tag>
+                        @if (data.amountPaid > 0 && remainingFor(data) > 0) {
+                          <span class="pay-note">rest {{ remainingFor(data) | lei }}</span>
+                        }
+                        @if (data.paymentRef) {
+                          <span class="pay-ref">{{ data.paymentRef }}</span>
+                        }
+                      </span>
+                    </td>
+                    <td><nz-tag [nzColor]="getStatusColor(data.status)">{{ data.status }}</nz-tag></td>
+                    <td class="action-cell">
+                      @if (data.status !== 'Anulat' && remainingFor(data) > 0) {
+                        @if (data.amountPaid === 0) {
+                          <button nz-button nzSize="small" (click)="payDeposit(data)">Avans</button>
+                        }
+                        <button nz-button nzType="primary" nzSize="small" (click)="payRemaining(data)">
+                          {{ data.amountPaid > 0 ? 'Achită restul' : 'Achită tot' }}
+                        </button>
+                      }
+
+                      @if (data.amountPaid > 0) {
+                        <button nz-button nzSize="small" (click)="printReceipt(data)">Chitanță</button>
+                      }
+
+                      @if (data.status === 'În Așteptare') {
+                        <button nz-button nzDanger nzSize="small"
+                                nz-popconfirm
+                                nzPopconfirmTitle="Anulezi această cerere?"
+                                (nzOnConfirm)="deleteMyReservation(data.id, data.status)">
+                          Anulează
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </nz-table>
+          } @else {
             <div class="empty-state">
-              Nu ai nicio rezervare activă momentan.
+              <p>Nu ai nicio rezervare încă.</p>
+              <span>Alege o perioadă din calendar ca să trimiți prima cerere.</span>
             </div>
           }
         </div>
-      </div>
+      </section>
     </div>
   }
 
   @if (activeTab() === 'cont') {
     <div class="dashboard-grid fade-in">
-      <div class="dashboard-card profile-summary-card">
+
+      <section class="dashboard-card profile-summary-card">
         <div class="card-body">
-          <div class="avatar-placeholder admin-avatar">
-            <i nz-icon nzType="user" style="font-size: 36px;"></i>
+
+          <div class="avatar-wrapper" (click)="fileInput.click()" role="button" tabindex="0" (keydown.enter)="fileInput.click()">
+            @if (profileImageUrl()) {
+              <img [src]="profileImageUrl()" alt="Poza de profil" class="profile-img" />
+            } @else {
+              <svg class="default-avatar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            }
+            <div class="avatar-overlay">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)" />
           </div>
+
           <h2>{{ currentUserName }}</h2>
           <p class="user-email">{{ currentUserEmail }}</p>
-          <nz-tag nzColor="blue">Client Platformă</nz-tag>
+          <nz-tag nzColor="blue">Client</nz-tag>
         </div>
-      </div>
-      <div class="dashboard-card account-card">
-        <div class="card-header">
-          <h3>Date Personale</h3>
-        </div>
+      </section>
+
+      <section class="dashboard-card account-card">
+        <div class="card-header"><h3>Date personale</h3></div>
         <div class="card-body">
           <form nz-form [formGroup]="accountForm" nzLayout="vertical" (ngSubmit)="updateAccount()">
-            <nz-form-item><nz-form-label>Prenume</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="firstName"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Nume</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="lastName"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Email (Nu se poate modifica)</nz-form-label><nz-form-control><input nz-input nzSize="large" formControlName="email"/></nz-form-control></nz-form-item>
-            <nz-form-item><nz-form-label>Noua Parolă</nz-form-label><nz-form-control><input type="password" nz-input nzSize="large" formControlName="password"/></nz-form-control></nz-form-item>
-            <button nz-button nzType="primary" nzSize="large" [disabled]="!accountForm.valid">Actualizează Contul</button>
+            <div class="field-row">
+              <nz-form-item>
+                <nz-form-label>Prenume</nz-form-label>
+                <nz-form-control><input nz-input formControlName="firstName" /></nz-form-control>
+              </nz-form-item>
+              <nz-form-item>
+                <nz-form-label>Nume</nz-form-label>
+                <nz-form-control><input nz-input formControlName="lastName" /></nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <nz-form-item>
+              <nz-form-label>Email</nz-form-label>
+              <nz-form-control>
+                <input nz-input formControlName="email" />
+                <p class="field-help">Emailul nu poate fi schimbat — pe el sunt legate rezervările.</p>
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <nz-form-label>Parolă nouă</nz-form-label>
+              <nz-form-control>
+                <input type="password" nz-input formControlName="password" placeholder="Lasă gol ca să păstrezi parola" autocomplete="new-password" />
+                @if (accountForm.get('password')?.hasError('passwordStrength')) {
+                  <p class="password-hint">Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.</p>
+                }
+              </nz-form-control>
+            </nz-form-item>
+
+            <button nz-button nzType="primary" [disabled]="!accountForm.valid">Salvează modificările</button>
           </form>
         </div>
-      </div>
+      </section>
     </div>
   }
 </div>
+
+<!-- ============ FEREASTRA DE PLATĂ ============ -->
+@if (isPayOpen()) {
+  <div class="pay-backdrop" (click)="closePayment()"></div>
+
+  <div class="pay-window fade-in" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <div class="pay-header">
+      <h3 id="pay-title">{{ payKind() === 'deposit' ? 'Plata avansului' : 'Plata rezervării' }}</h3>
+      @if (!isPaying()) {
+        <button type="button" class="close-btn" (click)="closePayment()" aria-label="Închide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></button>
+      }
+    </div>
+
+    <div class="pay-body">
+      @if (payTarget(); as res) {
+        <dl class="pay-lines">
+          <div><dt>Unitate</dt><dd>{{ res.cabinType }}</dd></div>
+          <div><dt>Perioada</dt><dd>{{ res.checkIn }} → {{ res.checkOut }}</dd></div>
+          <div><dt>Total sejur</dt><dd>{{ res.price | lei }}</dd></div>
+          @if (res.amountPaid > 0) {
+            <div><dt>Achitat până acum</dt><dd>{{ res.amountPaid | lei }}</dd></div>
+          }
+        </dl>
+
+        <div class="pay-amount">
+          <span>De plată acum</span>
+          <strong>{{ payAmount() | lei }}</strong>
+        </div>
+
+        <div class="pay-processor">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <p>
+            Plata se face pe pagina securizată a procesatorului. Datele cardului nu trec
+            prin acest site.
+          </p>
+        </div>
+
+        <p class="pay-demo">
+          Mediu de test — nu se încasează nicio sumă.
+        </p>
+      }
+    </div>
+
+    <div class="pay-footer">
+      <button nz-button nzType="default" (click)="closePayment()" [disabled]="isPaying()">Renunță</button>
+      <button nz-button nzType="primary" (click)="confirmPayment()" [nzLoading]="isPaying()">
+        {{ isPaying() ? 'Se procesează' : 'Plătește ' + (payAmount() | lei) }}
+      </button>
+    </div>
+  </div>
+}
