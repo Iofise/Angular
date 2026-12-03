@@ -63,6 +63,9 @@
                   <span class="guest-max">max {{ sel.maxGuests }}</span>
                 </div>
 
+                <p class="field-title"><label for="booking-phone">Telefon</label></p>
+                <input id="booking-phone" nz-input type="tel" inputmode="tel" autocomplete="tel" placeholder="0722 123 456" [value]="phone()" (input)="onPhone($event)" />
+
                 <!-- Alegerea modului de plată -->
                 <p class="field-title">Cum plătești</p>
                 <div class="pay-options">
@@ -85,7 +88,7 @@
                   </button>
                 </div>
 
-                <button nz-button nzType="primary" nzBlock nzSize="large" (click)="submitBooking()">
+                <button nz-button nzType="primary" nzBlock nzSize="large" [nzLoading]="isBooking()" (click)="submitBooking()">
                   {{ payChoice() === 'onsite' ? 'Trimite cererea' : 'Continuă spre plată' }}
                 </button>
 
@@ -110,7 +113,16 @@
         <div class="card-header"><h3>Istoric rezervări</h3></div>
 
         <div class="card-body">
-          @if (myReservations().length > 0) {
+          @if (listState() === 'loading') {
+            <div class="skeleton-list" role="status" aria-label="Se încarcă rezervările">
+              <span class="skeleton-row"></span><span class="skeleton-row"></span><span class="skeleton-row"></span>
+            </div>
+          } @else if (listState() === 'error') {
+            <div class="load-error" role="alert">
+              <span>{{ listError() }}</span>
+              <button nz-button nzSize="small" (click)="loadReservations()">Reîncearcă</button>
+            </div>
+          } @else if (myReservations().length > 0) {
             <nz-table #clientTable [nzData]="myReservations()" [nzShowPagination]="myReservations().length > 8">
               <thead>
               <tr>
@@ -243,7 +255,7 @@
               </nz-form-control>
             </nz-form-item>
 
-            <button nz-button nzType="primary" [disabled]="!accountForm.valid">Salvează modificările</button>
+            <button nz-button nzType="primary" [disabled]="!accountForm.valid" [nzLoading]="isSavingAccount()">Salvează modificările</button>
           </form>
         </div>
       </section>

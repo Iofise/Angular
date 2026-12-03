@@ -597,3 +597,23 @@ input:-webkit-autofill:focus {
 .ant-pagination-item-active a { color: var(--on-ember) !important; font-weight: 700 !important; }
 
 .ant-pagination-options .ant-select-selector { background: var(--surface-2) !important; }
+
+/* =========================================================
+   10. ÎNCĂRCARE ȘI ERORI DE ÎNCĂRCARE
+   ========================================================= */
+.load-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--hairline-hi);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--bone);
+  font-size: 13.5px;
+}
+
+/* Rânduri-umbră cât vin datele; statice, fără animație în buclă */
+.skeleton-list { display: grid; gap: 12px; }
+.skeleton-row { height: 44px; border-radius: var(--r-sm); background: var(--surface-2); }

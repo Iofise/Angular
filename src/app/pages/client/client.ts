@@ -5,6 +5,7 @@ import { ReservationService, Reservation, DEPOSIT_RATE } from '../../services/re
 import { PaymentService, PaymentKind } from '../../services/payment.service';
 import { AuthService } from '../../services/auth.service';
 import { strongPassword } from '../../validators/password';
+import { normalizePhone } from '../../validators/phone';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { coverFor } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
@@ -20,7 +21,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 
 type PayChoice = 'deposit' | 'full' | 'onsite';
 
-/** Gardă SSR: pe server nu există localStorage. */
+/** Gardă SSR: pe server nu există localStorage (pagina se randează oricum doar în browser). */
 const isBrowser = typeof window !== 'undefined';
 
 /** Textul venit de la utilizator (nume, perioadă) nu intră niciodată ca HTML în chitanță. */
@@ -48,15 +49,17 @@ export class Client implements OnInit {
   private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
 
-  currentUserEmail = this.authService.getCurrentUserEmail() || 'Client';
+  // Garda a încărcat deja contul de la server
+  currentUserEmail = this.authService.getCurrentUserEmail();
   currentUserName = this.authService.getCurrentUserName() || 'Client';
-  firstName = this.currentUserName.split(' ')[0];
+  firstName = this.authService.user()?.firstName ?? 'Client';
 
   profileImageUrl = signal<string | null>(null);
   activeTab = signal<'rezervare' | 'cont'>('rezervare');
 
   selection = signal<RangeSelection | null>(null);
   guests = signal(2);
+  phone = signal('');
   payChoice = signal<PayChoice>('deposit');
 
   isPayOpen = signal(false);
@@ -85,44 +88,45 @@ export class Client implements OnInit {
     return sel ? this.reservationService.depositFor(sel.total) : 0;
   });
 
-  myReservations = computed(() => {
-    const emailLower = this.currentUserEmail.toLowerCase();
-    const nameLower = this.currentUserName.toLowerCase();
-    return this.reservationService.reservationsSignal().filter(res =>
-      res.clientEmail
-        ? res.clientEmail === emailLower
-        // Rezervările mai vechi n-au email salvat: rămân asociate după nume
-        : res.clientName.toLowerCase() === emailLower || res.clientName.toLowerCase() === nameLower
-    );
-  });
+  /** Serverul trimite doar rezervările contului din sesiune. */
+  myReservations = this.reservationService.reservationsSignal;
+  listState = this.reservationService.listState;
+  listError = this.reservationService.listError;
 
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
       this.activeTab.set(params['tab'] === 'cont' ? 'cont' : 'rezervare');
     });
 
-    const usersDB = this.authService.getUsersDB();
-    const myUserData: any = usersDB.find((u: any) => u.email === this.currentUserEmail) || {};
+    const user = this.authService.user();
 
-    // Fără gardă, randarea pe server ar arunca „localStorage is not defined"
     if (isBrowser) {
+      this.loadReservations();
       const avatar = localStorage.getItem(`avatar_${this.currentUserEmail}`);
       if (avatar) this.profileImageUrl.set(avatar);
     }
 
     this.accountForm = this.fb.group({
-      firstName: [myUserData.firstName || this.firstName, Validators.required],
-      lastName: [myUserData.lastName || '', Validators.required],
+      firstName: [user?.firstName ?? '', Validators.required],
+      lastName: [user?.lastName ?? '', Validators.required],
       email: [{ value: this.currentUserEmail, disabled: true }],
       // Gol intenționat: parola nu se preîncarcă în câmp
       password: ['', strongPassword()]
     });
   }
 
+  loadReservations(): void {
+    void this.reservationService.loadMine();
+  }
+
   /** Esc închide fereastra de plată. */
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (this.isPayOpen()) this.closePayment();
+  }
+
+  onPhone(event: Event): void {
+    this.phone.set((event.target as HTMLInputElement).value);
   }
 
   onRangeChange(range: RangeSelection | null): void {
@@ -144,12 +148,20 @@ export class Client implements OnInit {
   // ==========================================
   // TRIMITEREA CERERII
   // ==========================================
-  submitBooking(): void {
+  isBooking = signal(false);
+
+  async submitBooking(): Promise<void> {
     const sel = this.selection();
-    if (!sel) return;
+    if (!sel || this.isBooking()) return;
 
     if (this.guests() > sel.maxGuests) {
       this.message.error(`${sel.cabin} primește maximum ${sel.maxGuests} oaspeți.`);
+      return;
+    }
+
+    const phone = normalizePhone(this.phone());
+    if (!phone) {
+      this.message.error('Introdu un număr de telefon valid, de exemplu 0722 123 456.');
       return;
     }
 
@@ -159,17 +171,24 @@ export class Client implements OnInit {
       return;
     }
 
-    const created = this.reservationService.addReservation({
-      clientName: this.currentUserName,
-      clientEmail: this.currentUserEmail.toLowerCase(),
+    // Prețul, numele și emailul le stabilește serverul din sesiune, nu din pagină
+    this.isBooking.set(true);
+    const result = await this.reservationService.addReservation({
       cabinType: sel.cabin,
       checkIn: sel.checkIn,
       checkOut: sel.checkOut,
       guests: this.guests(),
-      price: sel.total,
-      status: 'În Așteptare'
+      phone
     });
+    this.isBooking.set(false);
 
+    if (!result.success) {
+      this.message.error(result.message);
+      if (result.status === 409) this.selection.set(null);
+      return;
+    }
+
+    const created = result.data;
     const choice = this.payChoice();
     this.selection.set(null);
 
@@ -210,15 +229,15 @@ export class Client implements OnInit {
     if (!res || this.isPaying()) return;
 
     this.isPaying.set(true);
-    const result = await this.paymentService.pay(res.id, this.payAmount(), this.payKind());
+    const result = await this.paymentService.pay(res.id, this.payKind());
     this.isPaying.set(false);
 
     if (!result.success) {
-      this.message.error('Plata nu a putut fi procesată. Încearcă din nou.');
+      this.message.error(result.message || 'Plata nu a putut fi procesată. Încearcă din nou.');
       return;
     }
 
-    this.reservationService.registerPayment(res.id, this.payAmount(), result.reference);
+    if (result.reservation) this.reservationService.upsert(result.reservation);
     this.isPayOpen.set(false);
     this.payTarget.set(null);
     this.message.success(result.message);
@@ -278,39 +297,37 @@ export class Client implements OnInit {
   // ==========================================
   // CONT
   // ==========================================
-  updateAccount(): void {
-    if (!this.accountForm.valid) return;
+  isSavingAccount = signal(false);
 
-    const usersDB = this.authService.getUsersDB();
-    const userIndex = usersDB.findIndex((u: any) => u.email === this.currentUserEmail);
-    if (userIndex === -1) return;
+  async updateAccount(): Promise<void> {
+    if (!this.accountForm.valid || this.isSavingAccount()) return;
 
-    usersDB[userIndex].firstName = this.accountForm.value.firstName;
-    usersDB[userIndex].lastName = this.accountForm.value.lastName;
-
+    const { firstName, lastName, password } = this.accountForm.value;
+    this.isSavingAccount.set(true);
     // Parola se schimbă doar dacă a fost completată
-    const newPassword = (this.accountForm.value.password || '').trim();
-    if (newPassword) usersDB[userIndex].password = newPassword;
+    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim() });
+    this.isSavingAccount.set(false);
 
-    this.authService.saveUsersDB(usersDB);
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
+    }
 
-    const newFullName = `${this.accountForm.value.firstName} ${this.accountForm.value.lastName}`;
-    if (isBrowser) localStorage.setItem('currentUserName', newFullName);
-
-    this.currentUserName = newFullName;
-    this.firstName = this.accountForm.value.firstName;
+    this.currentUserName = this.authService.getCurrentUserName();
+    this.firstName = this.authService.user()?.firstName ?? firstName;
     this.accountForm.patchValue({ password: '' });
-
-    this.message.success('Datele contului au fost actualizate.');
+    this.message.success(result.message);
   }
 
-  deleteMyReservation(id: number, status: string): void {
-    if (status === 'În Așteptare') {
-      this.reservationService.deleteReservation(id);
-      this.message.success('Cererea a fost anulată.');
-    } else {
+  async deleteMyReservation(id: string, status: string): Promise<void> {
+    if (status !== 'În Așteptare') {
       this.message.error('Rezervările deja procesate nu pot fi anulate din cont.');
+      return;
     }
+
+    const result = await this.reservationService.cancelReservation(id);
+    if (result.success) this.message.success('Cererea a fost anulată.');
+    else this.message.error(result.message);
   }
 
   getStatusColor(status: string): string {

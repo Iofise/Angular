@@ -1,0 +1,51 @@
+# Cereri către API, pentru clientul HTTP din WebStorm.
+# 1. Pornește „Site + API" (npm start).
+# 2. Alege mediul „dev" sus în editor.
+# 3. Pune emailul și parola în http-client.private.env.json (ignorat de git), de exemplu:
+#    { "dev": { "email": "admin@exemplu.ro", "password": "..." } }
+#
+# Cookie-ul de sesiune e Secure, iar clientul HTTP nu-l retrimite singur pe http://localhost;
+# de aceea autentificarea îl salvează în variabila {{sid}}, pe care o trimit cererile următoare.
+
+### Autentificare
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}", "remember": true }
+
+> {%
+  const match = /sid=([^;]+)/.exec(response.headers.valueOf("Set-Cookie") || "");
+  if (match) client.global.set("sid", match[1]);
+%}
+
+### Contul din sesiune
+GET {{host}}/api/auth/me
+Cookie: sid={{sid}}
+
+### Perioadele ocupate (public)
+GET {{host}}/api/availability
+
+### Rezervările mele (client)
+GET {{host}}/api/reservations
+Cookie: sid={{sid}}
+
+### Rezervare nouă (client). Telefonul e obligatoriu; prețul și emailul le stabilește serverul.
+POST {{host}}/api/reservations
+Content-Type: application/json
+Cookie: sid={{sid}}
+
+{ "cabinType": "Tiny House", "checkIn": "2027-03-10", "checkOut": "2027-03-12", "guests": 2, "phone": "0722 123 456" }
+
+### Toate rezervările (doar admin; un client primește 403)
+GET {{host}}/api/admin/reservations
+Cookie: sid={{sid}}
+
+### Cerere de resetare a parolei (linkul pleacă pe email sau apare în consola serverului)
+POST {{host}}/api/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "{{email}}" }
+
+### Deconectare
+POST {{host}}/api/auth/logout
+Cookie: sid={{sid}}

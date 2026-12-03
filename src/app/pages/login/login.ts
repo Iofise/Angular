@@ -41,52 +41,60 @@ export class Login implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-      const role = localStorage.getItem('userRole');
+  async ngOnInit(): Promise<void> {
+    if (typeof window === 'undefined') return;
 
-      if (token && role) {
-        const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
-        if (cabinToSelect && role === 'client') {
-          this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
-        } else {
-          this.router.navigate([role === 'admin' ? '/admin' : '/client']);
-        }
-        return;
-      }
+    if (this.route.snapshot.queryParams['expired']) {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      this.message.warning('Sesiunea a expirat. Autentifică-te din nou.');
+    }
 
-      // Doar emailul se reține; parola o completează managerul de parole al browserului
-      const savedEmail = localStorage.getItem('rememberedEmail');
-      if (savedEmail) {
-        this.loginForm.patchValue({ email: savedEmail, remember: true });
-        this.cdr.markForCheck();
-      }
+    // Linkul de confirmare din email ajunge aici: /login?verify=...
+    const verifyToken = this.route.snapshot.queryParams['verify'];
+    if (verifyToken) {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+      const result = await this.authService.verifyEmail(verifyToken);
+      if (result.success) this.message.success(result.message);
+      else this.message.error(result.message);
+    }
+
+    const user = await this.authService.loadUser();
+    if (user) {
+      this.goToPanel(user.role);
+      return;
+    }
+
+    // Doar emailul se reține; parola o completează managerul de parole al browserului
+    const savedEmail = localStorage.getItem('rememberedEmail');
+    if (savedEmail) {
+      this.loginForm.patchValue({ email: savedEmail, remember: true });
+      this.cdr.markForCheck();
     }
   }
 
-  submitForm(): void {
-    if (this.loginForm.valid) {
-      this.isLoading.set(true);
-      const { email, password, remember } = this.loginForm.value;
+  async submitForm(): Promise<void> {
+    if (!this.loginForm.valid || this.isLoading()) return;
 
-      const result = this.authService.login(email, password, remember);
+    this.isLoading.set(true);
+    const { email, password, remember } = this.loginForm.value;
+    const result = await this.authService.login(email, password, remember);
+    this.isLoading.set(false);
 
-      if (result.success) {
-        this.message.success(result.message);
-        setTimeout(() => {
-          const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
+    }
 
-          if (cabinToSelect && result.role !== 'admin') {
-            this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
-          } else {
-            this.router.navigate([result.role === 'admin' ? '/admin' : '/client']);
-          }
-        }, 200);
-      } else {
-        this.isLoading.set(false);
-        this.message.error(result.message);
-      }
+    this.message.success(result.message);
+    this.goToPanel(result.role);
+  }
+
+  private goToPanel(role: string | undefined): void {
+    const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
+    if (cabinToSelect && role === 'client') {
+      this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
+    } else {
+      this.router.navigate([role === 'admin' ? '/admin' : '/client']);
     }
   }
 }

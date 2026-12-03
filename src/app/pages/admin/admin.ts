@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterModule, ActivatedRoute } from '@angular/router';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 import { ReservationService, Reservation } from '../../services/reservation';
+import { AuthService } from '../../services/auth.service';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { CABINS, maxGuestsFor } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
@@ -37,14 +38,15 @@ const isBrowser = typeof window !== 'undefined';
 })
 export class Admin implements OnInit {
   private reservationService = inject(ReservationService);
+  private authService = inject(AuthService);
   private fb = inject(FormBuilder);
-  private router = inject(Router);
   private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
 
-  currentUserEmail = isBrowser ? (localStorage.getItem('currentUserEmail') || 'admin@booking.ro') : 'admin@booking.ro';
-  currentUserName = isBrowser ? (localStorage.getItem('currentUserName') || 'Administrator Platformă') : 'Administrator Platformă';
-  firstName = this.currentUserName.split(' ')[0];
+  // Garda a încărcat deja contul de la server
+  currentUserEmail = this.authService.getCurrentUserEmail();
+  currentUserName = this.authService.getCurrentUserName() || 'Administrator Platformă';
+  firstName = this.authService.user()?.firstName ?? 'Administrator';
 
   /** Unitățile vin din sursa unică — și pentru select, și pentru prețuri. */
   readonly cabins = CABINS;
@@ -57,8 +59,12 @@ export class Admin implements OnInit {
   accountForm!: FormGroup;
 
   allReservations = this.reservationService.reservationsSignal;
+  listState = this.reservationService.listState;
+  listError = this.reservationService.listError;
   isCustomModalVisible = signal(false);
-  editingId: number | null = null;
+  isSaving = signal(false);
+  isSavingAccount = signal(false);
+  editingId: string | null = null;
 
   readonly statusColors: Record<string, string> = {
     'Confirmat': 'green',
@@ -94,6 +100,7 @@ export class Admin implements OnInit {
   constructor() {
     this.reservationForm = this.fb.group({
       clientName: ['', Validators.required],
+      phone: ['', Validators.maxLength(30)],
       cabinType: ['', Validators.required],
       checkIn: ['', Validators.required],
       checkOut: ['', Validators.required],
@@ -109,21 +116,24 @@ export class Admin implements OnInit {
       this.activeTab.set(tab === 'cont' ? 'cont' : tab === 'calendar' ? 'calendar' : 'gestiune');
     });
 
-    const nameParts = this.currentUserName.split(' ');
-    const fName = nameParts[0];
-    const lName = nameParts.slice(1).join(' ') || 'Sistem';
+    const user = this.authService.user();
 
     if (isBrowser) {
+      this.loadReservations();
       const savedAvatar = localStorage.getItem(`avatar_${this.currentUserEmail}`);
       if (savedAvatar) this.profileImageUrl.set(savedAvatar);
     }
 
     this.accountForm = this.fb.group({
-      firstName: [fName, Validators.required],
-      lastName: [lName, Validators.required],
+      firstName: [user?.firstName ?? '', Validators.required],
+      lastName: [user?.lastName ?? '', Validators.required],
       email: [{ value: this.currentUserEmail, disabled: true }],
       password: ['', strongPassword()]
     });
+  }
+
+  loadReservations(): void {
+    void this.reservationService.loadAll();
   }
 
   @HostListener('document:keydown.escape')
@@ -143,6 +153,7 @@ export class Admin implements OnInit {
     this.editingId = null;
     this.reservationForm.reset({
       clientName: '',
+      phone: '',
       cabinType: range.cabin,
       checkIn: range.checkIn,
       checkOut: range.checkOut,
@@ -153,21 +164,24 @@ export class Admin implements OnInit {
     this.isCustomModalVisible.set(true);
   }
 
-  updateAccount(): void {
-    if (!this.accountForm.valid) return;
+  async updateAccount(): Promise<void> {
+    if (!this.accountForm.valid || this.isSavingAccount()) return;
 
-    const newFullName = `${this.accountForm.value.firstName} ${this.accountForm.value.lastName}`;
-    if (isBrowser) {
-      localStorage.setItem('currentUserName', newFullName);
-      const newPassword = (this.accountForm.value.password || '').trim();
-      if (newPassword) localStorage.setItem('adminPassword', newPassword);
+    const { firstName, lastName, password } = this.accountForm.value;
+    this.isSavingAccount.set(true);
+    // Parola se schimbă doar dacă a fost completată; o verifică și o salvează serverul (hash)
+    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim() });
+    this.isSavingAccount.set(false);
+
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
     }
 
-    this.currentUserName = newFullName;
-    this.firstName = this.accountForm.value.firstName;
+    this.currentUserName = this.authService.getCurrentUserName();
+    this.firstName = this.authService.user()?.firstName ?? firstName;
     this.accountForm.patchValue({ password: '' });
-
-    this.message.success('Datele contului au fost actualizate.');
+    this.message.success(result.message);
   }
 
   openCustomModal(res?: Reservation): void {
@@ -175,7 +189,7 @@ export class Admin implements OnInit {
     if (res) {
       this.reservationForm.patchValue(res);
     } else {
-      this.reservationForm.reset({ guests: 2, price: 0, status: 'În Așteptare' });
+      this.reservationForm.reset({ phone: '', guests: 2, price: 0, status: 'În Așteptare' });
     }
     this.isCustomModalVisible.set(true);
   }
@@ -184,8 +198,8 @@ export class Admin implements OnInit {
     this.isCustomModalVisible.set(false);
   }
 
-  saveCustomReservation(): void {
-    if (!this.reservationForm.valid) return;
+  async saveCustomReservation(): Promise<void> {
+    if (!this.reservationForm.valid || this.isSaving()) return;
 
     const { cabinType, checkIn, checkOut, guests } = this.reservationForm.value;
 
@@ -209,30 +223,28 @@ export class Admin implements OnInit {
       return;
     }
 
-    if (this.editingId) {
-      this.reservationService.updateReservation({ ...this.reservationForm.value, id: this.editingId });
-    } else {
-      this.reservationService.addReservation(this.reservationForm.value);
+    // Serverul reface toate verificările de mai sus și refuză suprapunerile
+    this.isSaving.set(true);
+    const result = await this.reservationService.saveAsAdmin(this.reservationForm.value, this.editingId);
+    this.isSaving.set(false);
+
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
     }
 
     this.isCustomModalVisible.set(false);
     this.message.success('Rezervarea a fost salvată.');
   }
 
-  delete(id: number): void {
-    this.reservationService.deleteReservation(id);
-    this.message.warning('Rezervarea a fost ștearsă.');
+  async delete(id: string): Promise<void> {
+    const result = await this.reservationService.deleteAsAdmin(id);
+    if (result.success) this.message.warning('Rezervarea a fost ștearsă.');
+    else this.message.error(result.message);
   }
 
   logout(): void {
-    if (isBrowser) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('currentUser');
-      localStorage.removeItem('currentUserName');
-      localStorage.removeItem('userRole');
-      sessionStorage.removeItem('token');
-    }
-    this.router.navigate(['/landing']);
+    void this.authService.logout();
   }
 
   onFileSelected(event: Event): void {

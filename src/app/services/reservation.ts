@@ -1,13 +1,22 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import { DEPOSIT_RATE } from '../data/cabins';
+import { Result, request } from './request';
+
+export { DEPOSIT_RATE };
 
 export type ReservationStatus = 'Confirmat' | 'În Așteptare' | 'Anulat';
 export type PaymentStatus = 'Neachitat' | 'Avans achitat' | 'Achitat integral';
 
 export interface Reservation {
-  id: number;
+  /** UUID generat de server. */
+  id: string;
   clientName: string;
-  /** Contul care a făcut rezervarea. Lipsește la rezervările create de admin sau înainte ca acest câmp să existe. */
-  clientEmail?: string;
+  /** Contul care a făcut rezervarea. Lipsește la rezervările create de admin. */
+  clientEmail?: string | null;
+  phone?: string | null;
   cabinType: string;
   checkIn: string;
   checkOut: string;
@@ -17,52 +26,46 @@ export interface Reservation {
 
   paymentStatus: PaymentStatus;
   amountPaid: number;
-  paidAt?: string;
-  paymentRef?: string;
+  paidAt?: string | null;
+  paymentRef?: string | null;
 }
 
+/** O perioadă ocupată, fără date despre client: tot ce vede calendarul public. */
+export interface BusyRange {
+  cabinType: string;
+  checkIn: string;
+  checkOut: string;
+}
+
+/** Ce trimite clientul: unitatea, perioada, oaspeții și telefonul. Prețul, emailul și starea le stabilește serverul. */
+export interface StayRequest {
+  cabinType: string;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  /** Obligatoriu pentru client; adminul îl poate lăsa gol. */
+  phone?: string | null;
+}
+
+/** Ce poate seta adminul din formular. */
+export type AdminReservation = StayRequest & Pick<Reservation, 'clientName' | 'price' | 'status'>;
+
 /**
- * Ce trebuie trimis ca să creezi o rezervare.
- * Câmpurile tehnice (id, plată) și `guests` sunt opționale — le completează serviciul.
+ * Rezervările vin de pe server. Clientul primește doar rezervările contului lui, adminul pe toate;
+ * filtrarea o face serverul, nu pagina.
  */
-export type NewReservation =
-  Omit<Reservation, 'id' | 'guests' | 'paymentStatus' | 'amountPaid'> &
-  Partial<Pick<Reservation, 'guests' | 'paymentStatus' | 'amountPaid'>>;
-
-/** Procentul cerut ca avans la rezervare. */
-export const DEPOSIT_RATE = 0.3;
-
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
+  private http = inject(HttpClient);
+
   reservationsSignal = signal<Reservation[]>([]);
+  busySignal = signal<BusyRange[]>([]);
 
-  constructor() {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedData = localStorage.getItem('bookingCabinsData');
-        const parsed: Reservation[] = savedData ? JSON.parse(savedData) : [];
-        this.reservationsSignal.set(parsed.map(r => this.normalize(r)));
-      } catch {
-        this.reservationsSignal.set([]);
-      }
-    }
-  }
-
-  /** Completează câmpurile apărute ulterior, pentru înregistrările vechi. */
-  private normalize(r: Reservation): Reservation {
-    return {
-      ...r,
-      guests: r.guests ?? 2,
-      paymentStatus: r.paymentStatus ?? 'Neachitat',
-      amountPaid: r.amountPaid ?? 0
-    };
-  }
-
-  private syncWithStorage(data: Reservation[]): void {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bookingCabinsData', JSON.stringify(data));
-    }
-  }
+  /** Cât timp serverul n-a răspuns, listele nu afișează „nu ai nicio rezervare". */
+  listState = signal<'loading' | 'ready' | 'error'>('loading');
+  listError = signal('');
+  /** Dacă disponibilitatea nu s-a încărcat, calendarul ar arăta totul liber: pagina trebuie să spună asta. */
+  availabilityFailed = signal(false);
 
   depositFor(total: number): number {
     return Math.round(total * DEPOSIT_RATE);
@@ -72,16 +75,55 @@ export class ReservationService {
     return Math.max(0, res.price - (res.amountPaid ?? 0));
   }
 
-  /**
-   * Verifică dacă intervalul e liber.
-   * `ignoreId` permite editarea unei rezervări fără ca ea să se blocheze singură.
-   */
-  checkAvailability(cabinType: string, checkIn: string, checkOut: string, ignoreId?: number | null): boolean {
-    return !this.findConflict(cabinType, checkIn, checkOut, ignoreId);
+  // ==========================================
+  // ÎNCĂRCARE
+  // ==========================================
+  async loadAvailability(): Promise<void> {
+    const res = await request(this.http.get<BusyRange[]>('/api/availability'));
+    this.availabilityFailed.set(!res.success);
+    if (res.success) this.busySignal.set(res.data);
   }
 
-  /** Rezervarea care se suprapune peste interval, dacă există. */
-  findConflict(cabinType: string, checkIn: string, checkOut: string, ignoreId?: number | null): Reservation | undefined {
+  /** La deconectare sau sesiune expirată nu rămân în memorie rezervările contului anterior. */
+  clear(): void {
+    this.reservationsSignal.set([]);
+    this.listState.set('loading');
+  }
+
+  /** Rezervările contului autentificat. */
+  loadMine(): Promise<Result<Reservation[]>> {
+    return this.load('/api/reservations');
+  }
+
+  /** Toate rezervările (doar pentru admin; serverul refuză restul). */
+  loadAll(): Promise<Result<Reservation[]>> {
+    return this.load('/api/admin/reservations');
+  }
+
+  private async load(url: string): Promise<Result<Reservation[]>> {
+    // Golim lista întâi, ca un cont nou să nu vadă nici măcar o clipă datele contului anterior
+    this.reservationsSignal.set([]);
+    this.listState.set('loading');
+    const res = await request(this.http.get<Reservation[]>(url));
+    if (res.success) {
+      this.reservationsSignal.set(res.data);
+      this.listState.set('ready');
+    } else {
+      this.listError.set(res.message);
+      this.listState.set('error');
+    }
+    return res;
+  }
+
+  // ==========================================
+  // VERIFICĂRI ÎN PAGINĂ (serverul le reface oricum)
+  // ==========================================
+  checkAvailability(cabinType: string, checkIn: string, checkOut: string): boolean {
+    return !this.busySignal().some(r => r.cabinType === cabinType && checkIn < r.checkOut && checkOut > r.checkIn);
+  }
+
+  /** Rezervarea care se suprapune peste interval, din lista adminului. */
+  findConflict(cabinType: string, checkIn: string, checkOut: string, ignoreId?: string | null): Reservation | undefined {
     return this.reservationsSignal().find(r =>
       r.cabinType === cabinType &&
       r.status !== 'Anulat' &&
@@ -90,65 +132,52 @@ export class ReservationService {
     );
   }
 
-  addReservation(reservation: NewReservation): Reservation {
-    let created!: Reservation;
-
-    this.reservationsSignal.update(res => {
-      const newId = res.length > 0 ? Math.max(...res.map(r => r.id)) + 1 : 1;
-
-      // Valorile implicite vin DUPĂ spread. Invers, TypeScript semnalează
-      // corect că spread-ul le suprascrie oricum (TS2783).
-      created = {
-        ...reservation,
-        id: newId,
-        guests: reservation.guests ?? 2,
-        paymentStatus: reservation.paymentStatus ?? 'Neachitat',
-        amountPaid: reservation.amountPaid ?? 0
-      };
-
-      const newData = [...res, created];
-      this.syncWithStorage(newData);
-      return newData;
-    });
-
-    return created;
+  // ==========================================
+  // CLIENT
+  // ==========================================
+  addReservation(stay: StayRequest): Promise<Result<Reservation>> {
+    return this.save(this.http.post<Reservation>('/api/reservations', stay));
   }
 
-  updateReservation(updated: Reservation): void {
-    this.reservationsSignal.update(res => {
-      const newData = res.map(r => r.id === updated.id ? this.normalize({ ...r, ...updated }) : r);
-      this.syncWithStorage(newData);
-      return newData;
-    });
+  cancelReservation(id: string): Promise<Result<Reservation>> {
+    return this.save(this.http.delete<Reservation>(`/api/reservations/${encodeURIComponent(id)}`));
   }
 
-  deleteReservation(id: number): void {
-    this.reservationsSignal.update(res => {
-      const newData = res.filter(r => r.id !== id);
-      this.syncWithStorage(newData);
-      return newData;
-    });
+  // ==========================================
+  // ADMIN
+  // ==========================================
+  saveAsAdmin(data: AdminReservation, id: string | null): Promise<Result<Reservation>> {
+    const body: AdminReservation = {
+      clientName: data.clientName, cabinType: data.cabinType, checkIn: data.checkIn, checkOut: data.checkOut,
+      guests: data.guests, price: data.price, status: data.status, phone: data.phone,
+    };
+    return this.save(id
+      ? this.http.put<Reservation>(`/api/admin/reservations/${encodeURIComponent(id)}`, body)
+      : this.http.post<Reservation>('/api/admin/reservations', body));
   }
 
-  registerPayment(id: number, amount: number, reference: string): void {
-    this.reservationsSignal.update(res => {
-      const newData = res.map(r => {
-        if (r.id !== id) return r;
+  async deleteAsAdmin(id: string): Promise<Result<null>> {
+    const res = await request(this.http.delete<null>(`/api/admin/reservations/${encodeURIComponent(id)}`));
+    if (res.success) {
+      this.reservationsSignal.update(list => list.filter(r => r.id !== id));
+      void this.loadAvailability();
+    }
+    return res;
+  }
 
-        const paid = (r.amountPaid ?? 0) + amount;
-        const paymentStatus: PaymentStatus = paid >= r.price ? 'Achitat integral' : 'Avans achitat';
+  /** Pune în listă rezervarea întoarsă de server (nouă sau modificată). */
+  upsert(saved: Reservation): void {
+    this.reservationsSignal.update(list =>
+      list.some(r => r.id === saved.id) ? list.map(r => (r.id === saved.id ? saved : r)) : [...list, saved]
+    );
+  }
 
-        return {
-          ...r,
-          amountPaid: paid,
-          paymentStatus,
-          paidAt: new Date().toISOString(),
-          paymentRef: reference
-        };
-      });
-
-      this.syncWithStorage(newData);
-      return newData;
-    });
+  private async save(call: Observable<Reservation>): Promise<Result<Reservation>> {
+    const res = await request(call);
+    if (res.success) {
+      this.upsert(res.data);
+      void this.loadAvailability();
+    }
+    return res;
   }
 }

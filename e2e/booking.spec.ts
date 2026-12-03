@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+import { DatabaseSync } from 'node:sqlite';
+
+import { ADMIN, CLIENT_PASSWORD } from './accounts';
+
+/** Data de peste `days` zile, în formatul folosit de calendar (ora locală). */
+function iso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea; rol falsificat: refuzat', async ({ page }) => {
+  const email = `ana-${Date.now()}@bookingcabins.test`;
+
+  // Înregistrare
+  await page.goto('/register');
+  await page.locator('[formcontrolname=firstName]').fill('Ana');
+  await page.locator('[formcontrolname=lastName]').fill('Test');
+  await page.locator('[formcontrolname=email]').fill(email);
+  await page.locator('[formcontrolname=password]').fill(CLIENT_PASSWORD);
+  await page.locator('[formcontrolname=confirmPassword]').fill(CLIENT_PASSWORD);
+  await page.getByRole('button', { name: 'Creează contul' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  // Linkul din email e acoperit de testele API; aici marcăm adresa drept confirmată direct în baza de test
+  const db = new DatabaseSync(process.env['E2E_DB']!);
+  db.prepare('UPDATE users SET emailVerifiedAt = ? WHERE email = ?').run(new Date().toISOString(), email);
+  db.close();
+
+  // Autentificare
+  await page.locator('[formcontrolname=email]').fill(email);
+  await page.locator('[formcontrolname=password]').fill(CLIENT_PASSWORD);
+  await page.getByRole('button', { name: 'Intră în cont' }).click();
+  await expect(page).toHaveURL(/\/client$/);
+
+  // Rezervare: două nopți în calendar, telefon, plata la sosire
+  await page.getByRole('button', { name: `Tiny House ${iso(3)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Tiny House ${iso(4)}`, exact: true }).click();
+  await page.getByLabel('Telefon').fill('0722 123 456');
+  await page.getByRole('button', { name: /Plata la sosire/ }).click();
+  await page.getByRole('button', { name: 'Trimite cererea' }).click();
+
+  // Doar rândul din istoric: rândul din calendar conține și el numele cabanei
+  const row = page.locator('tr.ant-table-row', { hasText: 'Tiny House' });
+  await expect(row).toContainText('În Așteptare');
+
+  // Avansul: suma o stabilește serverul
+  await row.getByRole('button', { name: 'Avans', exact: true }).click();
+  await page.getByRole('button', { name: /^Plătește/ }).click();
+  await expect(page.getByText(/Avans de \d+ lei înregistrat/)).toBeVisible();
+  await expect(row).toContainText('Avans achitat');
+
+  // Un rol și un token falsificate în browser nu deschid nimic: decide serverul
+  await page.evaluate(() => {
+    localStorage.setItem('userRole', 'admin');
+    localStorage.setItem('token', 'token-master-admin');
+  });
+  expect(await page.evaluate(async () => (await fetch('/api/admin/reservations')).status)).toBe(403);
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/client$/);
+
+  // Adminul vede rezervarea, cu telefonul clientului
+  await page.getByRole('button', { name: 'Deconectare' }).click();
+  await expect(page).toHaveURL(/\/landing$/);
+
+  await page.goto('/login');
+  await page.locator('[formcontrolname=email]').fill(ADMIN.email);
+  await page.locator('[formcontrolname=password]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Intră în cont' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+
+  const adminRow = page.locator('tr.ant-table-row', { hasText: 'Ana Test' });
+  await expect(adminRow).toContainText('Tiny House');
+  await expect(adminRow.getByRole('link', { name: '0722123456' })).toBeVisible();
+  await expect(adminRow).toContainText('Avans achitat');
+});

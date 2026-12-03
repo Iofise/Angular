@@ -1,6 +1,6 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 
 import { AuthService } from '../../services/auth.service';
 import { strongPassword } from '../../validators/password';
@@ -18,16 +18,19 @@ import { NzFormModule } from 'ng-zorro-antd/form';
   styleUrl: './forgot-password.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ForgotPassword {
+export class ForgotPassword implements OnInit {
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
 
-  /** 1 = identificare cont, 2 = parolă nouă, 3 = confirmare */
+  /** 1 = cerere link pe email, 2 = parolă nouă (din linkul primit), 3 = confirmare */
   step = signal<1 | 2 | 3>(1);
   isLoading = signal(false);
-  email = signal('');
+  /** Mesajul serverului după ce a plecat linkul; gol cât timp formularul e afișat. */
+  sentMessage = signal('');
+  private token = '';
 
   emailForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]]
@@ -38,25 +41,33 @@ export class ForgotPassword {
     confirmPassword: ['', Validators.required]
   });
 
-  checkAccount(): void {
-    if (!this.emailForm.valid) return;
-
-    this.isLoading.set(true);
-    const email = this.emailForm.value.email.trim().toLowerCase();
-
-    if (!this.authService.accountExists(email)) {
-      this.isLoading.set(false);
-      this.message.error('Nu există niciun cont cu această adresă.');
-      return;
+  ngOnInit(): void {
+    // Linkul din email deschide direct pasul 2: /forgot-password?token=...
+    const token = this.route.snapshot.queryParams['token'];
+    if (typeof token === 'string' && token) {
+      this.token = token;
+      this.step.set(2);
+      // Tokenul nu rămâne în bara de adrese și în istoric
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
     }
-
-    this.email.set(email);
-    this.isLoading.set(false);
-    this.step.set(2);
   }
 
-  savePassword(): void {
-    if (!this.passwordForm.valid) return;
+  async sendLink(): Promise<void> {
+    if (!this.emailForm.valid || this.isLoading()) return;
+
+    this.isLoading.set(true);
+    const result = await this.authService.forgotPassword(this.emailForm.value.email.trim().toLowerCase());
+    this.isLoading.set(false);
+
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
+    }
+    this.sentMessage.set(result.message);
+  }
+
+  async savePassword(): Promise<void> {
+    if (!this.passwordForm.valid || this.isLoading()) return;
 
     const { password, confirmPassword } = this.passwordForm.value;
     if (password !== confirmPassword) {
@@ -65,7 +76,7 @@ export class ForgotPassword {
     }
 
     this.isLoading.set(true);
-    const result = this.authService.resetPassword(this.email(), password);
+    const result = await this.authService.resetPassword(this.token, password);
     this.isLoading.set(false);
 
     if (!result.success) {
@@ -81,6 +92,8 @@ export class ForgotPassword {
   }
 
   back(): void {
+    this.token = '';
+    this.sentMessage.set('');
     this.step.set(1);
     this.passwordForm.reset();
   }

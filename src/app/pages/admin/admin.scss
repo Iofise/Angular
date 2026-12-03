@@ -353,6 +353,16 @@
   color: var(--smoke);
 }
 
+.client-phone {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--smoke);
+  text-decoration: none;
+
+  &:hover { color: var(--ember-text); }
+}
+
 .payment-cell {
   display: inline-flex;
   flex-direction: column;

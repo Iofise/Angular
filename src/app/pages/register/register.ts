@@ -44,34 +44,26 @@ export class Register {
     Promise.resolve().then(() => this.registerForm.controls['confirmPassword']?.updateValueAndValidity());
   }
 
-  submitForm(): void {
-    if (this.registerForm.valid) {
-      this.isLoading.set(true);
+  async submitForm(): Promise<void> {
+    if (!this.registerForm.valid || this.isLoading()) return;
 
-      if (this.registerForm.value.password !== this.registerForm.value.confirmPassword) {
-        this.message.error('Parolele nu coincid!');
-        this.isLoading.set(false);
-        return;
-      }
-
-      const newUser = {
-        firstName: this.registerForm.value.firstName,
-        lastName: this.registerForm.value.lastName,
-        email: this.registerForm.value.email,
-        password: this.registerForm.value.password,
-        role: 'client' as const
-      };
-
-      const result = this.authService.register(newUser);
-
-      if (result.success) {
-        this.isLoading.set(false);
-        this.message.success(result.message);
-        this.router.navigate(['/client']);
-      } else {
-        this.isLoading.set(false);
-        this.message.error(result.message);
-      }
+    if (this.registerForm.value.password !== this.registerForm.value.confirmPassword) {
+      this.message.error('Parolele nu coincid!');
+      return;
     }
+
+    this.isLoading.set(true);
+    const { firstName, lastName, email, password } = this.registerForm.value;
+    const result = await this.authService.register({ firstName, lastName, email, password });
+    this.isLoading.set(false);
+
+    if (!result.success) {
+      this.message.error(result.message);
+      return;
+    }
+
+    // Contul se poate folosi după confirmarea adresei, din linkul primit pe email
+    this.message.success(result.message, { nzDuration: 6000 });
+    this.router.navigate(['/login']);
   }
 }

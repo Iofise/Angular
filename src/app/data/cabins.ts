@@ -112,6 +112,12 @@ export const CABIN_BY_NAME: Record<string, Cabin> = CABINS.reduce((acc, cabin) =
   return acc;
 }, {} as Record<string, Cabin>);
 
+/** Numărul minim de nopți pentru o rezervare făcută de client. */
+export const MIN_NIGHTS = 2;
+
+/** Procentul cerut ca avans la rezervare. */
+export const DEPOSIT_RATE = 0.3;
+
 /** Cel mai mic preț — folosit în hero („de la X lei"). */
 export const MIN_PRICE = Math.min(...CABINS.map(c => c.price));
 

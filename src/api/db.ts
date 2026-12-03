@@ -1,0 +1,72 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import type { DatabaseSync as Database } from 'node:sqlite';
+
+// Bundlerul Angular rescrie `import 'node:sqlite'` în `'sqlite'`, care nu există; încărcarea la rulare scapă de rescriere
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+
+/**
+ * Baza de date a site-ului: un fișier SQLite (DATABASE_PATH), ignorat de git.
+ * Coloanele au aceleași nume ca în interfețele din Angular, ca `SELECT *` să întoarcă direct forma folosită în pagini.
+ */
+export function openDb(path: string): Database {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+
+  const db = new DatabaseSync(path);
+  db.exec(`
+    PRAGMA foreign_keys = ON;
+    PRAGMA journal_mode = WAL;
+
+    CREATE TABLE IF NOT EXISTS users (
+      id              TEXT PRIMARY KEY,
+      email           TEXT NOT NULL UNIQUE,
+      firstName       TEXT NOT NULL,
+      lastName        TEXT NOT NULL,
+      passwordHash    TEXT NOT NULL,
+      role            TEXT NOT NULL CHECK (role IN ('admin', 'client')),
+      emailVerifiedAt TEXT,
+      createdAt       TEXT NOT NULL
+    );
+
+    -- Doar hash-ul tokenului: o copie a bazei nu permite preluarea sesiunilor
+    CREATE TABLE IF NOT EXISTS sessions (
+      tokenHash TEXT PRIMARY KEY,
+      userId    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expiresAt INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS emailTokens (
+      tokenHash TEXT PRIMARY KEY,
+      userId    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      purpose   TEXT NOT NULL CHECK (purpose IN ('verify', 'reset')),
+      expiresAt INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS reservations (
+      id            TEXT PRIMARY KEY,
+      clientName    TEXT NOT NULL,
+      clientEmail   TEXT,
+      cabinType     TEXT NOT NULL,
+      checkIn       TEXT NOT NULL,
+      checkOut      TEXT NOT NULL,
+      guests        INTEGER NOT NULL,
+      price         INTEGER NOT NULL,
+      status        TEXT NOT NULL,
+      paymentStatus TEXT NOT NULL,
+      amountPaid    INTEGER NOT NULL DEFAULT 0,
+      paidAt        TEXT,
+      paymentRef    TEXT,
+      phone         TEXT,
+      createdAt     TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS reservations_by_email ON reservations (clientEmail);
+    CREATE INDEX IF NOT EXISTS reservations_by_cabin ON reservations (cabinType, checkIn);
+  `);
+
+  // Bazele create înainte de câmpul „phone": CREATE TABLE IF NOT EXISTS nu adaugă coloane noi
+  const columns = db.prepare('PRAGMA table_info(reservations)').all() as { name: string }[];
+  if (!columns.some(c => c.name === 'phone')) db.exec('ALTER TABLE reservations ADD COLUMN phone TEXT');
+
+  return db;
+}

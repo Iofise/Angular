@@ -1,164 +1,145 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+
+import { request } from './request';
+import { ReservationService } from './reservation';
 
 export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  password?: string;
-  profileImage?: string;
   role: 'admin' | 'client';
 }
 
-const ADMIN_EMAIL = 'eve.holt@reqres.in';
-const ADMIN_DEFAULT_PASSWORD = 'cityslicka';
+/** Ce întorc metodele către pagini: dacă a mers și ce mesaj afișăm. */
+export interface AuthResult {
+  success: boolean;
+  message: string;
+  role?: User['role'];
+}
 
+/** Cheile folosite de versiunea fără server; unele conțineau parole în clar. */
+const LEGACY_KEYS = ['appUsersDB', 'adminPassword', 'rememberedPassword', 'token', 'userRole', 'currentUser', 'currentUserName'];
+
+/**
+ * Sesiunea stă într-un cookie httpOnly pus de server: JavaScript-ul din pagină nu o poate citi sau falsifica.
+ * Aici ținem doar o copie a datelor contului, pentru afișare; rolul real îl verifică serverul la fiecare cerere.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private http = inject(HttpClient);
   private router = inject(Router);
+  private reservations = inject(ReservationService);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  readonly user = signal<User | null>(null);
+  private loading: Promise<User | null> | null = null;
 
   constructor() {
-    // Versiunile vechi salvau parola în clar pentru „ține-mă minte": o ștergem
-    if (this.isBrowser) localStorage.removeItem('rememberedPassword');
+    if (!this.isBrowser) return;
+    LEGACY_KEYS.forEach(key => localStorage.removeItem(key));
+    sessionStorage.removeItem('token');
+    void this.loadUser();
   }
 
-  private get isBrowser(): boolean {
-    return typeof window !== 'undefined';
+  /** Întreabă serverul cine e autentificat. `refresh` ocolește răspunsul păstrat (ex. sesiune expirată între timp). */
+  loadUser(refresh = false): Promise<User | null> {
+    if (!this.isBrowser) return Promise.resolve(null);
+    if (refresh || !this.loading) {
+      this.loading = request(this.http.get<User>('/api/auth/me')).then(res => {
+        const user = res.success ? res.data : null;
+        this.user.set(user);
+        return user;
+      });
+    }
+    return this.loading;
   }
 
-  getUsersDB(): User[] {
-    if (!this.isBrowser) return [];
-    return JSON.parse(localStorage.getItem('appUsersDB') || '[]');
+  private setUser(user: User | null): void {
+    this.user.set(user);
+    this.loading = Promise.resolve(user);
+    if (!user) this.reservations.clear();
   }
 
-  saveUsersDB(users: User[]): void {
-    if (this.isBrowser) localStorage.setItem('appUsersDB', JSON.stringify(users));
+  /** Serverul a răspuns 401 la o cerere făcută cu un cont deschis: sesiunea a expirat sau a fost închisă de pe alt dispozitiv. */
+  sessionExpired(): void {
+    if (!this.user()) return;
+    this.setUser(null);
+    this.router.navigate(['/login'], { queryParams: { expired: 1 } });
   }
 
-  // ==========================================
-  // SESIUNEA CURENTĂ
-  // ==========================================
   getCurrentUserEmail(): string {
-    return this.isBrowser ? (localStorage.getItem('currentUser') || '') : '';
+    return this.user()?.email ?? '';
   }
 
   getCurrentUserName(): string {
-    return this.isBrowser ? (localStorage.getItem('currentUserName') || '') : '';
+    const user = this.user();
+    return user ? `${user.firstName} ${user.lastName}` : '';
   }
 
   getUserRole(): string {
-    return this.isBrowser ? (localStorage.getItem('userRole') || '') : '';
-  }
-
-  /** Parola de administrator, dacă a fost schimbată din panou. */
-  private getAdminPassword(): string {
-    if (!this.isBrowser) return ADMIN_DEFAULT_PASSWORD;
-    return localStorage.getItem('adminPassword') || ADMIN_DEFAULT_PASSWORD;
+    return this.user()?.role ?? '';
   }
 
   // ==========================================
   // AUTENTIFICARE
   // ==========================================
-  login(email: string, pass: string, remember: boolean): { success: boolean, message: string, role?: string } {
-    const normalizedEmail = email.toLowerCase();
+  async login(email: string, password: string, remember: boolean): Promise<AuthResult> {
+    const res = await request(
+      this.http.post<{ user: User; message: string }>('/api/auth/login', { email, password, remember }),
+    );
+    if (!res.success) return res;
 
-    // Administrator — acceptă și parola schimbată din panou, nu doar cea implicită
-    if (normalizedEmail === ADMIN_EMAIL && pass === this.getAdminPassword()) {
-      this.setSession(normalizedEmail, 'Administrator Platformă', 'admin', 'token-master-admin', remember);
-      return { success: true, message: 'Autentificare reușită.', role: 'admin' };
-    }
+    this.setUser(res.data.user);
+    // Doar emailul se reține; parola o completează managerul de parole al browserului
+    if (remember) localStorage.setItem('rememberedEmail', res.data.user.email);
+    else localStorage.removeItem('rememberedEmail');
 
-    const user = this.getUsersDB().find(u => u.email === normalizedEmail && u.password === pass);
-    if (user) {
-      const fullName = `${user.firstName} ${user.lastName}`;
-      this.setSession(normalizedEmail, fullName, user.role, 'token-client-' + user.firstName, remember);
-      return { success: true, message: `Bine ai venit, ${user.firstName}!`, role: user.role };
-    }
-
-    return { success: false, message: 'Email sau parolă incorectă.' };
+    return { success: true, message: res.data.message, role: res.data.user.role };
   }
 
   // ==========================================
-  // ÎNREGISTRARE
+  // ÎNREGISTRARE ȘI CONFIRMAREA EMAILULUI
   // ==========================================
-  register(userData: User): { success: boolean, message: string } {
-    const normalizedEmail = userData.email.toLowerCase();
-    const usersDB = this.getUsersDB();
+  register(data: { firstName: string; lastName: string; email: string; password: string }): Promise<AuthResult> {
+    return this.send('/api/auth/register', data);
+  }
 
-    if (normalizedEmail === ADMIN_EMAIL || usersDB.some(u => u.email === normalizedEmail)) {
-      return { success: false, message: 'Acest email este deja asociat unui cont.' };
-    }
-
-    usersDB.push({ ...userData, email: normalizedEmail });
-    this.saveUsersDB(usersDB);
-
-    const fullName = `${userData.firstName} ${userData.lastName}`;
-    this.setSession(normalizedEmail, fullName, 'client', 'local-token-' + Date.now(), true);
-
-    return { success: true, message: `Cont creat. Bine ai venit, ${userData.firstName}!` };
+  verifyEmail(token: string): Promise<AuthResult> {
+    return this.send('/api/auth/verify-email', { token });
   }
 
   // ==========================================
-  // RECUPERARE PAROLĂ
-  //
-  // ATENȚIE: fără server, resetarea se face local, direct în browser.
-  // Într-o aplicație reală pasul următor ar fi: generezi un token cu
-  // expirare, îl trimiți pe email și abia linkul din email deschide
-  // formularul de parolă nouă. Aici oricine cu acces la browser poate
-  // schimba parola oricărui cont salvat local.
+  // RECUPERARE PAROLĂ (linkul ajunge doar pe email)
   // ==========================================
-  accountExists(email: string): boolean {
-    const normalizedEmail = email.toLowerCase();
-    if (normalizedEmail === ADMIN_EMAIL) return true;
-    return this.getUsersDB().some(u => u.email === normalizedEmail);
+  forgotPassword(email: string): Promise<AuthResult> {
+    return this.send('/api/auth/forgot-password', { email });
   }
 
-  resetPassword(email: string, newPassword: string): { success: boolean, message: string } {
-    const normalizedEmail = email.toLowerCase();
-
-    if (normalizedEmail === ADMIN_EMAIL) {
-      if (this.isBrowser) localStorage.setItem('adminPassword', newPassword);
-      return { success: true, message: 'Parola de administrator a fost schimbată.' };
-    }
-
-    const usersDB = this.getUsersDB();
-    const index = usersDB.findIndex(u => u.email === normalizedEmail);
-    if (index === -1) {
-      return { success: false, message: 'Nu există niciun cont cu acest email.' };
-    }
-
-    usersDB[index].password = newPassword;
-    this.saveUsersDB(usersDB);
-
-    return { success: true, message: 'Parola a fost schimbată. Te poți autentifica.' };
+  resetPassword(token: string, password: string): Promise<AuthResult> {
+    return this.send('/api/auth/reset-password', { token, password });
   }
 
   // ==========================================
-  // SESIUNI
+  // CONT
   // ==========================================
-  private setSession(email: string, name: string, role: string, token: string, remember: boolean): void {
-    if (!this.isBrowser) return;
-
-    localStorage.setItem('currentUser', email);
-    localStorage.setItem('currentUserName', name);
-    localStorage.setItem('userRole', role);
-
-    if (remember) {
-      localStorage.setItem('rememberedEmail', email);
-      localStorage.setItem('token', token);
-    } else {
-      localStorage.removeItem('rememberedEmail');
-      sessionStorage.setItem('token', token);
-    }
+  async updateAccount(data: { firstName: string; lastName: string; password?: string }): Promise<AuthResult> {
+    const res = await request(this.http.patch<User>('/api/auth/me', data));
+    if (!res.success) return res;
+    this.setUser(res.data);
+    return { success: true, message: 'Datele contului au fost actualizate.' };
   }
 
-  logout(): void {
-    if (!this.isBrowser) return;
-    localStorage.removeItem('token');
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('currentUserName');
-    localStorage.removeItem('userRole');
-    sessionStorage.removeItem('token');
+  async logout(): Promise<void> {
+    await request(this.http.post('/api/auth/logout', {}));
+    this.setUser(null);
     this.router.navigate(['/landing']);
+  }
+
+  private async send(url: string, body: object): Promise<AuthResult> {
+    const res = await request(this.http.post<{ message: string }>(url, body));
+    return res.success ? { success: true, message: res.data.message } : res;
   }
 }

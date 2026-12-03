@@ -1,4 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+
+import { Reservation } from './reservation';
+import { request } from './request';
 
 export type PaymentKind = 'deposit' | 'full';
 
@@ -6,6 +10,8 @@ export interface PaymentResult {
   success: boolean;
   reference: string;
   message: string;
+  /** Rezervarea așa cum a salvat-o serverul după plată. */
+  reservation?: Reservation;
 }
 
 /**
@@ -14,8 +20,10 @@ export interface PaymentResult {
  * ============================================================
  *
  * Această implementare NU încasează bani reali și NU cere date
- * de card. Simulează răspunsul unui procesator, ca fluxul din
- * interfață să fie complet și testabil.
+ * de card. Serverul (POST /api/reservations/:id/pay) simulează
+ * răspunsul unui procesator: el calculează suma (avans sau rest),
+ * refuză plata dublă și marchează rezervarea. Browserul nu poate
+ * trimite nici suma, nici starea plății.
  *
  * DE CE nu există câmpuri pentru numărul cardului:
  * datele de card nu au voie să treacă prin codul propriu decât
@@ -26,14 +34,15 @@ export interface PaymentResult {
  * ------------------------------------------------------------
  * CUM CONECTEZI PLĂȚI REALE (Stripe Checkout)
  * ------------------------------------------------------------
- * 1. Ai nevoie de un backend (Node/.NET/PHP — orice). Cheia
- *    secretă Stripe NU poate sta în aplicația Angular, pentru că
- *    oricine poate citi codul din browser.
+ * 1. Backendul există deja (src/api/api.ts). Cheia secretă
+ *    Stripe stă în .env pe server, NICIODATĂ în aplicația
+ *    Angular, pentru că oricine poate citi codul din browser.
  *
- * 2. Backendul expune un endpoint care creează sesiunea:
+ * 2. Adaugi în src/api/api.ts un endpoint care creează sesiunea
+ *    (suma o calculează serverul, ca acum în /pay):
  *
  *      POST /api/payments/create-session
- *      body: { reservationId, amount, currency: 'ron' }
+ *      body: { reservationId, kind }
  *      → răspuns: { checkoutUrl }
  *
  * 3. Înlocuiești corpul metodei `pay()` de mai jos cu:
@@ -41,7 +50,7 @@ export interface PaymentResult {
  *      const res = await fetch('/api/payments/create-session', {
  *        method: 'POST',
  *        headers: { 'Content-Type': 'application/json' },
- *        body: JSON.stringify({ reservationId, amount })
+ *        body: JSON.stringify({ reservationId, kind })
  *      });
  *      const { checkoutUrl } = await res.json();
  *      window.location.href = checkoutUrl;
@@ -54,30 +63,16 @@ export interface PaymentResult {
  */
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
+  private http = inject(HttpClient);
 
-  /** Simulează procesarea. Întoarce o referință ca un procesator real. */
-  async pay(reservationId: number, amount: number, kind: PaymentKind): Promise<PaymentResult> {
-    await this.delay(1400);
+  /** Cere serverului să înregistreze plata. Suma o stabilește serverul, nu pagina. */
+  async pay(reservationId: string, kind: PaymentKind): Promise<PaymentResult> {
+    const res = await request(this.http.post<{ reservation: Reservation; reference: string; message: string }>(
+      `/api/reservations/${encodeURIComponent(reservationId)}/pay`, { kind }
+    ));
 
-    const reference = this.buildReference(kind);
-
-    return {
-      success: true,
-      reference,
-      message: kind === 'deposit'
-        ? `Avans de ${amount} lei înregistrat.`
-        : `Plată integrală de ${amount} lei înregistrată.`
-    };
-  }
-
-  private buildReference(kind: PaymentKind): string {
-    const prefix = kind === 'deposit' ? 'AV' : 'PL';
-    const stamp = Date.now().toString(36).toUpperCase().slice(-6);
-    const rand = Math.random().toString(36).toUpperCase().slice(2, 6);
-    return `${prefix}-${stamp}-${rand}`;
-  }
-
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return res.success
+      ? { success: true, ...res.data }
+      : { success: false, reference: '', message: res.message };
   }
 }

@@ -6,7 +6,8 @@ import { registerLocaleData } from '@angular/common';
 import ro from '@angular/common/locales/ro';
 import { FormsModule } from '@angular/forms';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { sessionExpired } from './interceptors/session-expired';
 
 registerLocaleData(ro);
 
@@ -18,6 +19,6 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'ro' },
     importProvidersFrom(FormsModule),
     provideAnimations(),
-    provideHttpClient()
+    provideHttpClient(withFetch(), withInterceptors([sessionExpired]))
   ]
 };

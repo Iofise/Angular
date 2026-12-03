@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReservationService } from '../services/reservation';
-import { CABINS, Cabin } from '../data/cabins';
+import { CABINS, Cabin, MIN_NIGHTS } from '../data/cabins';
 import { LeiPipe } from '../pipes/lei.pipe';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 export interface RangeSelection {
   cabin: string;
@@ -22,12 +23,11 @@ interface DayCell {
 }
 
 const DAYS_VISIBLE = 14;
-const MIN_NIGHTS = 2;
 
 @Component({
   selector: 'app-availability-calendar',
   standalone: true,
-  imports: [LeiPipe],
+  imports: [LeiPipe, NzButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="cal">
@@ -55,6 +55,13 @@ const MIN_NIGHTS = 2;
           </button>
         </div>
       </header>
+
+      @if (availabilityFailed()) {
+        <div class="load-error" role="alert">
+          <span>Nu am putut încărca zilele ocupate. Calendarul poate arăta ca liber ce nu e.</span>
+          <button nz-button nzSize="small" (click)="retryAvailability()">Reîncearcă</button>
+        </div>
+      }
 
       <div class="cal-scroll">
         <table class="cal-grid">
@@ -315,6 +322,7 @@ const MIN_NIGHTS = 2;
 })
 export class AvailabilityCalendarComponent {
   private reservationService = inject(ReservationService);
+  readonly availabilityFailed = this.reservationService.availabilityFailed;
 
   readonly DAYS = DAYS_VISIBLE;
   readonly minNights = MIN_NIGHTS;
@@ -328,6 +336,11 @@ export class AvailabilityCalendarComponent {
   selection = signal<{ cabin: string; start: string; end: string | null } | null>(null);
 
   private today = this.startOfDay(new Date());
+
+  constructor() {
+    // Perioadele ocupate vin de la server, fără numele clienților
+    afterNextRender(() => void this.reservationService.loadAvailability());
+  }
   private todayIso = this.iso(this.today);
 
   days = computed<DayCell[]>(() => {
@@ -359,8 +372,7 @@ export class AvailabilityCalendarComponent {
 
   private busy = computed<Record<string, Set<string>>>(() => {
     const map: Record<string, Set<string>> = {};
-    for (const res of this.reservationService.reservationsSignal()) {
-      if (res.status === 'Anulat') continue;
+    for (const res of this.reservationService.busySignal()) {
       const set = map[res.cabinType] ?? (map[res.cabinType] = new Set<string>());
       let cursor = this.startOfDay(new Date(res.checkIn));
       const end = this.startOfDay(new Date(res.checkOut));
@@ -413,6 +425,10 @@ export class AvailabilityCalendarComponent {
       total: cabin.price * nights,
       maxGuests: cabin.maxGuests
     });
+  }
+
+  retryAvailability(): void {
+    void this.reservationService.loadAvailability();
   }
 
   shift(by: number): void {

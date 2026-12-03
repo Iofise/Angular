@@ -1,4 +1,4 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /** Textul regulii, afișat lângă câmpurile de parolă. */
 export const PASSWORD_RULE = 'Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.';
@@ -13,13 +13,18 @@ export function strongPassword(): ValidatorFn {
     const value: string = control.value;
     if (!value) return null;
 
-    const valid =
-      value.length >= 8 &&
-      /[A-Z]/.test(value) &&
-      /[a-z]/.test(value) &&
-      /[0-9]/.test(value) &&
-      /[^A-Za-z0-9]/.test(value);
-
-    return valid ? null : { passwordStrength: true };
+    return isStrongPassword(value) ? null : { passwordStrength: true };
   };
+}
+
+/** Aceeași regulă o aplică și serverul (src/api), ca să nu poată fi ocolită din browser. */
+export function isStrongPassword(value: string): boolean {
+  return (
+    value.length >= 8 &&
+    value.length <= 128 &&
+    /[A-Z]/.test(value) &&
+    /[a-z]/.test(value) &&
+    /[0-9]/.test(value) &&
+    /[^A-Za-z0-9]/.test(value)
+  );
 }

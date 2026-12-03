@@ -33,7 +33,14 @@
         </div>
 
         <div class="card-body">
-          <nz-table #filterTable [nzData]="filteredReservations()">
+          @if (listState() === 'error') {
+            <div class="load-error" role="alert">
+              <span>{{ listError() }}</span>
+              <button nz-button nzSize="small" (click)="loadReservations()">Reîncearcă</button>
+            </div>
+          }
+
+          <nz-table #filterTable [nzData]="filteredReservations()" [nzLoading]="listState() === 'loading'">
             <thead>
             <tr>
               <th [nzSortFn]="sortByName">Client</th>
@@ -50,7 +57,10 @@
             <tbody>
               @for (data of filterTable.data; track data.id) {
                 <tr>
-                  <td><strong>{{ data.clientName }}</strong></td>
+                  <td>
+                    <strong>{{ data.clientName }}</strong>
+                    @if (data.phone) { <a class="client-phone" [href]="'tel:' + data.phone">{{ data.phone }}</a> }
+                  </td>
                   <td>{{ data.cabinType }}</td>
                   <td>{{ data.checkIn }}</td>
                   <td>{{ data.checkOut }}</td>
@@ -159,7 +169,7 @@
               </nz-form-control>
             </nz-form-item>
 
-            <button nz-button nzType="primary" [disabled]="!accountForm.valid">Salvează modificările</button>
+            <button nz-button nzType="primary" [disabled]="!accountForm.valid" [nzLoading]="isSavingAccount()">Salvează modificările</button>
           </form>
         </div>
       </section>
@@ -182,6 +192,11 @@
         <nz-form-item>
           <nz-form-label nzRequired>Nume client</nz-form-label>
           <nz-form-control><input nz-input formControlName="clientName" /></nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label nzFor="admin-phone">Telefon</nz-form-label>
+          <nz-form-control><input id="admin-phone" nz-input type="tel" inputmode="tel" autocomplete="off" formControlName="phone" placeholder="Opțional" /></nz-form-control>
         </nz-form-item>
 
         <nz-form-item>
@@ -242,7 +257,7 @@
 
     <div class="modal-footer">
       <button nz-button nzType="default" (click)="closeCustomModal()">Anulează</button>
-      <button nz-button nzType="primary" (click)="saveCustomReservation()" [disabled]="!reservationForm.valid">Salvează</button>
+      <button nz-button nzType="primary" (click)="saveCustomReservation()" [disabled]="!reservationForm.valid" [nzLoading]="isSaving()">Salvează</button>
     </div>
   </div>
 }

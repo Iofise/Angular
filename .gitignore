@@ -41,3 +41,15 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Secrete și date locale ale serverului
+.env
+.env.*
+!.env.example
+/data
+# Datele de cont pentru clientul HTTP din WebStorm (api.http)
+http-client.private.env.json
+
+# Rezultate Playwright
+test-results/
+playwright-report/
