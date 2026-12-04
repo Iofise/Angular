@@ -4,84 +4,85 @@
     <a routerLink="/landing" class="visual-brand">BookingCabins</a>
 
     <div class="visual-caption">
-      <p class="visual-line">Rezervi în doi pași și îți vezi istoricul oricând.</p>
+      <p class="visual-line">{{ 'Rezervi în doi pași și îți vezi istoricul oricând.' | t }}</p>
 
       <ul class="visual-list">
-        <li>Disponibilitate verificată pe loc</li>
-        <li>Anulare gratuită cât timp cererea e în așteptare</li>
-        <li>Fără comision de rezervare</li>
+        <li>{{ 'Disponibilitate verificată pe loc' | t }}</li>
+        <li>{{ 'Anulare gratuită cât timp cererea e în așteptare' | t }}</li>
+        <li>{{ 'Fără comision de rezervare' | t }}</li>
       </ul>
     </div>
   </aside>
 
   <main class="auth-panel">
+    <app-lang-switch class="auth-lang"></app-lang-switch>
     <div class="auth-form-wrap">
 
       <a routerLink="/landing" class="back-link">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        Înapoi la site
+        {{ 'Înapoi la site' | t }}
       </a>
 
-      <h1>Creează-ți contul</h1>
-      <p class="auth-sub">Îți ia mai puțin de un minut. Ai nevoie de el doar ca să confirmăm rezervarea.</p>
+      <h1>{{ 'Creează-ți contul' | t }}</h1>
+      <p class="auth-sub">{{ 'Îți ia mai puțin de un minut. Ai nevoie de el doar ca să confirmăm rezervarea.' | t }}</p>
 
       <form nz-form [formGroup]="registerForm" nzLayout="vertical" (ngSubmit)="submitForm()">
 
         <div class="field-row">
           <nz-form-item>
-            <nz-form-label nzFor="firstName">Prenume</nz-form-label>
-            <nz-form-control nzErrorTip="Introdu prenumele.">
+            <nz-form-label nzFor="firstName">{{ 'Prenume' | t }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'Introdu prenumele.' | t">
               <input id="firstName" type="text" nz-input formControlName="firstName" placeholder="Andrei" autocomplete="given-name" />
             </nz-form-control>
           </nz-form-item>
 
           <nz-form-item>
-            <nz-form-label nzFor="lastName">Nume</nz-form-label>
-            <nz-form-control nzErrorTip="Introdu numele.">
+            <nz-form-label nzFor="lastName">{{ 'Nume' | t }}</nz-form-label>
+            <nz-form-control [nzErrorTip]="'Introdu numele.' | t">
               <input id="lastName" type="text" nz-input formControlName="lastName" placeholder="Popescu" autocomplete="family-name" />
             </nz-form-control>
           </nz-form-item>
         </div>
 
         <nz-form-item>
-          <nz-form-label nzFor="email">Email</nz-form-label>
-          <nz-form-control nzErrorTip="Introdu o adresă de email validă.">
-            <input id="email" type="email" nz-input formControlName="email" placeholder="nume@exemplu.ro" autocomplete="email" />
+          <nz-form-label nzFor="email">{{ 'Email' | t }}</nz-form-label>
+          <nz-form-control [nzErrorTip]="'Introdu o adresă de email validă.' | t">
+            <input id="email" type="email" nz-input formControlName="email" [placeholder]="'nume@exemplu.ro' | t" autocomplete="email" />
           </nz-form-control>
         </nz-form-item>
 
         <nz-form-item>
-          <nz-form-label nzFor="password">Parolă</nz-form-label>
+          <nz-form-label nzFor="password">{{ 'Parolă' | t }}</nz-form-label>
           <nz-form-control>
             <input id="password" type="password" nz-input formControlName="password" placeholder="••••••••" autocomplete="new-password" />
 
             @if (registerForm.get('password')?.hasError('passwordStrength') && registerForm.get('password')?.touched) {
               <p class="password-hint">
-                Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.
+                {{ 'Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.' | t }}
               </p>
             } @else {
               <p class="field-help">
-                Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.
+                {{ 'Minimum 8 caractere, cu literă mare, literă mică, cifră și un caracter special.' | t }}
               </p>
             }
           </nz-form-control>
         </nz-form-item>
 
         <nz-form-item>
-          <nz-form-label nzFor="confirmPassword">Confirmă parola</nz-form-label>
-          <nz-form-control nzErrorTip="Parolele nu se potrivesc.">
+          <nz-form-label nzFor="confirmPassword">{{ 'Confirmă parola' | t }}</nz-form-label>
+          <nz-form-control [nzErrorTip]="'Parolele nu se potrivesc.' | t">
             <input id="confirmPassword" type="password" nz-input formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password" />
           </nz-form-control>
         </nz-form-item>
 
         <button nz-button nzType="primary" nzBlock [nzLoading]="isLoading()" class="register-form-button">
-          Creează contul
+          {{ 'Creează contul' | t }}
         </button>
 
       </form>
 
       <p class="auth-switch">
-        Ai deja cont? <a routerLink="/login">Autentifică-te</a>
+        {{ 'Ai deja cont?' | t }} <a routerLink="/login">{{ 'Autentifică-te' | t }}</a>
       </p>
 
     </div>

@@ -2,6 +2,8 @@ import { Component, inject, signal, OnInit, ChangeDetectorRef, ChangeDetectionSt
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 
+import { TPipe, tr } from '../../i18n/i18n';
+import { LangSwitch } from '../../i18n/lang-switch';
 import { AuthService } from '../../services/auth.service';
 
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -15,7 +17,7 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
   selector: 'app-login',
   standalone: true,
   imports: [
-    ReactiveFormsModule, RouterModule, NzButtonModule,
+    TPipe, LangSwitch, ReactiveFormsModule, RouterModule, NzButtonModule,
     NzInputModule, NzFormModule, NzCardModule, NzCheckboxModule
   ],
   templateUrl: './login.html',
@@ -46,7 +48,7 @@ export class Login implements OnInit {
 
     if (this.route.snapshot.queryParams['expired']) {
       this.router.navigate([], { queryParams: {}, replaceUrl: true });
-      this.message.warning('Sesiunea a expirat. Autentifică-te din nou.');
+      this.message.warning(tr('Sesiunea a expirat. Autentifică-te din nou.'));
     }
 
     // Linkul de confirmare din email ajunge aici: /login?verify=...

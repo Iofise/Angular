@@ -3,32 +3,33 @@ import {
   signal, ChangeDetectionStrategy
 } from '@angular/core';
 import { CabinImage } from '../data/cabins';
-import { LeiPipe } from '../pipes/lei.pipe';
+import { EuroPipe, LeiPipe } from '../pipes/lei.pipe';
+import { TPipe } from '../i18n/i18n';
 
 @Component({
   selector: 'app-cabin-card',
   standalone: true,
-  imports: [LeiPipe],
+  imports: [LeiPipe, EuroPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="cabin-card">
 
       <div class="gallery">
-        <div class="strip" #strip (scroll)="onScroll()">
+        <div class="strip" #strip (scroll)="onScroll()" tabindex="0" role="group" [attr.aria-label]="('Fotografii' | t) + ': ' + title">
           @for (img of images; track img.src + $index) {
             <div class="slide">
-              <img [src]="img.src" [alt]="title + ' – ' + img.label" loading="lazy" draggable="false" />
-              <span class="slide-label">{{ img.label }}</span>
+              <img [src]="img.src" [alt]="title + ' – ' + (img.label | t)" loading="lazy" draggable="false" />
+              <span class="slide-label">{{ img.label | t }}</span>
             </div>
           }
         </div>
 
         @if (images.length > 1) {
-          <button type="button" class="nav prev" (click)="go(active() - 1)" [disabled]="active() === 0" aria-label="Imaginea anterioară">
+          <button type="button" class="nav prev" (click)="go(active() - 1)" [disabled]="active() === 0" [attr.aria-label]="'Imaginea anterioară' | t">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
 
-          <button type="button" class="nav next" (click)="go(active() + 1)" [disabled]="active() === images.length - 1" aria-label="Imaginea următoare">
+          <button type="button" class="nav next" (click)="go(active() + 1)" [disabled]="active() === images.length - 1" [attr.aria-label]="'Imaginea următoare' | t">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
 
@@ -39,7 +40,7 @@ import { LeiPipe } from '../pipes/lei.pipe';
                 class="dot"
                 [class.on]="active() === $index"
                 (click)="go($index)"
-                [attr.aria-label]="'Imaginea ' + ($index + 1)">
+                [attr.aria-label]="('Imaginea' | t) + ' ' + ($index + 1)">
               </button>
             }
           </div>
@@ -48,18 +49,18 @@ import { LeiPipe } from '../pipes/lei.pipe';
 
       <div class="card-details">
         <h3>{{ title }}</h3>
-        <p class="description">{{ description }}</p>
+        <p class="description">{{ description | t }}</p>
 
         <dl class="cabin-specs">
-          <div><dt>Capacitate</dt><dd>{{ capacity }}</dd></div>
-          <div><dt>Camere</dt><dd>{{ rooms }}</dd></div>
-          <div><dt>Suprafață</dt><dd>{{ size }}</dd></div>
+          <div><dt>{{ 'Capacitate' | t }}</dt><dd>{{ capacity | t }}</dd></div>
+          <div><dt>{{ 'Camere' | t }}</dt><dd>{{ rooms | t }}</dd></div>
+          <div><dt>{{ 'Suprafață' | t }}</dt><dd>{{ size | t }}</dd></div>
         </dl>
 
         <div class="card-footer">
-          <p class="price">{{ price | lei }} <span>/ noapte</span></p>
+          <p class="price">{{ price | lei:true:false }} <span>{{ '/ noapte' | t }} {{ price | euro }}</span></p>
           <button type="button" class="card-cta" (click)="onCardClick()">
-            Rezervă
+            {{ 'Rezervă' | t }}
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </div>
@@ -163,29 +164,43 @@ import { LeiPipe } from '../pipes/lei.pipe';
 
     .dots {
       position: absolute;
-      bottom: 12px;
-      right: 12px;
+      bottom: 4px;
+      right: 4px;
       display: flex;
-      gap: 5px;
       z-index: 3;
     }
 
+    /* Butonul are 24x24px (minimul WCAG 2.2), punctul desenat în el rămâne mic */
     .dot {
-      position: relative;
-      width: 5px;
-      height: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border: none;
-      border-radius: 50%;
-      background: rgba(246, 242, 236, 0.4);
+      background: none;
       cursor: pointer;
+    }
+    .dot::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(246, 242, 236, 0.55);
       transition: background-color 0.25s ease, width 0.25s ease;
     }
+    .dot.on::after { background: var(--birch, #F6F2EC); width: 14px; border-radius: 3px; }
 
-    /* Punctul rămâne mic, zona de atingere nu: ~33px înălțime */
-    .dot::before { content: ''; position: absolute; inset: -14px -3px; }
-
-    .dot.on { background: var(--birch, #F6F2EC); width: 14px; border-radius: 3px; }
+    /* Pe ecran tactil nu există hover: săgețile se văd mereu, mari cât un deget, iar cardul nu „sare" după atingere */
+    @media (hover: none) {
+      .cabin-card:hover { transform: none; }
+      .cabin-card:hover .slide-label { opacity: 0; transform: translateY(4px); }
+    }
+    @media (pointer: coarse) {
+      .nav { width: 44px; height: 44px; opacity: 1; }
+      .card-cta { min-height: 44px; }
+    }
 
     /* ---------- Conținut ---------- */
     .card-details {

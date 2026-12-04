@@ -2,10 +2,13 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { argon2, createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
-import { CABIN_BY_NAME, DEPOSIT_RATE, MIN_NIGHTS } from '../app/data/cabins';
+import { CABIN_BY_NAME, CABINS, DEPOSIT_RATE, MIN_NIGHTS } from '../app/data/cabins';
+import { EN } from '../app/i18n/en';
 import { isStrongPassword, PASSWORD_RULE } from '../app/validators/password';
 import { normalizePhone } from '../app/validators/phone';
+import { buildFeed, createIcalSync, feedKey, type IcalConfig, validFeedKey } from './ical';
 import type { SendMail } from './mail';
+import { createCheckoutSession, type StripeConfig, verifyStripeSignature } from './stripe';
 
 /**
  * API-ul site-ului, montat de src/server.ts sub /api.
@@ -16,6 +19,12 @@ export interface ApiOptions {
   sendMail: SendMail;
   /** Adresa publică a site-ului, pentru linkurile din emailuri. Niciodată din antetul Host (ar permite linkuri otrăvite). */
   appUrl: string;
+  /** Plăți reale prin Stripe Checkout. Rezervarea se marchează plătită doar din webhook-ul semnat. */
+  stripe?: StripeConfig;
+  /** Plată simulată (nu se încasează nimic): doar pentru dezvoltare și teste, niciodată în producție. */
+  simulatePayments?: boolean;
+  /** Calendare iCal: linkurile de export (au nevoie de `secret`) și calendarele din platforme de citit. */
+  ical?: IcalConfig;
 }
 
 type Role = 'admin' | 'client';
@@ -46,6 +55,15 @@ interface ReservationRow {
   paymentStatus: string;
   amountPaid: number;
   phone: string | null;
+}
+
+/** Partea din obiectul „Checkout Session" al Stripe pe care o folosim; tot ce vine din webhook se verifică la folosire. */
+interface StripeSession {
+  id?: unknown;
+  payment_status?: unknown;
+  amount_total?: unknown;
+  currency?: unknown;
+  metadata?: { reservationId?: unknown; kind?: unknown };
 }
 
 const COOKIE = 'sid';
@@ -162,8 +180,27 @@ function paymentStatusFor(price: number, paid: number): string {
 const stayLine = (r: { cabinType: string; checkIn: string; checkOut: string; guests: number }) =>
   `${r.cabinType}, ${r.checkIn} → ${r.checkOut}, ${r.guests} oaspeți`;
 
+const wantsEnglish = (req: Request | undefined): boolean => /(?:^|;\s*)lang=en(?:;|$)/.test(req?.headers.cookie ?? '');
+
+/** Mesajele cu valori (`{0}`) se recunosc după formă: „Sejurul minim este de 2 nopți." → „The minimum stay is 2 nights." */
+const EN_TEMPLATES = Object.keys(EN).filter(key => key.includes('{')).map(key => ({
+  re: new RegExp('^' + key.split(/\{\d+\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'),
+  en: EN[key],
+}));
+
+/** Mesajele pentru vizitator urmează limba din cookie-ul `lang` (setat de comutatorul din pagini); ce nu are traducere rămâne în română. */
+function localize(req: Request | undefined, text: string): string {
+  if (!wantsEnglish(req)) return text;
+  if (EN[text]) return EN[text];
+  for (const { re, en } of EN_TEMPLATES) {
+    const m = re.exec(text);
+    if (m) return en.replace(/\{(\d+)\}/g, (_, i) => m[+i + 1]);
+  }
+  return text;
+}
+
 const fail = (res: Response, status: number, message: string): void => {
-  res.status(status).json({ message });
+  res.status(status).json({ message: localize(res.req, message) });
 };
 
 /**
@@ -189,7 +226,7 @@ function rateLimit(max: number, windowMs: number) {
   };
 }
 
-export function createApi({ db, sendMail, appUrl }: ApiOptions) {
+export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = false, ical }: ApiOptions) {
   const api = express.Router();
   const appOrigin = new URL(appUrl).origin;
   // Comparăm și parolele conturilor inexistente, ca timpul de răspuns să nu arate ce emailuri au cont
@@ -201,11 +238,18 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
   const ownReservation = (id: string, user: SessionUser) =>
     db.prepare('SELECT * FROM reservations WHERE id = ? AND clientEmail = ?').get(id, user.email) as ReservationRow | undefined;
 
+  const icalSync = createIcalSync(db, ical ?? { imports: [] }, today);
+
+  /** O rezervare a noastră sau o zi blocată din calendarul unei platforme (Airbnb, Booking.com). */
   const conflictWith = (stay: Stay, ignoreId: string) =>
-    db.prepare(
-      `SELECT clientName, checkIn, checkOut FROM reservations
+    (db.prepare(
+      `SELECT 'rezervarea lui ' || clientName AS who, checkIn, checkOut FROM reservations
        WHERE cabinType = ? AND status != 'Anulat' AND id != ? AND checkIn < ? AND checkOut > ? LIMIT 1`,
-    ).get(stay.cabinType, ignoreId, stay.checkOut, stay.checkIn) as { clientName: string; checkIn: string; checkOut: string } | undefined;
+    ).get(stay.cabinType, ignoreId, stay.checkOut, stay.checkIn) ??
+      db.prepare(
+        `SELECT 'calendarul extern' AS who, checkIn, checkOut FROM externalBlocks
+         WHERE cabinType = ? AND checkIn < ? AND checkOut > ? LIMIT 1`,
+      ).get(stay.cabinType, stay.checkOut, stay.checkIn)) as { who: string; checkIn: string; checkOut: string } | undefined;
 
   function issueEmailToken(userId: string, purpose: 'verify' | 'reset', ttl: number): string {
     const token = newToken();
@@ -277,6 +321,20 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     );
   }
 
+  /** O plată înregistrată: clientul primește confirmarea, adminii află că a intrat suma. */
+  function notifyPaid(r: ReservationRow, amount: number): void {
+    const summary = [
+      stayLine(r),
+      `Sumă primită: ${amount} lei. Achitat în total: ${r.amountPaid} lei din ${r.price} lei.`,
+    ];
+    if (r.clientEmail) {
+      notify(r.clientEmail, 'Am primit plata ta', [`Bună, ${r.clientName}!`, '', 'Am primit plata ta.', '', ...summary, '', `Rezervările tale: ${appOrigin}/client`].join('\n'));
+    }
+    const admins = db.prepare(`SELECT email FROM users WHERE role = 'admin'`).all() as { email: string }[];
+    const text = [`Plată primită de la ${r.clientName}.`, '', ...summary, '', `Rezervări: ${appOrigin}/admin`].join('\n');
+    for (const a of admins) notify(a.email, 'Plată primită', text);
+  }
+
   function startSession(res: Response, userId: string, remember: boolean): void {
     const token = newToken();
     const ttl = remember ? SESSION_REMEMBER : SESSION_SHORT;
@@ -299,6 +357,28 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
       if (!sameSite) return fail(res, 403, 'Cerere refuzată.');
     }
     next();
+  });
+
+  /**
+   * Webhook-ul Stripe: singurul loc unde o rezervare devine plătită prin Stripe. Primește corpul brut (semnătura se
+   * calculează pe octeții exacți), nu are nevoie de sesiune și nu trimite Origin, deci stă înaintea parserului JSON.
+   */
+  api.post('/stripe/webhook', express.raw({ type: () => true, limit: '100kb' }), (req, res) => {
+    if (!stripe) return fail(res, 404, 'Ruta nu există.');
+    const raw: unknown = req.body;
+    if (!Buffer.isBuffer(raw) || !verifyStripeSignature(raw, req.get('stripe-signature'), stripe.webhookSecret)) {
+      return fail(res, 400, 'Semnătură invalidă.');
+    }
+
+    let event: { type?: unknown; data?: { object?: StripeSession } };
+    try { event = JSON.parse(raw.toString('utf8')); } catch { return fail(res, 400, 'Cererea nu a putut fi citită.'); }
+
+    // `async_payment_succeeded`: metodele cu confirmare întârziată (ex. transfer) plătesc după `completed`
+    const paidEvent = event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded';
+    const session = event.data?.object;
+    if (paidEvent && session?.payment_status === 'paid') recordStripePayment(session);
+
+    res.json({ received: true });
   });
 
   api.use(express.json({ limit: '10kb' }));
@@ -354,7 +434,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     ).run(user.id, mail, firstName, lastName, passwordHash, new Date().toISOString());
 
     await sendVerification(user);
-    res.status(201).json({ message: `Cont creat. Ți-am trimis pe ${mail} un link de confirmare.` });
+    res.status(201).json({ message: localize(req, `Cont creat. Ți-am trimis pe ${mail} un link de confirmare.`) });
   });
 
   api.post('/auth/verify-email', rateLimit(20, 60 * 60_000), (req, res) => {
@@ -362,7 +442,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     if (!userId) return fail(res, 400, 'Linkul de confirmare a expirat sau a fost deja folosit.');
 
     db.prepare('UPDATE users SET emailVerifiedAt = COALESCE(emailVerifiedAt, ?) WHERE id = ?').run(new Date().toISOString(), userId);
-    res.json({ message: 'Adresa de email a fost confirmată. Te poți autentifica.' });
+    res.json({ message: localize(req, 'Adresa de email a fost confirmată. Te poți autentifica.') });
   });
 
   api.post('/auth/login', rateLimit(10, 15 * 60_000), async (req, res) => {
@@ -383,7 +463,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     startSession(res, user.id, b['remember'] === true);
     res.json({
       user: publicUser(user),
-      message: user.role === 'admin' ? 'Autentificare reușită.' : `Bine ai venit, ${user.firstName}!`,
+      message: localize(req, user.role === 'admin' ? 'Autentificare reușită.' : `Bine ai venit, ${user.firstName}!`),
     });
   });
 
@@ -397,7 +477,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     res.json(publicUser(currentUser(res)));
   });
 
-  api.patch('/auth/me', requireUser, async (req, res) => {
+  api.patch('/auth/me', requireUser, rateLimit(20, 15 * 60_000), async (req, res) => {
     const b = body(req);
     const user = currentUser(res);
     const firstName = text(b['firstName'], 60);
@@ -406,6 +486,13 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
 
     if (!firstName || !lastName) return fail(res, 400, 'Completează prenumele și numele.');
     if (password && !isStrongPassword(password)) return fail(res, 400, PASSWORD_RULE);
+
+    // O sesiune lăsată deschisă nu ajunge să schimbe parola fără parola curentă
+    if (password) {
+      const current = typeof b['currentPassword'] === 'string' ? b['currentPassword'] : '';
+      const row = db.prepare('SELECT passwordHash FROM users WHERE id = ?').get(user.id) as { passwordHash: string };
+      if (!current || !(await verifyPassword(current, row.passwordHash))) return fail(res, 403, 'Parola curentă nu este corectă.');
+    }
 
     db.prepare('UPDATE users SET firstName = ?, lastName = ? WHERE id = ?').run(firstName, lastName, user.id);
 
@@ -433,7 +520,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
       );
     }
 
-    res.json({ message: 'Dacă adresa are un cont, ți-am trimis un link de resetare. Linkul e valabil 60 de minute.' });
+    res.json({ message: localize(req, 'Dacă adresa are un cont, ți-am trimis un link de resetare. Linkul e valabil 60 de minute.') });
   });
 
   api.post('/auth/reset-password', rateLimit(10, 60 * 60_000), async (req, res) => {
@@ -449,16 +536,35 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     db.prepare('UPDATE users SET passwordHash = ?, emailVerifiedAt = COALESCE(emailVerifiedAt, ?) WHERE id = ?')
       .run(passwordHash, new Date().toISOString(), userId);
     db.prepare('DELETE FROM sessions WHERE userId = ?').run(userId);
-    res.json({ message: 'Parola a fost schimbată. Te poți autentifica.' });
+    res.json({ message: localize(req, 'Parola a fost schimbată. Te poți autentifica.') });
   });
 
   // ==========================================
   // DISPONIBILITATE (publică, fără date despre clienți)
   // ==========================================
   api.get('/availability', (req, res) => {
+    const now = today();
     res.json(
-      db.prepare(`SELECT cabinType, checkIn, checkOut FROM reservations WHERE status != 'Anulat' AND checkOut >= ?`).all(today()),
+      db.prepare(
+        `SELECT cabinType, checkIn, checkOut FROM reservations WHERE status != 'Anulat' AND checkOut >= ?
+         UNION ALL SELECT cabinType, checkIn, checkOut FROM externalBlocks WHERE checkOut >= ?`,
+      ).all(now, now),
     );
+  });
+
+  /**
+   * Calendarul unei cabane pentru Airbnb, Booking.com etc. Linkul e secret (cheia se deduce din ICAL_SECRET), iar fișierul
+   * are doar zile ocupate. Zilele luate din alte platforme nu se retrimit: fiecare platformă și-ar primi propriile rezervări înapoi.
+   */
+  api.get('/ical/:file', rateLimit(120, 15 * 60_000), (req, res) => {
+    const slug = (req.params['file'] as string).replace(/\.ics$/, '');
+    const cabin = CABINS.find(c => c.slug === slug);
+    if (!cabin || !validFeedKey(ical?.secret, slug, req.query['key'])) return fail(res, 404, 'Ruta nu există.');
+
+    const stays = db.prepare(
+      `SELECT id, checkIn, checkOut FROM reservations WHERE cabinType = ? AND status != 'Anulat' AND checkOut >= ? ORDER BY checkIn`,
+    ).all(cabin.name, today()) as { id: string; checkIn: string; checkOut: string }[];
+    res.type('text/calendar; charset=utf-8').send(buildFeed(cabin.name, stays));
   });
 
   // ==========================================
@@ -502,11 +608,17 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     res.json(reservationById(r.id));
   });
 
+  /** Pagina știe dacă are ce butoane de plată să arate (public: nu conține nimic secret). */
+  api.get('/payments/mode', (req, res) => {
+    res.json({ mode: stripe ? 'stripe' : simulatePayments ? 'simulated' : 'off' });
+  });
+
   /**
-   * shortcut: plata e încă simulată (nu se încasează bani), dar suma și starea le decide serverul;
-   * când conectezi Stripe Checkout, rezervarea se marchează plătită doar din webhook-ul semnat (vezi payment.service.ts).
+   * Cu Stripe configurat: întoarce adresa paginii de plată; banii se înregistrează abia din webhook-ul semnat, nu din redirect.
+   * Fără Stripe, doar în dezvoltare, plata se simulează pe loc (suma și starea le decide tot serverul).
+   * În producție, fără Stripe, plata online e oprită: altfel oricine ar putea marca o rezervare drept plătită.
    */
-  api.post('/reservations/:id/pay', requireUser, (req, res) => {
+  api.post('/reservations/:id/pay', requireUser, rateLimit(30, 15 * 60_000), async (req, res) => {
     const kind = body(req)['kind'];
     if (kind !== 'deposit' && kind !== 'full') return fail(res, 400, 'Tip de plată necunoscut.');
 
@@ -519,6 +631,31 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     if (kind === 'deposit' && r.amountPaid > 0) return fail(res, 409, 'Avansul a fost deja achitat.');
 
     const amount = kind === 'deposit' ? Math.min(Math.round(r.price * DEPOSIT_RATE), remaining) : remaining;
+
+    if (stripe) {
+      try {
+        const checkoutUrl = await createCheckoutSession(stripe, {
+          reservationId: r.id,
+          kind,
+          amount,
+          productName: `${kind === 'deposit' ? 'Avans' : 'Plată'}: ${stayLine(r)}`,
+          customerEmail: r.clientEmail,
+          successUrl: `${appOrigin}/client?paid=1`,
+          cancelUrl: `${appOrigin}/client?paid=0`,
+          locale: wantsEnglish(req) ? 'en' : 'ro',
+        });
+        res.json({ checkoutUrl });
+      } catch (err) {
+        console.error('[stripe] Sesiunea de plată nu a putut fi creată:', err);
+        fail(res, 502, 'Nu am putut porni plata. Încearcă din nou în câteva minute.');
+      }
+      return;
+    }
+
+    if (!simulatePayments) {
+      return fail(res, 503, 'Plata online nu este disponibilă momentan. Poți plăti la sosire sau ne poți contacta.');
+    }
+
     const paid = r.amountPaid + amount;
     const reference = `${kind === 'deposit' ? 'AV' : 'PL'}-${randomBytes(5).toString('hex').toUpperCase()}`;
 
@@ -528,9 +665,46 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     res.json({
       reservation: reservationById(r.id),
       reference,
-      message: kind === 'deposit' ? `Avans de ${amount} lei înregistrat.` : `Plată integrală de ${amount} lei înregistrată.`,
+      message: localize(req, kind === 'deposit' ? `Avans de ${amount} lei înregistrat.` : `Plată integrală de ${amount} lei înregistrată.`),
     });
   });
+
+  /** Înregistrează o plată confirmată de Stripe; aceeași sesiune se numără o singură dată. */
+  function recordStripePayment(session: StripeSession): void {
+    const id = typeof session.id === 'string' && session.id.length <= 255 ? session.id : null;
+    const reservationId = session.metadata?.reservationId;
+    const total = session.amount_total;
+    const r = typeof reservationId === 'string' ? reservationById(reservationId) : undefined;
+
+    if (!id || !r || session.currency !== 'ron' || typeof total !== 'number' || !Number.isInteger(total) || total <= 0 || total % 100) {
+      console.error('[stripe] Plată ignorată: sesiune neașteptată', id, reservationId);
+      return;
+    }
+
+    const amount = total / 100;
+    const now = new Date().toISOString();
+    let recorded: ReservationRow;
+
+    db.exec('BEGIN');
+    try {
+      const { changes } = db.prepare('INSERT OR IGNORE INTO payments (sessionId, reservationId, amount, createdAt) VALUES (?, ?, ?, ?)')
+        .run(id, r.id, amount, now);
+      if (!changes) { db.exec('ROLLBACK'); return; }
+
+      const paid = Math.min(r.price, r.amountPaid + amount);
+      if (r.amountPaid + amount > r.price) console.warn(`[stripe] Rezervarea ${r.id} a primit ${r.amountPaid + amount - r.price} lei peste total: de returnat din Stripe.`);
+      const reference = `${session.metadata?.kind === 'deposit' ? 'AV' : 'PL'}-${sha256(id).slice(0, 10).toUpperCase()}`;
+      db.prepare('UPDATE reservations SET amountPaid = ?, paymentStatus = ?, paidAt = ?, paymentRef = ? WHERE id = ?')
+        .run(paid, paymentStatusFor(r.price, paid), now, reference, r.id);
+      db.exec('COMMIT');
+      recorded = reservationById(r.id) as ReservationRow;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err; // Stripe retrimite webhook-ul
+    }
+
+    notifyPaid(recorded, amount);
+  }
 
   // ==========================================
   // ADMINISTRARE (doar rolul admin, verificat aici)
@@ -558,8 +732,18 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     return { ...stay, clientName, price, status, phone };
   }
 
-  const overlapMessage = (c: { clientName: string; checkIn: string; checkOut: string }) =>
-    `Suprapunere cu rezervarea lui ${c.clientName} (${c.checkIn} → ${c.checkOut}).`;
+  const overlapMessage = (c: { who: string; checkIn: string; checkOut: string }) =>
+    `Suprapunere cu ${c.who} (${c.checkIn} → ${c.checkOut}).`;
+
+  /** Linkurile de export pe care administratorul le lipește în platforme și starea ultimei citiri a calendarelor lor. */
+  admin.get('/ical', (req, res) => {
+    const secret = ical?.secret;
+    res.json({
+      enabled: !!secret,
+      feeds: secret ? CABINS.map(c => ({ cabinType: c.name, url: `${appOrigin}/api/ical/${c.slug}.ics?key=${feedKey(secret, c.slug)}` })) : [],
+      imports: icalSync.status(),
+    });
+  });
 
   admin.get('/reservations', (req, res) => {
     res.json(db.prepare('SELECT * FROM reservations ORDER BY checkIn').all());
@@ -622,7 +806,7 @@ export function createApi({ db, sendMail, appUrl }: ApiOptions) {
     fail(res, 500, 'A apărut o eroare pe server. Încearcă din nou.');
   });
 
-  return api;
+  return Object.assign(api, { icalSync });
 }
 
 /**

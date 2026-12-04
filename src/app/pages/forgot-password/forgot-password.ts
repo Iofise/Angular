@@ -2,6 +2,8 @@ import { Component, inject, signal, ChangeDetectionStrategy, OnInit } from '@ang
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 
+import { TPipe, tr } from '../../i18n/i18n';
+import { LangSwitch } from '../../i18n/lang-switch';
 import { AuthService } from '../../services/auth.service';
 import { strongPassword } from '../../validators/password';
 
@@ -13,7 +15,7 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterModule, NzButtonModule, NzInputModule, NzFormModule],
+  imports: [TPipe, LangSwitch, ReactiveFormsModule, RouterModule, NzButtonModule, NzInputModule, NzFormModule],
   templateUrl: './forgot-password.html',
   styleUrl: './forgot-password.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -71,7 +73,7 @@ export class ForgotPassword implements OnInit {
 
     const { password, confirmPassword } = this.passwordForm.value;
     if (password !== confirmPassword) {
-      this.message.error('Parolele nu coincid.');
+      this.message.error(tr('Parolele nu coincid.'));
       return;
     }
 

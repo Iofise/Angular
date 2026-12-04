@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ReservationService, Reservation, DEPOSIT_RATE } from '../../services/reservation';
 import { PaymentService, PaymentKind } from '../../services/payment.service';
 import { AuthService } from '../../services/auth.service';
@@ -8,7 +8,10 @@ import { strongPassword } from '../../validators/password';
 import { normalizePhone } from '../../validators/phone';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { coverFor } from '../../data/cabins';
+import { I18n, TPipe, tr } from '../../i18n/i18n';
+import { LangSwitch } from '../../i18n/lang-switch';
 import { LeiPipe } from '../../pipes/lei.pipe';
+import { FocusTrap } from '../../directives/focus-trap';
 
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -32,7 +35,7 @@ const escapeHtml = (value: string | number): string =>
   selector: 'app-client',
   standalone: true,
   imports: [
-    ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe,
+    TPipe, LangSwitch, ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe, FocusTrap,
     NzFormModule, NzInputModule,
     NzButtonModule, NzTableModule, NzTagModule,
     NzPopconfirmModule, NzIconModule
@@ -45,8 +48,10 @@ export class Client implements OnInit {
   private reservationService = inject(ReservationService);
   private paymentService = inject(PaymentService);
   private authService = inject(AuthService);
+  private i18n = inject(I18n);
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private message = inject(NzMessageService);
 
   // Garda a încărcat deja contul de la server
@@ -61,6 +66,10 @@ export class Client implements OnInit {
   guests = signal(2);
   phone = signal('');
   payChoice = signal<PayChoice>('deposit');
+
+  paymentMode = this.paymentService.mode;
+  /** Fără plată online (nici Stripe, nici simulare), singura variantă rămasă e plata la sosire. */
+  isOnsite = computed(() => this.paymentMode() === 'off' || this.payChoice() === 'onsite');
 
   isPayOpen = signal(false);
   isPaying = signal(false);
@@ -96,11 +105,13 @@ export class Client implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
       this.activeTab.set(params['tab'] === 'cont' ? 'cont' : 'rezervare');
+      if (params['paid'] === '1' || params['paid'] === '0') this.onReturnFromCheckout(params['paid'] === '1');
     });
 
     const user = this.authService.user();
 
     if (isBrowser) {
+      void this.paymentService.loadMode();
       this.loadReservations();
       const avatar = localStorage.getItem(`avatar_${this.currentUserEmail}`);
       if (avatar) this.profileImageUrl.set(avatar);
@@ -111,12 +122,36 @@ export class Client implements OnInit {
       lastName: [user?.lastName ?? '', Validators.required],
       email: [{ value: this.currentUserEmail, disabled: true }],
       // Gol intenționat: parola nu se preîncarcă în câmp
-      password: ['', strongPassword()]
+      password: ['', strongPassword()],
+      currentPassword: ['']
     });
+  }
+
+  /**
+   * Stripe aduce clientul înapoi cu ?paid=1 (plătit) sau ?paid=0 (renunțat). Redirectul nu dovedește nimic:
+   * suma apare când webhook-ul ajunge pe server, de obicei în câteva secunde, deci reîncărcăm lista de câteva ori.
+   */
+  private onReturnFromCheckout(paid: boolean): void {
+    if (paid) {
+      this.message.success(tr('Mulțumim! Confirmăm plata în câteva secunde.'));
+      [4000, 10000].forEach(ms => setTimeout(() => void this.reservationService.loadMine(true), ms));
+    } else {
+      this.message.info(tr('Plata nu s-a făcut. Cererea ta rămâne în așteptare și o poți achita oricând.'));
+    }
+    // Fără parametru în adresă, o reîncărcare a paginii nu repetă mesajul
+    void this.router.navigate([], { queryParams: { paid: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   loadReservations(): void {
     void this.reservationService.loadMine();
+  }
+
+  /** Înapoi din pagina Stripe (inclusiv cu butonul Înapoi, din cache): fereastra de plată nu rămâne blocată pe „Se procesează". */
+  @HostListener('window:pageshow', ['$event'])
+  onPageShow(event: PageTransitionEvent): void {
+    if (!event.persisted) return;
+    this.isPaying.set(false);
+    this.loadReservations();
   }
 
   /** Esc închide fereastra de plată. */
@@ -138,7 +173,7 @@ export class Client implements OnInit {
   }
 
   formatDate(iso: string): string {
-    return new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'long' }).format(new Date(iso));
   }
 
   remainingFor(res: Reservation): number {
@@ -155,18 +190,18 @@ export class Client implements OnInit {
     if (!sel || this.isBooking()) return;
 
     if (this.guests() > sel.maxGuests) {
-      this.message.error(`${sel.cabin} primește maximum ${sel.maxGuests} oaspeți.`);
+      this.message.error(tr('{0} primește maximum {1} oaspeți.', sel.cabin, sel.maxGuests));
       return;
     }
 
     const phone = normalizePhone(this.phone());
     if (!phone) {
-      this.message.error('Introdu un număr de telefon valid, de exemplu 0722 123 456.');
+      this.message.error(tr('Introdu un număr de telefon valid, de exemplu 0722 123 456.'));
       return;
     }
 
     if (!this.reservationService.checkAvailability(sel.cabin, sel.checkIn, sel.checkOut)) {
-      this.message.error(`${sel.cabin} tocmai a fost ocupată în perioada aleasă.`);
+      this.message.error(tr('{0} tocmai a fost ocupată în perioada aleasă.', sel.cabin));
       this.selection.set(null);
       return;
     }
@@ -189,11 +224,11 @@ export class Client implements OnInit {
     }
 
     const created = result.data;
-    const choice = this.payChoice();
+    const choice = this.isOnsite() ? 'onsite' : this.payChoice();
     this.selection.set(null);
 
     if (choice === 'onsite') {
-      this.message.success('Cerere trimisă. Plata se face la sosire.');
+      this.message.success(tr('Cerere trimisă. Plata se face la sosire.'));
       return;
     }
 
@@ -230,10 +265,16 @@ export class Client implements OnInit {
 
     this.isPaying.set(true);
     const result = await this.paymentService.pay(res.id, this.payKind());
+
+    if (result.success && result.checkoutUrl) {
+      // Rămâne „Se procesează" cât timp browserul pleacă spre Stripe; onPageShow îl scoate dacă omul se întoarce
+      window.location.assign(result.checkoutUrl);
+      return;
+    }
     this.isPaying.set(false);
 
     if (!result.success) {
-      this.message.error(result.message || 'Plata nu a putut fi procesată. Încearcă din nou.');
+      this.message.error(result.message || tr('Plata nu a putut fi procesată. Încearcă din nou.'));
       return;
     }
 
@@ -249,15 +290,15 @@ export class Client implements OnInit {
   printReceipt(res: Reservation): void {
     if (!isBrowser) return;
 
-    const lei = (n: number) => new Intl.NumberFormat('ro-RO').format(n) + ' lei';
+    const lei = (n: number) => new Intl.NumberFormat(this.i18n.locale()).format(n) + (this.i18n.lang() === 'en' ? ' RON' : ' lei');
     const date = res.paidAt
-      ? new Intl.DateTimeFormat('ro-RO', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(res.paidAt))
+      ? new Intl.DateTimeFormat(this.i18n.locale(), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(res.paidAt))
       : '—';
 
     const html = `
       <!doctype html>
-      <html lang="ro"><head><meta charset="utf-8" />
-      <title>Chitanță ${escapeHtml(res.paymentRef ?? res.id)}</title>
+      <html lang="${this.i18n.lang()}"><head><meta charset="utf-8" />
+      <title>${tr('Chitanță')} ${escapeHtml(res.paymentRef ?? res.id)}</title>
       <style>
         body { font-family: system-ui, sans-serif; color: #1a1a1a; padding: 48px; max-width: 620px; margin: 0 auto; }
         h1 { font-size: 20px; margin: 0 0 4px; }
@@ -270,22 +311,22 @@ export class Client implements OnInit {
       </style></head>
       <body>
         <h1>BookingCabins</h1>
-        <p class="sub">Chitanță ${escapeHtml(res.paymentRef ?? '—')}, ${escapeHtml(date)}</p>
+        <p class="sub">${tr('Chitanță')} ${escapeHtml(res.paymentRef ?? '—')}, ${escapeHtml(date)}</p>
         <table>
-          <tr><td>Client</td><td>${escapeHtml(res.clientName)}</td></tr>
-          <tr><td>Unitate</td><td>${escapeHtml(res.cabinType)}</td></tr>
-          <tr><td>Perioada</td><td>${escapeHtml(res.checkIn)} → ${escapeHtml(res.checkOut)}</td></tr>
-          <tr><td>Oaspeți</td><td>${escapeHtml(res.guests)}</td></tr>
-          <tr><td>Total sejur</td><td>${lei(res.price)}</td></tr>
-          <tr><td>Achitat</td><td class="total">${lei(res.amountPaid)}</td></tr>
-          <tr><td>Rest de plată</td><td>${lei(Math.max(0, res.price - res.amountPaid))}</td></tr>
+          <tr><td>${tr('Client')}</td><td>${escapeHtml(res.clientName)}</td></tr>
+          <tr><td>${tr('Unitate')}</td><td>${escapeHtml(res.cabinType)}</td></tr>
+          <tr><td>${tr('Perioada')}</td><td>${escapeHtml(res.checkIn)} → ${escapeHtml(res.checkOut)}</td></tr>
+          <tr><td>${tr('Oaspeți')}</td><td>${escapeHtml(res.guests)}</td></tr>
+          <tr><td>${tr('Total sejur')}</td><td>${lei(res.price)}</td></tr>
+          <tr><td>${tr('Achitat')}</td><td class="total">${lei(res.amountPaid)}</td></tr>
+          <tr><td>${tr('Rest de plată')}</td><td>${lei(Math.max(0, res.price - res.amountPaid))}</td></tr>
         </table>
-        <p class="foot">Bran, Județul Brașov, rezervari&#64;bookingcabins.ro</p>
+        <p class="foot">${tr('Bran, Județul Brașov')}, rezervari&#64;bookingcabins.ro</p>
       </body></html>`;
 
     const win = window.open('', '_blank', 'width=720,height=800');
     if (!win) {
-      this.message.error('Permite ferestrele pop-up ca să poți printa chitanța.');
+      this.message.error(tr('Permite ferestrele pop-up ca să poți printa chitanța.'));
       return;
     }
     win.document.write(html);
@@ -302,10 +343,14 @@ export class Client implements OnInit {
   async updateAccount(): Promise<void> {
     if (!this.accountForm.valid || this.isSavingAccount()) return;
 
-    const { firstName, lastName, password } = this.accountForm.value;
+    const { firstName, lastName, password, currentPassword } = this.accountForm.value;
+    if (password && !currentPassword) {
+      this.message.error(tr('Introdu parola curentă ca să o schimbi.'));
+      return;
+    }
     this.isSavingAccount.set(true);
     // Parola se schimbă doar dacă a fost completată
-    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim() });
+    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim(), currentPassword });
     this.isSavingAccount.set(false);
 
     if (!result.success) {
@@ -315,18 +360,18 @@ export class Client implements OnInit {
 
     this.currentUserName = this.authService.getCurrentUserName();
     this.firstName = this.authService.user()?.firstName ?? firstName;
-    this.accountForm.patchValue({ password: '' });
+    this.accountForm.patchValue({ password: '', currentPassword: '' });
     this.message.success(result.message);
   }
 
   async deleteMyReservation(id: string, status: string): Promise<void> {
     if (status !== 'În Așteptare') {
-      this.message.error('Rezervările deja procesate nu pot fi anulate din cont.');
+      this.message.error(tr('Rezervările deja procesate nu pot fi anulate din cont.'));
       return;
     }
 
     const result = await this.reservationService.cancelReservation(id);
-    if (result.success) this.message.success('Cererea a fost anulată.');
+    if (result.success) this.message.success(tr('Cererea a fost anulată.'));
     else this.message.error(result.message);
   }
 
@@ -363,7 +408,7 @@ export class Client implements OnInit {
         const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
         this.profileImageUrl.set(compressedBase64);
         localStorage.setItem(`avatar_${this.currentUserEmail}`, compressedBase64);
-        this.message.success('Poza de profil a fost actualizată.');
+        this.message.success(tr('Poza de profil a fost actualizată.'));
       };
       img.src = e.target?.result as string;
     };

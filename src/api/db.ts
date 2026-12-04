@@ -60,6 +60,23 @@ export function openDb(path: string): Database {
       createdAt     TEXT NOT NULL
     );
 
+    -- O plată Stripe se înregistrează o singură dată, chiar dacă webhook-ul ajunge de mai multe ori
+    CREATE TABLE IF NOT EXISTS payments (
+      sessionId     TEXT PRIMARY KEY,
+      reservationId TEXT NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+      amount        INTEGER NOT NULL,
+      createdAt     TEXT NOT NULL
+    );
+
+    -- Zilele ocupate pe Airbnb, Booking.com etc. (citite din calendarele lor iCal); se înlocuiesc la fiecare sincronizare
+    CREATE TABLE IF NOT EXISTS externalBlocks (
+      sourceId  TEXT NOT NULL,
+      cabinType TEXT NOT NULL,
+      checkIn   TEXT NOT NULL,
+      checkOut  TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS externalBlocks_by_cabin ON externalBlocks (cabinType, checkIn);
     CREATE INDEX IF NOT EXISTS reservations_by_email ON reservations (clientEmail);
     CREATE INDEX IF NOT EXISTS reservations_by_cabin ON reservations (cabinType, checkIn);
   `);

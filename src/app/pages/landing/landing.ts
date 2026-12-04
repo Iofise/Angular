@@ -1,9 +1,13 @@
-import { Component, inject, signal, afterNextRender, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, afterNextRender, DestroyRef, ChangeDetectionStrategy, PLATFORM_ID } from '@angular/core';
+import { DOCUMENT, isPlatformServer } from '@angular/common';
+import { Meta } from '@angular/platform-browser';
 import { RouterModule, Router } from '@angular/router';
 
 import { CabinCardComponent } from '../../components/cabin-card.component';
 import { CABINS, MIN_PRICE, SITE_PHOTOS } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
+import { I18n, TPipe } from '../../i18n/i18n';
+import { LangSwitch } from '../../i18n/lang-switch';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -21,6 +25,8 @@ interface AmenityGroup {
   selector: 'app-landing',
   standalone: true,
   imports: [
+    TPipe,
+    LangSwitch,
     RouterModule,
     CabinCardComponent,
     NzButtonModule,
@@ -36,6 +42,7 @@ interface AmenityGroup {
 export class Landing {
   router = inject(Router);
   authService = inject(AuthService);
+  i18n = inject(I18n);
 
   activeAmenity = signal(0);
 
@@ -45,8 +52,13 @@ export class Landing {
   menuOpen = signal(false);
 
   private destroyRef = inject(DestroyRef);
+  private doc = inject(DOCUMENT);
+  private meta = inject(Meta);
+  private isServer = isPlatformServer(inject(PLATFORM_ID));
 
   constructor() {
+    this.addSearchTags();
+
     // Ascultătorul se montează doar în browser (aplicația se randează și pe server)
     afterNextRender(() => {
       let lastY = window.scrollY;
@@ -64,7 +76,46 @@ export class Landing {
     });
   }
 
+  /**
+   * Adresa canonică și datele structurate pentru Google. Pagina se prerandează, deci etichetele ajung în HTML-ul servit;
+   * pe client există deja acolo. `__APP_URL__` îl înlocuiește server.ts cu adresa din APP_URL.
+   */
+  private addSearchTags(): void {
+    if (!this.isServer) return;
+    const url = '__APP_URL__/landing';
+
+    const canonical = this.doc.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = url;
+    this.doc.head.appendChild(canonical);
+    this.meta.updateTag({ property: 'og:url', content: url });
+
+    // Telefonul și adresa din pagină sunt încă exemple: nu le dau motoarelor de căutare până nu sunt cele reale
+    const data = this.doc.createElement('script');
+    data.type = 'application/ld+json';
+    data.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'LodgingBusiness',
+      name: 'BookingCabins',
+      description: 'Trei cabane la marginea pădurii, în Bran. Rezervă direct, vezi zilele libere în calendar.',
+      url,
+      image: '__APP_URL__/images/og.jpg',
+      address: { '@type': 'PostalAddress', addressLocality: 'Bran', addressRegion: 'Brașov', addressCountry: 'RO' },
+      geo: { '@type': 'GeoCoordinates', latitude: 45.5149, longitude: 25.3671 },
+      priceRange: `de la ${MIN_PRICE} lei pe noapte`,
+    });
+    this.doc.head.appendChild(data);
+  }
+
   aboutImage = SITE_PHOTOS.architecture;
+
+  /** Linkul „Sari la conținut": cu <base href="/"> un #fragment ar încărca altă adresă, așa că mutăm focusul direct. */
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    const main = this.doc.getElementById('continut');
+    main?.focus();
+    main?.scrollIntoView();
+  }
 
   /** Unitățile vin din sursa unică. */
   cabins = CABINS;

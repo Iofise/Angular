@@ -26,6 +26,8 @@
 /* =========================================================
    1. HEADER & TAB-URI
    ========================================================= */
+.header-actions { display: flex; align-items: center; gap: 10px; }
+
 .dashboard-header {
   display: flex;
   justify-content: space-between;
@@ -98,7 +100,7 @@
     padding: 20px 24px;
     border-bottom: 1px solid var(--hairline);
 
-    h3 { margin: 0; font-size: 17px; font-weight: 500; color: var(--birch); }
+    h2 { margin: 0; font-size: 17px; font-weight: 500; color: var(--birch); }
   }
 
   .card-body { padding: 24px; }
@@ -490,6 +492,7 @@
   width: 460px;
   max-width: 92vw;
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   z-index: 1001;
 
@@ -514,7 +517,7 @@
   justify-content: space-between;
   align-items: center;
 
-  h3 { margin: 0; font-size: 18px; font-weight: 500; }
+  h2 { margin: 0; font-size: 18px; font-weight: 500; }
 
   .close-btn {
     display: inline-flex;

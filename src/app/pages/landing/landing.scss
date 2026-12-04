@@ -116,7 +116,7 @@ section[id] { scroll-margin-top: 90px; }
   display: flex;
   align-items: flex-end;
   padding: 120px 40px 0;
-  background-image: url('https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=2000&auto=format&fit=crop');
+  background-image: url('/images/hero.webp');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -508,6 +508,7 @@ section[id] { scroll-margin-top: 90px; }
 }
 
 .contact-details {
+  margin: 0;
   display: grid;
   gap: 24px;
   align-content: start;
@@ -668,6 +669,8 @@ footer {
     padding: calc(8px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left));
     .hamburger-icon { display: flex; }
     .nav-links { display: none; }
+    /* Comutatorul de limbă trece în meniul hamburger: pe lățimi mici nu mai încap și el, și „Autentificare” */
+    .nav-actions app-lang-switch { display: none; }
   }
 
   .hero {
@@ -712,4 +715,15 @@ footer {
 @media (max-width: 420px) {
   .hero-content .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-content .hero-actions button { width: 100%; }
+}
+
+/* 320px: logo, meniu și „Creează cont" încap fără derulare pe orizontală */
+@media (max-width: 360px) {
+  .navbar {
+    gap: 8px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    .nav-brand { gap: 6px; }
+    .nav-actions .ant-btn { padding-inline: 12px; }
+  }
 }

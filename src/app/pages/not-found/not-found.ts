@@ -1,28 +1,28 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { TPipe } from '../../i18n/i18n';
 
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [RouterModule, NzButtonModule],
+  imports: [TPipe, RouterModule, NzButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="nf-wrap">
+    <main class="nf-wrap">
       <div class="nf-inner">
         <p class="nf-code">404</p>
-        <h1>Pagina nu există</h1>
+        <h1>{{ 'Pagina nu există' | t }}</h1>
         <p class="nf-text">
-          Adresa pe care ai deschis-o nu duce nicăieri. Se poate să fi fost mutată
-          sau linkul să fie greșit.
+          {{ 'Adresa pe care ai deschis-o nu duce nicăieri. Se poate să fi fost mutată sau linkul să fie greșit.' | t }}
         </p>
 
         <div class="nf-actions">
-          <button nz-button nzType="primary" nzSize="large" routerLink="/landing">Înapoi la site</button>
-          <button nz-button nzType="default" nzSize="large" routerLink="/client">Contul meu</button>
+          <button nz-button nzType="primary" nzSize="large" routerLink="/landing">{{ 'Înapoi la site' | t }}</button>
+          <button nz-button nzType="default" nzSize="large" routerLink="/client">{{ 'Contul meu' | t }}</button>
         </div>
       </div>
-    </div>
+    </main>
   `,
   styles: [`
     :host { display: block; min-height: 100vh; }
@@ -35,7 +35,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
       padding: 40px 24px;
       background-image:
         linear-gradient(rgba(16, 12, 10, 0.86), rgba(16, 12, 10, 0.96)),
-        url('https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=1600&auto=format&fit=crop');
+        url('/images/hero.webp');
       background-size: cover;
       background-position: center;
     }

@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
 
+import { tr } from '../i18n/i18n';
+
 export type Result<T> =
   | { success: true; data: T }
   | { success: false; status: number; message: string };
@@ -14,8 +16,8 @@ export async function request<T>(call: Observable<T>): Promise<Result<T>> {
     const serverMessage = err instanceof HttpErrorResponse ? err.error?.message : undefined;
 
     if (status === 0) {
-      return { success: false, status, message: 'Nu ne-am putut conecta la server. Verifică conexiunea și încearcă din nou.' };
+      return { success: false, status, message: tr('Nu ne-am putut conecta la server. Verifică conexiunea și încearcă din nou.') };
     }
-    return { success: false, status, message: typeof serverMessage === 'string' ? serverMessage : 'A apărut o eroare. Încearcă din nou.' };
+    return { success: false, status, message: typeof serverMessage === 'string' ? serverMessage : tr('A apărut o eroare. Încearcă din nou.') };
   }
 }

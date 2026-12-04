@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReservationService } from '../services/reservation';
 import { CABINS, Cabin, MIN_NIGHTS } from '../data/cabins';
 import { LeiPipe } from '../pipes/lei.pipe';
+import { I18n, TPipe } from '../i18n/i18n';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 
 export interface RangeSelection {
@@ -22,12 +23,14 @@ interface DayCell {
   monthStart: boolean;
 }
 
-const DAYS_VISIBLE = 14;
+const DAYS_WIDE = 14;
+/** Pe telefon încap 7 zile cu celule de 44px, fără derulare pe orizontală. */
+const DAYS_NARROW = 7;
 
 @Component({
   selector: 'app-availability-calendar',
   standalone: true,
-  imports: [LeiPipe, NzButtonModule],
+  imports: [LeiPipe, TPipe, NzButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="cal">
@@ -37,20 +40,20 @@ const DAYS_VISIBLE = 14;
           <p class="cal-range">{{ rangeLabel() }}</p>
           <p class="cal-hint">
             @if (!selection()) {
-              Alege noaptea de sosire, apoi ultima noapte. Minimum {{ minNights }} nopți.
+              {{ 'Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.' | t: minNights }}
             } @else if (!selection()?.end) {
-              Acum alege ultima noapte din același rând.
+              {{ 'Acum alege ultima noapte din același rând.' | t }}
             } @else {
-              Apasă pe altă noapte ca să reiei selecția.
+              {{ 'Apasă pe altă noapte ca să reiei selecția.' | t }}
             }
           </p>
         </div>
 
         <div class="cal-nav">
-          <button type="button" (click)="shift(-DAYS)" [disabled]="offset() === 0" aria-label="Perioada anterioară">
+          <button type="button" (click)="shift(-span())" [disabled]="offset() === 0" [attr.aria-label]="'Perioada anterioară' | t">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           </button>
-          <button type="button" (click)="shift(DAYS)" aria-label="Perioada următoare">
+          <button type="button" (click)="shift(span())" [attr.aria-label]="'Perioada următoare' | t">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
         </div>
@@ -58,18 +61,18 @@ const DAYS_VISIBLE = 14;
 
       @if (availabilityFailed()) {
         <div class="load-error" role="alert">
-          <span>Nu am putut încărca zilele ocupate. Calendarul poate arăta ca liber ce nu e.</span>
-          <button nz-button nzSize="small" (click)="retryAvailability()">Reîncearcă</button>
+          <span>{{ 'Nu am putut încărca zilele ocupate. Calendarul poate arăta ca liber ce nu e.' | t }}</span>
+          <button nz-button nzSize="small" (click)="retryAvailability()">{{ 'Reîncearcă' | t }}</button>
         </div>
       }
 
       <div class="cal-scroll">
-        <table class="cal-grid">
-          <thead>
-            <tr>
-              <th class="cal-corner"></th>
+        <table class="cal-grid" role="table" [attr.aria-label]="('Disponibilitate' | t) + ', ' + rangeLabel()">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="cal-corner" role="columnheader"><span class="sr-only">{{ 'Cabană' | t }}</span></th>
               @for (d of days(); track d.iso) {
-                <th class="cal-day" [class.is-weekend]="d.weekend" [class.is-month-start]="d.monthStart">
+                <th class="cal-day" role="columnheader" [class.is-weekend]="d.weekend" [class.is-month-start]="d.monthStart">
                   <span class="dow">{{ d.dow }}</span>
                   <span class="num">{{ d.dayNum }}</span>
                 </th>
@@ -77,16 +80,16 @@ const DAYS_VISIBLE = 14;
             </tr>
           </thead>
 
-          <tbody>
+          <tbody role="rowgroup">
             @for (cabin of cabins; track cabin.name) {
-              <tr>
-                <th class="cal-row-head">
+              <tr role="row">
+                <th class="cal-row-head" role="rowheader">
                   <span class="row-name">{{ cabin.name }}</span>
-                  <span class="row-meta">{{ cabin.capacity }}, {{ cabin.price | lei }}</span>
+                  <span class="row-meta">{{ cabin.capacity | t }}, {{ cabin.price | lei:true:false }}</span>
                 </th>
 
                 @for (d of days(); track d.iso) {
-                  <td class="cal-cell-wrap" [class.is-month-start]="d.monthStart">
+                  <td class="cal-cell-wrap" role="cell" [class.is-month-start]="d.monthStart">
                     <button
                       type="button"
                       class="cell"
@@ -104,9 +107,9 @@ const DAYS_VISIBLE = 14;
       </div>
 
       <footer class="cal-legend">
-        <span><i class="key key-free"></i> Liber</span>
-        <span><i class="key key-busy"></i> Ocupat</span>
-        <span><i class="key key-sel"></i> Selectat</span>
+        <span><i class="key key-free"></i> {{ 'Liber' | t }}</span>
+        <span><i class="key key-busy"></i> {{ 'Ocupat' | t }}</span>
+        <span><i class="key key-sel"></i> {{ 'Selectat' | t }}</span>
       </footer>
 
     </div>
@@ -311,8 +314,32 @@ const DAYS_VISIBLE = 14;
     .key-sel { background: var(--ember, #A0602F); }
 
     @media (max-width: 640px) {
-      .cal-corner, .cal-row-head { min-width: 132px; }
       .cal-head { flex-direction: column; }
+
+      /* Titlul cabanei stă deasupra celulelor ei, iar cele 7 zile umplu lățimea: nimic de derulat, nimic acoperit */
+      .cal-scroll { overflow: visible; }
+      .cal-grid, .cal-grid thead, .cal-grid tbody { display: block; }
+      .cal-grid tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .cal-corner { display: none; }
+      .cal-row-head {
+        grid-column: 1 / -1;
+        position: static;
+        min-width: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        column-gap: 12px;
+        padding: 18px 0 6px;
+      }
+      .row-meta { margin-top: 0; }
+      .cal-day, .cal-cell-wrap { min-width: 0; text-align: center; }
+      .cal-cell-wrap { padding: 2px 1px; }
+      .cell { min-width: 0; height: 44px; }
+    }
+
+    @media (pointer: coarse) {
+      .cal-nav button { width: 44px; height: 44px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -322,9 +349,11 @@ const DAYS_VISIBLE = 14;
 })
 export class AvailabilityCalendarComponent {
   private reservationService = inject(ReservationService);
+  private i18n = inject(I18n);
   readonly availabilityFailed = this.reservationService.availabilityFailed;
 
-  readonly DAYS = DAYS_VISIBLE;
+  /** Câte zile arată calendarul: 14 pe ecran lat, 7 pe telefon. */
+  readonly span = signal(DAYS_WIDE);
   readonly minNights = MIN_NIGHTS;
 
   /** Unitățile vin din sursa unică — niciun preț duplicat aici. */
@@ -337,17 +366,27 @@ export class AvailabilityCalendarComponent {
 
   private today = this.startOfDay(new Date());
 
+  private destroyRef = inject(DestroyRef);
+
   constructor() {
-    // Perioadele ocupate vin de la server, fără numele clienților
-    afterNextRender(() => void this.reservationService.loadAvailability());
+    afterNextRender(() => {
+      // Perioadele ocupate vin de la server, fără numele clienților
+      void this.reservationService.loadAvailability();
+
+      const narrow = window.matchMedia('(max-width: 640px)');
+      const apply = () => this.span.set(narrow.matches ? DAYS_NARROW : DAYS_WIDE);
+      apply();
+      narrow.addEventListener('change', apply);
+      this.destroyRef.onDestroy(() => narrow.removeEventListener('change', apply));
+    });
   }
   private todayIso = this.iso(this.today);
 
   days = computed<DayCell[]>(() => {
     const out: DayCell[] = [];
-    for (let i = 0; i < DAYS_VISIBLE; i++) {
+    for (let i = 0; i < this.span(); i++) {
       const d = this.addDays(this.today, this.offset() + i);
-      const dow = new Intl.DateTimeFormat('ro-RO', { weekday: 'short' }).format(d).replace('.', '');
+      const dow = new Intl.DateTimeFormat(this.i18n.locale(), { weekday: 'short' }).format(d).replace('.', '');
       out.push({
         iso: this.iso(d),
         dow: dow.charAt(0).toUpperCase() + dow.slice(1),
@@ -365,7 +404,7 @@ export class AvailabilityCalendarComponent {
     const first = new Date(list[0].iso);
     const last = new Date(list[list.length - 1].iso);
     const fmt = (d: Date, withMonth: boolean) =>
-      new Intl.DateTimeFormat('ro-RO', withMonth ? { day: 'numeric', month: 'long' } : { day: 'numeric' }).format(d);
+      new Intl.DateTimeFormat(this.i18n.locale(), withMonth ? { day: 'numeric', month: 'long' } : { day: 'numeric' }).format(d);
     const sameMonth = first.getMonth() === last.getMonth();
     return `${fmt(first, !sameMonth)} – ${fmt(last, true)} ${last.getFullYear()}`;
   });

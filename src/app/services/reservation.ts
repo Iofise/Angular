@@ -91,8 +91,8 @@ export class ReservationService {
   }
 
   /** Rezervările contului autentificat. */
-  loadMine(): Promise<Result<Reservation[]>> {
-    return this.load('/api/reservations');
+  loadMine(quiet = false): Promise<Result<Reservation[]>> {
+    return this.load('/api/reservations', quiet);
   }
 
   /** Toate rezervările (doar pentru admin; serverul refuză restul). */
@@ -100,15 +100,18 @@ export class ReservationService {
     return this.load('/api/admin/reservations');
   }
 
-  private async load(url: string): Promise<Result<Reservation[]>> {
-    // Golim lista întâi, ca un cont nou să nu vadă nici măcar o clipă datele contului anterior
-    this.reservationsSignal.set([]);
-    this.listState.set('loading');
+  /** `quiet`: reîncărcare a aceleiași liste (ex. după o plată); lista rămâne pe ecran în loc de schelet. */
+  private async load(url: string, quiet = false): Promise<Result<Reservation[]>> {
+    if (!quiet) {
+      // Golim lista întâi, ca un cont nou să nu vadă nici măcar o clipă datele contului anterior
+      this.reservationsSignal.set([]);
+      this.listState.set('loading');
+    }
     const res = await request(this.http.get<Reservation[]>(url));
     if (res.success) {
       this.reservationsSignal.set(res.data);
       this.listState.set('ready');
-    } else {
+    } else if (!quiet) {
       this.listError.set(res.message);
       this.listState.set('error');
     }

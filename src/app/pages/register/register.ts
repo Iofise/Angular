@@ -2,6 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
+import { TPipe, tr } from '../../i18n/i18n';
+import { LangSwitch } from '../../i18n/lang-switch';
 import { AuthService } from '../../services/auth.service';
 import { strongPassword } from '../../validators/password';
 
@@ -15,6 +17,7 @@ import { NzCardModule } from 'ng-zorro-antd/card';
   selector: 'app-register',
   standalone: true,
   imports: [
+    TPipe, LangSwitch,
     ReactiveFormsModule, RouterModule, NzButtonModule,
     NzInputModule, NzFormModule, NzCardModule
   ],
@@ -48,7 +51,7 @@ export class Register {
     if (!this.registerForm.valid || this.isLoading()) return;
 
     if (this.registerForm.value.password !== this.registerForm.value.confirmPassword) {
-      this.message.error('Parolele nu coincid!');
+      this.message.error(tr('Parolele nu coincid!'));
       return;
     }
 

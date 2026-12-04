@@ -101,7 +101,7 @@
     padding: 20px 24px;
     border-bottom: 1px solid var(--hairline);
 
-    h3 { margin: 0; font-size: 17px; font-weight: 500; color: var(--birch); }
+    h2 { margin: 0; font-size: 17px; font-weight: 500; color: var(--birch); }
   }
 
   .header-flex {
@@ -233,6 +233,7 @@
   width: 520px;
   max-width: 92vw;
   max-height: 88vh;
+  max-height: 88dvh; /* cu tastatura deschisă pe telefon, fereastra se strânge în loc să-și piardă butoanele */
   overflow-y: auto;
   z-index: 1001;
 
@@ -250,7 +251,7 @@
     justify-content: space-between;
     align-items: center;
 
-    h3 { margin: 0; font-size: 18px; font-weight: 500; }
+    h2 { margin: 0; font-size: 18px; font-weight: 500; }
 
     .close-btn {
       display: inline-flex;
@@ -347,6 +348,26 @@
   }
 }
 
+.ical-body { padding-top: 16px; }
+
+.ical-row {
+  display: grid;
+  grid-template-columns: 10rem 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+
+  label { color: var(--birch); font-weight: 500; }
+  input { min-width: 0; font-variant-numeric: tabular-nums; }
+}
+
+.ical-sub { margin: 20px 0 8px; font-size: 14px; font-weight: 500; color: var(--birch); }
+.ical-status { margin: 0; padding-left: 18px; color: var(--bone); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 640px) {
+  .ical-row { grid-template-columns: 1fr auto; label { grid-column: 1 / -1; } }
+}
+
 .calendar-hint {
   margin: 0 0 18px 0;
   font-size: 13.5px;
@@ -363,6 +384,11 @@
   &:hover { color: var(--ember-text); }
 }
 
+/* Pe ecran tactil, numărul de telefon se apasă ușor cu degetul (sună clientul direct din tabel) */
+@media (pointer: coarse) {
+  .client-phone { display: flex; align-items: center; min-height: 44px; margin-top: 0; font-size: 14px; }
+}
+
 .payment-cell {
   display: inline-flex;
   flex-direction: column;
@@ -375,3 +401,8 @@
   color: var(--dim);
   line-height: 1;
 }
+
+/* Tabelul larg derulează în containerul lui, care primește focus de la tastatură (săgețile îl derulează) */
+.table-scroll { overflow-x: auto; }
+.table-scroll:focus-visible { outline-offset: -2px; }
+:host ::ng-deep .table-scroll .ant-table-content { overflow: visible !important; }

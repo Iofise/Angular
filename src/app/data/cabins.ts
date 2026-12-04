@@ -17,6 +17,8 @@ export interface CabinImage {
 export interface Cabin {
   /** Numele e și cheia sub care se salvează rezervările — schimbă-l cu grijă. */
   name: string;
+  /** Din el se fac linkul calendarului iCal și numele variabilei ICAL_IMPORT_*; doar litere mici și cratime. */
+  slug: string;
   price: number;
   capacity: string;
   maxGuests: number;
@@ -28,33 +30,34 @@ export interface Cabin {
 
 const PHOTO = {
   /* --- Cabana Modernă --- */
-  mo_exterior: 'https://images.unsplash.com/photo-1595521624992-48a59aef95e3?q=80&w=1200&auto=format&fit=crop',
-  mo_garden:   'https://images.unsplash.com/photo-1595877244574-e90ce41ce089?q=80&w=1200&auto=format&fit=crop',
-  mo_dining:   'https://images.unsplash.com/photo-1704902949428-65e05241291a?q=80&w=1200&auto=format&fit=crop',
-  mo_living:   'https://images.unsplash.com/photo-1664369058082-ee8e36028106?q=80&w=1200&auto=format&fit=crop',
-  mo_lounge:   'https://images.unsplash.com/photo-1680962884378-b69a04b9969c?q=80&w=1200&auto=format&fit=crop',
-  mo_bedroom:  'https://images.unsplash.com/photo-1727706572437-4fcda0cbd66f?q=80&w=1200&auto=format&fit=crop',
+  mo_exterior: '/images/mo-exterior.webp',
+  mo_garden:   '/images/mo-garden.webp',
+  mo_dining:   '/images/mo-dining.webp',
+  mo_living:   '/images/mo-living.webp',
+  mo_lounge:   '/images/mo-lounge.webp',
+  mo_bedroom:  '/images/mo-bedroom.webp',
 
   /* --- A-Frame Panoramic --- */
-  af_exterior: 'https://images.unsplash.com/photo-1666934209851-aeecb19afb4a?q=80&w=1200&auto=format&fit=crop',
-  af_glass:    'https://images.unsplash.com/photo-1666934209832-f8daf644f622?q=80&w=1200&auto=format&fit=crop',
-  af_pines:    'https://images.unsplash.com/photo-1723663561534-9b129f182785?q=80&w=1200&auto=format&fit=crop',
-  af_terrace:  'https://images.unsplash.com/photo-1697462248408-25479e5acfb0?q=80&w=1200&auto=format&fit=crop',
-  af_living:   'https://images.unsplash.com/photo-1697462247859-4c490d6c5c88?q=80&w=1200&auto=format&fit=crop',
-  af_table:    'https://images.unsplash.com/photo-1697807713040-b5fb60d6f012?q=80&w=1200&auto=format&fit=crop',
+  af_exterior: '/images/af-exterior.webp',
+  af_glass:    '/images/af-glass.webp',
+  af_pines:    '/images/af-pines.webp',
+  af_terrace:  '/images/af-terrace.webp',
+  af_living:   '/images/af-living.webp',
+  af_table:    '/images/af-table.webp',
 
   /* --- Tiny House --- */
-  th_exterior: 'https://images.unsplash.com/photo-1525113990976-399835c43838?q=80&w=1200&auto=format&fit=crop',
-  th_forest:   'https://images.unsplash.com/photo-1723663758069-f62e8a5db92e?q=80&w=1200&auto=format&fit=crop',
-  th_winter:   'https://images.unsplash.com/photo-1638985787285-46f05ff063f2?q=80&w=1200&auto=format&fit=crop',
-  th_deck:     'https://images.unsplash.com/photo-1697807650304-907257330a3e?q=80&w=1200&auto=format&fit=crop',
-  th_living:   'https://images.unsplash.com/photo-1591825729269-caeb344f6df2?q=80&w=1200&auto=format&fit=crop',
-  th_stove:    'https://images.unsplash.com/photo-1631630259742-c0f0b17c6c10?q=80&w=1200&auto=format&fit=crop'
+  th_exterior: '/images/th-exterior.webp',
+  th_forest:   '/images/th-forest.webp',
+  th_winter:   '/images/th-winter.webp',
+  th_deck:     '/images/th-deck.webp',
+  th_living:   '/images/th-living.webp',
+  th_stove:    '/images/th-stove.webp'
 };
 
 export const CABINS: Cabin[] = [
   {
     name: 'Cabana Modernă',
+    slug: 'cabana-moderna',
     price: 1650,
     capacity: '6 persoane',
     maxGuests: 6,
@@ -72,6 +75,7 @@ export const CABINS: Cabin[] = [
   },
   {
     name: 'A-Frame Panoramic',
+    slug: 'a-frame-panoramic',
     price: 1250,
     capacity: '4 persoane',
     maxGuests: 4,
@@ -89,6 +93,7 @@ export const CABINS: Cabin[] = [
   },
   {
     name: 'Tiny House',
+    slug: 'tiny-house',
     price: 640,
     capacity: '2 persoane',
     maxGuests: 2,
@@ -112,6 +117,9 @@ export const CABIN_BY_NAME: Record<string, Cabin> = CABINS.reduce((acc, cabin) =
   return acc;
 }, {} as Record<string, Cabin>);
 
+/** Cursul pentru euro în versiunea în engleză. Orientativ: plata se face în lei, iar suma în euro e doar informativă. */
+export const RON_PER_EUR = 5;
+
 /** Numărul minim de nopți pentru o rezervare făcută de client. */
 export const MIN_NIGHTS = 2;
 
@@ -133,10 +141,10 @@ export function coverFor(cabinName: string): string | null {
 
 /** Imaginile generale, folosite pe landing în afara cardurilor. */
 export const SITE_PHOTOS = {
-  hero:         'https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=2000&auto=format&fit=crop',
-  architecture: 'https://images.unsplash.com/photo-1666934209851-aeecb19afb4a?q=80&w=1400&auto=format&fit=crop',
-  fireplace:    'https://images.unsplash.com/photo-1680703486830-1b5af60635d7?q=80&w=1200&auto=format&fit=crop',
-  hotTub:       'https://images.unsplash.com/photo-1647481259677-6c7fd7c0b00c?q=80&w=1200&auto=format&fit=crop',
-  comfort:      'https://images.unsplash.com/photo-1727271173705-c9c6fad3acbb?q=80&w=1200&auto=format&fit=crop',
-  trail:        'https://images.unsplash.com/photo-1601919297600-8ffbfd160d2d?q=80&w=1200&auto=format&fit=crop'
+  hero:         '/images/hero.webp',
+  architecture: '/images/af-exterior.webp',
+  fireplace:    '/images/fireplace.webp',
+  hotTub:       '/images/hot-tub.webp',
+  comfort:      '/images/comfort.webp',
+  trail:        '/images/trail.webp'
 };

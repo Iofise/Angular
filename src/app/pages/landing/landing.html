@@ -1,8 +1,10 @@
 <div class="landing-page">
 
-  <nav class="navbar" [class.is-hidden]="navHidden()" (focusin)="navHidden.set(false)" aria-label="Principal">
+  <a class="skip-link" href="#continut" (click)="skipToContent($event)">{{ 'Sari la conținut' | t }}</a>
+
+  <nav class="navbar" [class.is-hidden]="navHidden()" (focusin)="navHidden.set(false)" [attr.aria-label]="'Principal' | t">
     <div class="nav-brand">
-      <button type="button" nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" nzPlacement="bottomLeft" class="hamburger-icon" aria-label="Meniu" (nzVisibleChange)="menuOpen.set($event)">
+      <button type="button" nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" nzPlacement="bottomLeft" class="hamburger-icon" [attr.aria-label]="'Meniu' | t" (nzVisibleChange)="menuOpen.set($event)">
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="15" y2="17"></line></svg>
       </button>
 
@@ -10,55 +12,58 @@
 
       <nz-dropdown-menu #menu="nzDropdownMenu">
         <ul nz-menu>
-          <li nz-menu-item (click)="navigateTo('acasa')">Acasă</li>
-          <li nz-menu-item (click)="navigateTo('preturi')">Cabane</li>
-          <li nz-menu-item (click)="navigateTo('dotari')">Dotări</li>
-          <li nz-menu-item (click)="navigateTo('despre')">Despre noi</li>
-          <li nz-menu-item (click)="navigateTo('contact')">Contact</li>
+          <li nz-menu-item (click)="navigateTo('acasa')">{{ 'Acasă' | t }}</li>
+          <li nz-menu-item (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</li>
+          <li nz-menu-item (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</li>
+          <li nz-menu-item (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</li>
+          <li nz-menu-item (click)="navigateTo('contact')">{{ 'Contact' | t }}</li>
+          <li nz-menu-item [attr.lang]="i18n.lang() === 'en' ? 'ro' : 'en'" (click)="i18n.set(i18n.lang() === 'en' ? 'ro' : 'en')">{{ i18n.lang() === 'en' ? 'Română' : 'English' }}</li>
           @if (authService.getCurrentUserEmail() !== '') {
-            <li nz-menu-item (click)="router.navigate(['/client'])">Contul meu</li>
+            <li nz-menu-item (click)="router.navigate(['/client'])">{{ 'Contul meu' | t }}</li>
           } @else {
-            <li nz-menu-item (click)="router.navigate(['/login'])">Autentificare</li>
+            <li nz-menu-item (click)="router.navigate(['/login'])">{{ 'Autentificare' | t }}</li>
           }
         </ul>
       </nz-dropdown-menu>
     </div>
 
     <div class="nav-links">
-      <button type="button" (click)="navigateTo('preturi')">Cabane</button>
-      <button type="button" (click)="navigateTo('dotari')">Dotări</button>
-      <button type="button" (click)="navigateTo('despre')">Despre noi</button>
-      <button type="button" (click)="navigateTo('contact')">Contact</button>
+      <button type="button" (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</button>
+      <button type="button" (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</button>
+      <button type="button" (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</button>
+      <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
     </div>
 
     <div class="nav-actions">
+      <app-lang-switch></app-lang-switch>
       @if (authService.getCurrentUserEmail() !== '') {
-        <a routerLink="/client" nz-button nzType="text">Contul meu</a>
-        <button nz-button nzType="primary" (click)="onLogout()">Deconectare</button>
+        <a routerLink="/client" nz-button nzType="text">{{ 'Contul meu' | t }}</a>
+        <button nz-button nzType="primary" (click)="onLogout()">{{ 'Deconectare' | t }}</button>
       } @else {
-        <a routerLink="/login" nz-button nzType="text">Autentificare</a>
-        <button nz-button nzType="primary" routerLink="/register">Creează cont</button>
+        <a routerLink="/login" nz-button nzType="text">{{ 'Autentificare' | t }}</a>
+        <button nz-button nzType="primary" routerLink="/register">{{ 'Creează cont' | t }}</button>
       }
     </div>
   </nav>
 
+  <main id="continut" tabindex="-1">
   <header id="acasa" class="hero">
     <div class="hero-inner">
       <div class="hero-content">
-        <h1>Trei cabane la marginea pădurii, în Carpați</h1>
+        <h1>{{ 'Trei cabane la marginea pădurii, în Carpați' | t }}</h1>
         <p class="hero-lead">
-          Acces propriu, priveliște proprie, niciun vecin în câmpul vizual.
+          {{ 'Acces propriu, priveliște proprie, niciun vecin în câmpul vizual.' | t }}
         </p>
         <div class="hero-actions">
-          <button nz-button nzType="primary" nzSize="large" (click)="navigateTo('preturi')">Vezi cabanele</button>
-          <button nz-button nzType="default" nzSize="large" (click)="navigateTo('dotari')">Ce este inclus</button>
+          <button nz-button nzType="primary" nzSize="large" (click)="navigateTo('preturi')">{{ 'Vezi cabanele' | t }}</button>
+          <button nz-button nzType="default" nzSize="large" (click)="navigateTo('dotari')">{{ 'Ce este inclus' | t }}</button>
         </div>
       </div>
 
       <dl class="hero-facts">
-        <div><dt>Cazare</dt><dd>2 – 6 persoane</dd></div>
-        <div><dt>Check-in</dt><dd>de la 15:00</dd></div>
-        <div><dt>Preț / noapte</dt><dd>de la {{ minPrice | lei }}</dd></div>
+        <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ '2 – 6 persoane' | t }}</dd></div>
+        <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
+        <div><dt>{{ 'Preț / noapte' | t }}</dt><dd>{{ 'de la' | t }} {{ minPrice | lei }}</dd></div>
       </dl>
     </div>
   </header>
@@ -68,10 +73,10 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>Unitățile noastre</h2>
+          <h2>{{ 'Unitățile noastre' | t }}</h2>
         </div>
         <p class="section-head-right">
-          Fiecare cabană are propria galerie: exterior, interior și împrejurimi.
+          {{ 'Fiecare cabană are propria galerie: exterior, interior și împrejurimi.' | t }}
         </p>
       </div>
 
@@ -97,10 +102,10 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>Dotări și facilități</h2>
+          <h2>{{ 'Dotări și facilități' | t }}</h2>
         </div>
         <p class="section-head-right">
-          Alege o categorie ca să vezi ce include prețul.
+          {{ 'Alege o categorie ca să vezi ce include prețul.' | t }}
         </p>
       </div>
 
@@ -118,14 +123,14 @@
               role="button">
 
               <div class="row-top">
-                <h3>{{ group.title }}</h3>
+                <h3>{{ group.title | t }}</h3>
                 <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </div>
 
               @if (activeAmenity() === i) {
                 <ul class="row-items">
                   @for (item of group.items; track item) {
-                    <li>{{ item }}</li>
+                    <li>{{ item | t }}</li>
                   }
                 </ul>
               }
@@ -141,19 +146,19 @@
               [class.on]="activeAmenity() === i"
               loading="lazy" />
           }
-          <span class="visual-tag">{{ amenityGroups[activeAmenity()].title }}</span>
+          <span class="visual-tag">{{ amenityGroups[activeAmenity()].title | t }}</span>
         </div>
 
       </div>
 
       <div class="rules">
         <dl class="rules-grid">
-          <div><dt>Check-in</dt><dd>de la 15:00</dd></div>
-          <div><dt>Check-out</dt><dd>până la 11:00</dd></div>
-          <div><dt>Sejur minim</dt><dd>2 nopți</dd></div>
-          <div><dt>Animale</dt><dd>acceptate, fără taxă</dd></div>
-          <div><dt>Fumat</dt><dd>doar în exterior</dd></div>
-          <div><dt>Anulare</dt><dd>gratuită până la confirmare</dd></div>
+          <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
+          <div><dt>{{ 'Check-out' | t }}</dt><dd>{{ 'până la 11:00' | t }}</dd></div>
+          <div><dt>{{ 'Sejur minim' | t }}</dt><dd>{{ '2 nopți' | t }}</dd></div>
+          <div><dt>{{ 'Animale' | t }}</dt><dd>{{ 'acceptate, fără taxă' | t }}</dd></div>
+          <div><dt>{{ 'Fumat' | t }}</dt><dd>{{ 'doar în exterior' | t }}</dd></div>
+          <div><dt>{{ 'Anulare' | t }}</dt><dd>{{ 'gratuită până la confirmare' | t }}</dd></div>
         </dl>
       </div>
     </div>
@@ -164,56 +169,48 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>De ce arată locul așa</h2>
+          <h2>{{ 'De ce arată locul așa' | t }}</h2>
         </div>
         <p class="section-head-right">
-          Lemn masiv, sticlă pe toată înălțimea, piatră locală.
+          {{ 'Lemn masiv, sticlă pe toată înălțimea, piatră locală.' | t }}
         </p>
       </div>
 
       <div class="about-layout">
         <figure class="about-image">
-          <img [src]="aboutImage" alt="Arhitectura cabanelor" loading="lazy" />
-          <figcaption>A-Frame Panoramic, văzut dinspre potecă</figcaption>
+          <img [src]="aboutImage" [alt]="'Arhitectura cabanelor' | t" loading="lazy" />
+          <figcaption>{{ 'A-Frame Panoramic, văzut dinspre potecă' | t }}</figcaption>
         </figure>
 
         <div class="about-text">
           <p class="lead">
-            Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde
-            pădurea să înceapă chiar de la ușă.
+            {{ 'Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.' | t }}
           </p>
 
           <p>
-            Prima cabană a fost pentru noi. A doua a apărut pentru că prietenii veneau
-            oricum, iar a treia pentru că ne-am dat seama că oamenii nu caută camere,
-            ci un loc unde să nu audă pe nimeni.
+            {{ 'Prima cabană a fost pentru noi. A doua a apărut pentru că prietenii veneau oricum, iar a treia pentru că ne-am dat seama că oamenii nu caută camere, ci un loc unde să nu audă pe nimeni.' | t }}
           </p>
 
           <p>
-            Fiecare unitate a fost așezată separat pe teren, orientată după lumină și
-            după priveliște, astfel încât din nicio terasă să nu se vadă alta. Între
-            ele sunt cel puțin 60 de metri de brazi, păstrați intact.
+            {{ 'Fiecare unitate a fost așezată separat pe teren, orientată după lumină și după priveliște, astfel încât din nicio terasă să nu se vadă alta. Între ele sunt cel puțin 60 de metri de brazi, păstrați intact.' | t }}
           </p>
 
           <p>
-            Materialele sunt puține și alese pe termen lung: lemn masiv de rășinoase,
-            sticlă termoizolantă pe toată înălțimea, piatră locală la socluri. Ideea a
-            fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai
-            subțire, nu ca interiorul să concureze cu peisajul.
+            {{ 'Materialele sunt puține și alese pe termen lung: lemn masiv de rășinoase, sticlă termoizolantă pe toată înălțimea, piatră locală la socluri. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
           </p>
 
           <ul class="about-principles">
             <li>
-              <strong>Fără recepție</strong>
-              Primești un cod cu o zi înainte și intri direct, la ora care îți convine.
+              <strong>{{ 'Fără recepție' | t }}</strong>
+              {{ 'Primești un cod cu o zi înainte și intri direct, la ora care îți convine.' | t }}
             </li>
             <li>
-              <strong>Fără taxe ascunse</strong>
-              Prețul afișat include curățenia, lemnele și parcarea.
+              <strong>{{ 'Fără taxe ascunse' | t }}</strong>
+              {{ 'Prețul afișat include curățenia, lemnele și parcarea.' | t }}
             </li>
             <li>
-              <strong>Fără suprapuneri</strong>
-              O singură rezervare pe unitate, niciodată două grupuri în aceeași curte.
+              <strong>{{ 'Fără suprapuneri' | t }}</strong>
+              {{ 'O singură rezervare pe unitate, niciodată două grupuri în aceeași curte.' | t }}
             </li>
           </ul>
         </div>
@@ -226,42 +223,42 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>Cum ne găsești</h2>
+          <h2>{{ 'Cum ne găsești' | t }}</h2>
         </div>
         <p class="section-head-right">
-          La 3 km de centrul Branului, pe drum asfaltat până aproape de poartă.
+          {{ 'La 3 km de centrul Branului, pe drum asfaltat până aproape de poartă.' | t }}
         </p>
       </div>
 
       <div class="contact-layout">
 
-        <div class="contact-details">
+        <dl class="contact-details">
           <div class="contact-item">
-            <dt>Adresă</dt>
-            <dd>Strada Principală 42<br />Bran, Județul Brașov</dd>
+            <dt>{{ 'Adresă' | t }}</dt>
+            <dd>{{ 'Strada Principală 42' | t }}<br />{{ 'Bran, Județul Brașov' | t }}</dd>
           </div>
 
           <div class="contact-item">
-            <dt>Telefon</dt>
-            <dd><a href="tel:+40700000000">+40 700 000 000</a><br />Zilnic, 09:00 – 20:00</dd>
+            <dt>{{ 'Telefon' | t }}</dt>
+            <dd><a href="tel:+40700000000">+40 700 000 000</a><br />{{ 'Zilnic, 09:00 – 20:00' | t }}</dd>
           </div>
 
           <div class="contact-item">
-            <dt>Email</dt>
+            <dt>{{ 'Email' | t }}</dt>
             <dd><a href="mailto:rezervari@bookingcabins.ro">rezervari&#64;bookingcabins.ro</a></dd>
           </div>
 
           <div class="contact-item">
-            <dt>Coordonate</dt>
-            <dd>45.5149° N, 25.3671° E</dd>
+            <dt>{{ 'Coordonate' | t }}</dt>
+            <dd>{{ '45.5149° N, 25.3671° E' | t }}</dd>
           </div>
-        </div>
+        </dl>
 
         <figure class="map-panel">
           <div class="map-frame">
             <iframe
               src="https://www.google.com/maps?q=45.5149,25.3671&hl=ro&z=13&output=embed"
-              title="Locația cabanelor pe hartă"
+              [title]="'Locația cabanelor pe hartă' | t"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen>
@@ -270,8 +267,8 @@
 
           <figcaption class="map-actions">
             <div class="map-label">
-              <strong>Bran, Brașov</strong>
-              <span>La 3 km de Castelul Bran</span>
+              <strong>{{ 'Bran, Brașov' | t }}</strong>
+              <span>{{ 'La 3 km de Castelul Bran' | t }}</span>
             </div>
 
             <div class="map-buttons">
@@ -279,13 +276,13 @@
                  href="https://www.google.com/maps/dir/?api=1&destination=45.5149,25.3671"
                  target="_blank" rel="noopener noreferrer">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-                Deschide traseul
+                {{ 'Deschide traseul' | t }}
               </a>
 
               <a class="map-btn"
                  href="https://www.google.com/maps/search/?api=1&query=45.5149,25.3671"
                  target="_blank" rel="noopener noreferrer">
-                Vezi pe hartă
+                {{ 'Vezi pe hartă' | t }}
               </a>
             </div>
           </figcaption>
@@ -294,6 +291,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <footer>
     <div class="container footer-inner">

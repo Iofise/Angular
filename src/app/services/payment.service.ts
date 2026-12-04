@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
 import { Reservation } from './reservation';
@@ -6,73 +6,55 @@ import { request } from './request';
 
 export type PaymentKind = 'deposit' | 'full';
 
+/** stripe: plată reală pe pagina Stripe; simulated: doar în dezvoltare, fără bani; off: plata online e oprită. */
+export type PaymentMode = 'stripe' | 'simulated' | 'off';
+
 export interface PaymentResult {
   success: boolean;
   reference: string;
   message: string;
-  /** Rezervarea așa cum a salvat-o serverul după plată. */
+  /** Rezervarea așa cum a salvat-o serverul (doar la plata simulată). */
   reservation?: Reservation;
+  /** Pagina de plată Stripe; browserul trebuie dus acolo. */
+  checkoutUrl?: string;
 }
 
 /**
  * ============================================================
- * PROCESAREA PLĂȚILOR
+ * PLĂȚILE
  * ============================================================
+ * Browserul nu trimite niciodată suma, starea plății sau date de card.
  *
- * Această implementare NU încasează bani reali și NU cere date
- * de card. Serverul (POST /api/reservations/:id/pay) simulează
- * răspunsul unui procesator: el calculează suma (avans sau rest),
- * refuză plata dublă și marchează rezervarea. Browserul nu poate
- * trimite nici suma, nici starea plății.
+ * - Cu Stripe configurat pe server (STRIPE_SECRET_KEY și STRIPE_WEBHOOK_SECRET în .env), POST /api/reservations/:id/pay
+ *   calculează suma și întoarce adresa paginii securizate Stripe Checkout. Clientul plătește acolo, iar rezervarea
+ *   devine plătită abia când webhook-ul semnat al Stripe ajunge pe server (POST /api/stripe/webhook): redirectul
+ *   înapoi pe site poate fi falsificat, webhook-ul nu.
+ * - Fără Stripe, cu SIMULATE_PAYMENTS=true (doar în dezvoltare), serverul marchează plata pe loc, fără să încaseze nimic.
+ * - Fără niciuna, plata online e oprită (modul „off").
  *
- * DE CE nu există câmpuri pentru numărul cardului:
- * datele de card nu au voie să treacă prin codul propriu decât
- * dacă ești certificat PCI-DSS. Soluția corectă — și cea folosită
- * de toată lumea — e să redirecționezi utilizatorul către pagina
- * securizată a procesatorului, care îți întoarce doar un rezultat.
- *
- * ------------------------------------------------------------
- * CUM CONECTEZI PLĂȚI REALE (Stripe Checkout)
- * ------------------------------------------------------------
- * 1. Backendul există deja (src/api/api.ts). Cheia secretă
- *    Stripe stă în .env pe server, NICIODATĂ în aplicația
- *    Angular, pentru că oricine poate citi codul din browser.
- *
- * 2. Adaugi în src/api/api.ts un endpoint care creează sesiunea
- *    (suma o calculează serverul, ca acum în /pay):
- *
- *      POST /api/payments/create-session
- *      body: { reservationId, kind }
- *      → răspuns: { checkoutUrl }
- *
- * 3. Înlocuiești corpul metodei `pay()` de mai jos cu:
- *
- *      const res = await fetch('/api/payments/create-session', {
- *        method: 'POST',
- *        headers: { 'Content-Type': 'application/json' },
- *        body: JSON.stringify({ reservationId, kind })
- *      });
- *      const { checkoutUrl } = await res.json();
- *      window.location.href = checkoutUrl;
- *
- * 4. Stripe întoarce utilizatorul pe o rută de succes, iar
- *    confirmarea reală a plății o primești pe webhook, pe server.
- *    Abia acolo marchezi rezervarea ca plătită — niciodată doar
- *    pe baza redirectului, care poate fi falsificat.
+ * Datele de card nu au voie să treacă prin codul propriu decât cu certificare PCI-DSS; de aceea nu există câmpuri de card.
  * ============================================================
  */
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
   private http = inject(HttpClient);
 
-  /** Cere serverului să înregistreze plata. Suma o stabilește serverul, nu pagina. */
+  /** Necunoscut (null) până răspunde serverul; pagina presupune atunci că plata merge, iar serverul decide oricum. */
+  readonly mode = signal<PaymentMode | null>(null);
+
+  async loadMode(): Promise<void> {
+    const res = await request(this.http.get<{ mode: PaymentMode }>('/api/payments/mode'));
+    if (res.success) this.mode.set(res.data.mode);
+  }
+
+  /** Cere serverului să pornească sau să înregistreze plata. Suma o stabilește serverul, nu pagina. */
   async pay(reservationId: string, kind: PaymentKind): Promise<PaymentResult> {
-    const res = await request(this.http.post<{ reservation: Reservation; reference: string; message: string }>(
+    const res = await request(this.http.post<{ checkoutUrl?: string; reservation?: Reservation; reference?: string; message?: string }>(
       `/api/reservations/${encodeURIComponent(reservationId)}/pay`, { kind }
     ));
 
-    return res.success
-      ? { success: true, ...res.data }
-      : { success: false, reference: '', message: res.message };
+    if (!res.success) return { success: false, reference: '', message: res.message };
+    const { checkoutUrl, reservation, reference, message } = res.data;
+    return { success: true, reference: reference ?? '', message: message ?? '', reservation, checkoutUrl };
   }
 }

@@ -3,6 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { ADMIN, CLIENT_PASSWORD } from './accounts';
 
+test.use({ extraHTTPHeaders: { 'X-Forwarded-For': '10.0.0.3' } });
+
 /** Data de peste `days` zile, în formatul folosit de calendar (ora locală). */
 function iso(days: number): string {
   const d = new Date();
@@ -16,7 +18,7 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   // Înregistrare
   await page.goto('/register');
   await page.locator('[formcontrolname=firstName]').fill('Ana');
-  await page.locator('[formcontrolname=lastName]').fill('Test');
+  await page.locator('[formcontrolname=lastName]').fill('Booking');
   await page.locator('[formcontrolname=email]').fill(email);
   await page.locator('[formcontrolname=password]').fill(CLIENT_PASSWORD);
   await page.locator('[formcontrolname=confirmPassword]').fill(CLIENT_PASSWORD);
@@ -70,7 +72,7 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
-  const adminRow = page.locator('tr.ant-table-row', { hasText: 'Ana Test' });
+  const adminRow = page.locator('tr.ant-table-row', { hasText: 'Ana Booking' });
   await expect(adminRow).toContainText('Tiny House');
   await expect(adminRow.getByRole('link', { name: '0722123456' })).toBeVisible();
   await expect(adminRow).toContainText('Avans achitat');

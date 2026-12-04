@@ -36,8 +36,19 @@ export default defineConfig({
       DATABASE_PATH: process.env['E2E_DB'],
       ADMIN_EMAIL: ADMIN.email,
       ADMIN_PASSWORD: ADMIN.password,
+      SIMULATE_PAYMENTS: 'true',
+      // Goale, ca un .env local să nu încaseze sau să trimită ceva prin conturile tale
+      STRIPE_SECRET_KEY: '',
+      STRIPE_WEBHOOK_SECRET: '',
       // Gol, ca un .env local să nu trimită emailuri de test prin SMTP-ul tău
       SMTP_URL: '',
+      // Linkurile iCal de export au nevoie de cheie; fără importuri, ca un .env local să nu citească calendarele tale reale
+      // Limitele de încercări sunt pe IP: fiecare fișier de test se prezintă cu alt IP (X-Forwarded-For), ca să nu se adune între ele
+      TRUST_PROXY: '1',
+      ICAL_SECRET: 'cheie-e2e-pentru-ical',
+      ICAL_IMPORT_CABANA_MODERNA: '',
+      ICAL_IMPORT_A_FRAME_PANORAMIC: '',
+      ICAL_IMPORT_TINY_HOUSE: '',
     },
   },
 });

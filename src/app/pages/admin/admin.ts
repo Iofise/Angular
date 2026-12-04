@@ -1,13 +1,17 @@
-import { Component, computed, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { RouterModule, ActivatedRoute } from '@angular/router';
 import { ReservationService, Reservation } from '../../services/reservation';
 import { AuthService } from '../../services/auth.service';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { CABINS, maxGuestsFor } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
+import { FocusTrap } from '../../directives/focus-trap';
 import { strongPassword } from '../../validators/password';
+import { request } from '../../services/request';
+import { I18n } from '../../i18n/i18n';
 
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -22,12 +26,19 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 
 const isBrowser = typeof window !== 'undefined';
 
+/** Ce întoarce GET /api/admin/ical: linkurile de dat platformelor și starea calendarelor citite de la ele. */
+interface IcalInfo {
+  enabled: boolean;
+  feeds: { cabinType: string; url: string }[];
+  imports: { cabinType: string; host: string; ok: boolean; count: number; at: string; error?: string }[];
+}
+
 @Component({
   selector: 'app-admin',
   standalone: true,
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule, RouterModule,
-    AvailabilityCalendarComponent, LeiPipe,
+    AvailabilityCalendarComponent, LeiPipe, FocusTrap,
     NzTableModule, NzButtonModule, NzInputModule,
     NzIconModule, NzPopconfirmModule, NzTagModule,
     NzFormModule, NzSelectModule, NzInputNumberModule
@@ -36,12 +47,14 @@ const isBrowser = typeof window !== 'undefined';
   styleUrl: './admin.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class Admin implements OnInit {
+export class Admin implements OnInit, OnDestroy {
   private reservationService = inject(ReservationService);
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
+  private http = inject(HttpClient);
+  private i18n = inject(I18n);
 
   // Garda a încărcat deja contul de la server
   currentUserEmail = this.authService.getCurrentUserEmail();
@@ -54,6 +67,7 @@ export class Admin implements OnInit {
   profileImageUrl = signal<string | null>(null);
   activeTab = signal<'gestiune' | 'calendar' | 'cont'>('gestiune');
   searchText = signal('');
+  ical = signal<IcalInfo | null>(null);
 
   reservationForm: FormGroup;
   accountForm!: FormGroup;
@@ -110,7 +124,22 @@ export class Admin implements OnInit {
     });
   }
 
+  ngOnDestroy(): void {
+    this.i18n.unpin();
+  }
+
+  async copyFeed(url: string, cabin: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(url);
+      this.message.success(`Linkul pentru ${cabin} a fost copiat.`);
+    } catch {
+      this.message.error('Nu am putut copia linkul. Selectează-l și copiază-l manual.');
+    }
+  }
+
   ngOnInit(): void {
+    // Panoul de administrare e doar în română, indiferent de limba aleasă pe site
+    this.i18n.pin('ro');
     this.route.queryParams.subscribe(params => {
       const tab = params['tab'];
       this.activeTab.set(tab === 'cont' ? 'cont' : tab === 'calendar' ? 'calendar' : 'gestiune');
@@ -120,6 +149,7 @@ export class Admin implements OnInit {
 
     if (isBrowser) {
       this.loadReservations();
+      void request(this.http.get<IcalInfo>('/api/admin/ical')).then(r => r.success && this.ical.set(r.data));
       const savedAvatar = localStorage.getItem(`avatar_${this.currentUserEmail}`);
       if (savedAvatar) this.profileImageUrl.set(savedAvatar);
     }
@@ -128,7 +158,8 @@ export class Admin implements OnInit {
       firstName: [user?.firstName ?? '', Validators.required],
       lastName: [user?.lastName ?? '', Validators.required],
       email: [{ value: this.currentUserEmail, disabled: true }],
-      password: ['', strongPassword()]
+      password: ['', strongPassword()],
+      currentPassword: ['']
     });
   }
 
@@ -167,10 +198,14 @@ export class Admin implements OnInit {
   async updateAccount(): Promise<void> {
     if (!this.accountForm.valid || this.isSavingAccount()) return;
 
-    const { firstName, lastName, password } = this.accountForm.value;
+    const { firstName, lastName, password, currentPassword } = this.accountForm.value;
+    if (password && !currentPassword) {
+      this.message.error('Introdu parola curentă ca să o schimbi.');
+      return;
+    }
     this.isSavingAccount.set(true);
     // Parola se schimbă doar dacă a fost completată; o verifică și o salvează serverul (hash)
-    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim() });
+    const result = await this.authService.updateAccount({ firstName, lastName, password: (password || '').trim(), currentPassword });
     this.isSavingAccount.set(false);
 
     if (!result.success) {
@@ -180,7 +215,7 @@ export class Admin implements OnInit {
 
     this.currentUserName = this.authService.getCurrentUserName();
     this.firstName = this.authService.user()?.firstName ?? firstName;
-    this.accountForm.patchValue({ password: '' });
+    this.accountForm.patchValue({ password: '', currentPassword: '' });
     this.message.success(result.message);
   }
 

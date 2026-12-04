@@ -4,50 +4,51 @@
     <a routerLink="/landing" class="visual-brand">BookingCabins</a>
 
     <div class="visual-caption">
-      <p class="visual-line">Cabana ta te așteaptă cu focul făcut.</p>
+      <p class="visual-line">{{ 'Cabana ta te așteaptă cu focul făcut.' | t }}</p>
     </div>
   </aside>
 
   <main class="auth-panel">
+    <app-lang-switch class="auth-lang"></app-lang-switch>
     <div class="auth-form-wrap">
 
       <a routerLink="/landing" class="back-link">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        Înapoi la site
+        {{ 'Înapoi la site' | t }}
       </a>
 
-      <h1>Bine ai revenit</h1>
-      <p class="auth-sub">Intră în cont ca să îți vezi rezervările și să faci altele noi.</p>
+      <h1>{{ 'Bine ai revenit' | t }}</h1>
+      <p class="auth-sub">{{ 'Intră în cont ca să îți vezi rezervările și să faci altele noi.' | t }}</p>
 
       <form nz-form [formGroup]="loginForm" nzLayout="vertical" (ngSubmit)="submitForm()" class="login-form">
 
         <nz-form-item>
-          <nz-form-label nzFor="email">Email</nz-form-label>
-          <nz-form-control nzErrorTip="Introdu o adresă de email validă.">
-            <input id="email" type="email" nz-input formControlName="email" placeholder="nume@exemplu.ro" autocomplete="email" />
+          <nz-form-label nzFor="email">{{ 'Email' | t }}</nz-form-label>
+          <nz-form-control [nzErrorTip]="'Introdu o adresă de email validă.' | t">
+            <input id="email" type="email" nz-input formControlName="email" [placeholder]="'nume@exemplu.ro' | t" autocomplete="email" />
           </nz-form-control>
         </nz-form-item>
 
         <nz-form-item>
-          <nz-form-label nzFor="password">Parolă</nz-form-label>
-          <nz-form-control nzErrorTip="Introdu parola.">
+          <nz-form-label nzFor="password">{{ 'Parolă' | t }}</nz-form-label>
+          <nz-form-control [nzErrorTip]="'Introdu parola.' | t">
             <input id="password" type="password" nz-input formControlName="password" placeholder="••••••••" autocomplete="current-password" />
           </nz-form-control>
         </nz-form-item>
 
         <div class="form-actions">
-          <label nz-checkbox formControlName="remember">Ține-mă minte</label>
-          <a routerLink="/forgot-password" class="forgot-link">Ai uitat parola?</a>
+          <label nz-checkbox formControlName="remember">{{ 'Ține-mă minte' | t }}</label>
+          <a routerLink="/forgot-password" class="forgot-link">{{ 'Ai uitat parola?' | t }}</a>
         </div>
 
         <button nz-button nzType="primary" nzBlock [nzLoading]="isLoading()" class="submit-btn">
-          Intră în cont
+          {{ 'Intră în cont' | t }}
         </button>
 
       </form>
 
       <p class="auth-switch">
-        Nu ai încă un cont? <a routerLink="/register">Creează unul</a>
+        {{ 'Nu ai încă un cont?' | t }} <a routerLink="/register">{{ 'Creează unul' | t }}</a>
       </p>
 
     </div>

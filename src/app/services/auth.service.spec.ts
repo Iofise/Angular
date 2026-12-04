@@ -88,9 +88,10 @@ describe('AuthService', () => {
   it('keeps the account details returned by the server after an update', async () => {
     const { auth, http } = await startAuth(ANA);
 
-    const result = auth.updateAccount({ firstName: 'Anca', lastName: 'Test' });
+    const result = auth.updateAccount({ firstName: 'Anca', lastName: 'Test', password: 'Brad#2027x', currentPassword: 'Munte#2026' });
     const req = http.expectOne('/api/auth/me');
     expect(req.request.method).toBe('PATCH');
+    expect(req.request.body.currentPassword).toBe('Munte#2026');
     req.flush({ ...ANA, firstName: 'Anca' });
 
     expect((await result).success).toBeTrue();

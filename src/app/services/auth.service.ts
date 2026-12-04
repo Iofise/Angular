@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 
+import { tr } from '../i18n/i18n';
 import { request } from './request';
 import { ReservationService } from './reservation';
 
@@ -125,11 +126,11 @@ export class AuthService {
   // ==========================================
   // CONT
   // ==========================================
-  async updateAccount(data: { firstName: string; lastName: string; password?: string }): Promise<AuthResult> {
+  async updateAccount(data: { firstName: string; lastName: string; password?: string; currentPassword?: string }): Promise<AuthResult> {
     const res = await request(this.http.patch<User>('/api/auth/me', data));
     if (!res.success) return res;
     this.setUser(res.data);
-    return { success: true, message: 'Datele contului au fost actualizate.' };
+    return { success: true, message: tr('Datele contului au fost actualizate.') };
   }
 
   async logout(): Promise<void> {
