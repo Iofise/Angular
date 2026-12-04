@@ -4,22 +4,21 @@ import {
 } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
 
-interface Scene { src: string; height: number; focus: string; zoom: number; }
-
 /**
- * Drumul de la potecă până în cabană, în fotografii de pe Pexels (licență gratuită, fără atribuire obligatorie):
- * 13915793, 4266488, 9211814, 19737867, 17090486 (pexels.com/photo/<id>). `focus` e punctul spre care se apropie camera.
+ * Aceeași cabană, de pe alee până pe terasă: fotografii de Jonathan Borba pe Pexels (licență gratuită, fără atribuire
+ * obligatorie), 19737892, 19737890, 19737885, 19737865, 19737863 (pexels.com/photo/<id>), aduse la aceeași oră din amurg.
+ * Toate sunt decupate 3:2 cu ținta în FOCUS, iar ce au în comun două poze vecine (fațada, cele două lămpi, ciubărul și masa)
+ * are aceeași mărime la mijlocul trecerii dacă fiecare se apropie de ZOOM ori.
+ * shortcut: decupajul e calculat pentru ZOOM și FADE_RATIO de mai jos, cu scripturi care nu sunt în repo; dacă schimbi
+ * oricare dintre ele, pozele trebuie decupate din nou din originale, altfel trecerile nu se mai suprapun.
  */
-const SCENES: Scene[] = [
-  { src: '/images/story/1-path.webp', height: 1601, focus: '45% 50%', zoom: 2.2 },
-  { src: '/images/story/2-cabin.webp', height: 1350, focus: '57% 52%', zoom: 2.6 },
-  { src: '/images/story/3-facade.webp', height: 1601, focus: '50% 62%', zoom: 1.9 },
-  { src: '/images/story/4-living.webp', height: 1601, focus: '42% 42%', zoom: 1.5 },
-  { src: '/images/story/5-view.webp', height: 1601, focus: '50% 50%', zoom: 1.25 },
-];
+const SCENES = ['path', 'cabin', 'glass', 'living', 'terrace'].map(n => `/images/story/${n}.webp`);
+const FOCUS = '50% 60%';
+const ZOOM = 2.52;
+const FADE_RATIO = 0.25;
 /** Fiecare fotografie ocupă LEN din derulare; ultimele FADE din ea se suprapun cu următoarea, care apare peste ea. */
-const LEN = 1 / (SCENES.length - (SCENES.length - 1) * 0.4);
-const FADE = LEN * 0.4;
+const LEN = 1 / (SCENES.length - (SCENES.length - 1) * FADE_RATIO);
+const FADE = LEN * FADE_RATIO;
 const start = (k: number) => k * (LEN - FADE);
 /** Titlul paginii dispare în primii pași de derulare. */
 const INTRO_END = 0.14;
@@ -41,11 +40,9 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
     <div class="stage">
       <!-- loading="lazy" static, nu legat: altfel Angular pune src-ul înainte și poza pornește oricum (și sub „reducerea mișcării”) -->
       <div class="scenes" aria-hidden="true">
-        <img [src]="scenes[0].src" alt="" width="2400" [attr.height]="scenes[0].height" fetchpriority="high"
-             [style.object-position]="scenes[0].focus" [style.transform-origin]="scenes[0].focus" />
-        @for (s of scenes.slice(1); track s.src) {
-          <img [src]="s.src" alt="" width="2400" [attr.height]="s.height" loading="lazy" decoding="async"
-               [style.object-position]="s.focus" [style.transform-origin]="s.focus" />
+        <img [src]="scenes[0]" alt="" width="2400" height="1600" fetchpriority="high" />
+        @for (src of scenes.slice(1); track src) {
+          <img [src]="src" alt="" width="2400" height="1600" loading="lazy" decoding="async" />
         }
       </div>
       <div class="scrim"></div>
@@ -85,6 +82,9 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
       width: 100%;
       height: 100%;
       object-fit: cover;
+      /* Ținta tuturor pozelor stă în același punct al ecranului, iar apropierea pornește din el */
+      object-position: ${FOCUS};
+      transform-origin: ${FOCUS};
       will-change: transform, opacity;
 
       & + img { opacity: 0; }
@@ -218,8 +218,8 @@ export class CabinStoryComponent {
       text: 'Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.',
     },
     {
-      title: 'Priveliștea intră în cameră',
-      text: 'Fereastra din capătul cabanei dă spre munți, așa că îi vezi și de pe canapea.',
+      title: 'Terasa dă spre munți',
+      text: 'Din living ieși direct pe terasă, de unde nu se vede nicio altă cabană. Ciubărul încălzit e contra cost.',
     },
   ].map((s, k) => ({ ...s, from: start(k + 1) + FADE / 2, to: k < SCENES.length - 2 ? start(k + 2) + FADE / 2 : 1.01 }));
 
@@ -252,13 +252,13 @@ export class CabinStoryComponent {
         this.intro.set(p < INTRO_END);
         this.step.set(this.steps.findIndex(s => p >= s.from && p < s.to));
 
-        // Fotografia k apare peste k-1 în FADE, apoi se apropie de punctul ei; scara crește geometric, deci viteza pare constantă
+        // Fotografia k apare peste k-1 în FADE; toate se apropie la fel și geometric, deci viteza rămâne constantă tot drumul
         const opacity = imgs.map((_, k) => {
           const x = k ? clamp((p - start(k)) / FADE) : 1;
           return x * x * (3 - 2 * x);
         });
         imgs.forEach((img, k) => {
-          img.style.transform = `scale(${Math.pow(SCENES[k].zoom, clamp((p - start(k)) / LEN)).toFixed(4)})`;
+          img.style.transform = `scale(${Math.pow(ZOOM, clamp((p - start(k)) / LEN)).toFixed(4)})`;
           img.style.opacity = opacity[k].toFixed(3);
           // Doar pozele care se văd rămân desenate (cel mult două odată)
           img.style.visibility = opacity[k] > 0 && (opacity[k + 1] ?? 0) < 1 ? 'visible' : 'hidden';

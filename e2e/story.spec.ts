@@ -23,17 +23,17 @@ test('derularea apropie pozele și schimbă legenda', async ({ page }) => {
 
   await scrollStory(page, 0.3);
   await expect(story(page).locator('.steps li.on h2')).toHaveText('Intri singur, la ora ta');
-  await expect.poll(() => shown(page)).toContain('2-cabin.webp');
+  await expect.poll(() => shown(page)).toContain('cabin.webp');
   // Titlul paginii nu mai stă peste scenă și nu mai primește focus
   await expect(page.getByRole('button', { name: 'Vezi cabanele' })).toBeHidden();
 
   await scrollStory(page, 0.5);
   await expect(story(page).locator('.steps li.on h2')).toHaveText('Sticlă pe toată înălțimea');
-  await expect.poll(() => shown(page)).toEqual(['3-facade.webp']);
+  await expect.poll(() => shown(page)).toEqual(['glass.webp']);
 
   await scrollStory(page, 1);
-  await expect(story(page).locator('.steps li.on h2')).toHaveText('Priveliștea intră în cameră');
-  await expect.poll(() => shown(page)).toEqual(['5-view.webp']);
+  await expect(story(page).locator('.steps li.on h2')).toHaveText('Terasa dă spre munți');
+  await expect.poll(() => shown(page)).toEqual(['terrace.webp']);
 
   // După scenă urmează cabanele, iar scena nu lărgește pagina
   await scrollStory(page, 1.2);
@@ -51,7 +51,7 @@ test('cu reducerea mișcării: o singură poză, toate legendele la vedere', asy
 
   const opacities = await story(page).locator('.steps li').evaluateAll(els => els.map(el => getComputedStyle(el).opacity));
   expect(opacities).toEqual(['1', '1', '1', '1']);
-  expect([...photos]).toEqual(['/images/story/1-path.webp']);
+  expect([...photos]).toEqual(['/images/story/path.webp']);
   // Fără derulare legată de scenă, secțiunea are înălțimea conținutului, nu patru ecrane
   const height = await story(page).evaluate(el => el.getBoundingClientRect().height / window.innerHeight);
   expect(height).toBeLessThan(2);

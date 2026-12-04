@@ -320,6 +320,6 @@ export const EN: Record<string, string> = {
   "Fațada dinspre vale e numai sticlă, așa că pădurea rămâne în cameră și după apus.": "The valley side is all glass, so the forest stays in the room after sunset.",
   "Lemn masiv și podea caldă": "Solid wood and warm floors",
   "Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.": "The interior is solid pine, with underfloor heating. Firewood for the fireplace is included in the price.",
-  "Priveliștea intră în cameră": "The view comes inside",
-  "Fereastra din capătul cabanei dă spre munți, așa că îi vezi și de pe canapea.": "The window at the end of the cabin faces the mountains, so you can see them from the sofa.",
+  "Terasa dă spre munți": "The terrace faces the mountains",
+  "Din living ieși direct pe terasă, de unde nu se vede nicio altă cabană. Ciubărul încălzit e contra cost.": "The living room opens straight onto the terrace, and no other cabin is in sight from it. The heated hot tub is an extra charge.",
 };
