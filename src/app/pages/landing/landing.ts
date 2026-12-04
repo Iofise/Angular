@@ -4,6 +4,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterModule, Router } from '@angular/router';
 
 import { CabinCardComponent } from '../../components/cabin-card.component';
+import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABINS, MIN_PRICE, SITE_PHOTOS } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
@@ -29,6 +30,7 @@ interface AmenityGroup {
     LangSwitch,
     RouterModule,
     CabinCardComponent,
+    CabinStoryComponent,
     NzButtonModule,
     NzDropdownModule,
     NzIconModule,

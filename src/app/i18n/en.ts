@@ -312,4 +312,14 @@ export const EN: Record<string, string> = {
   "Parola a fost schimbată. Te poți autentifica.": "Your password was changed. You can sign in now.",
   "Avans de {0} lei înregistrat.": "Deposit of {0} RON recorded.",
   "Plată integrală de {0} lei înregistrată.": "Full payment of {0} RON recorded.",
+
+  // Drumul în fotografii din capul paginii de prezentare
+  "Intri singur, la ora ta": "Let yourself in, on your own time",
+  "Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.": "You get the access code a day before. Nobody waits for you at reception, because there isn't one.",
+  "Sticlă pe toată înălțimea": "Glass from floor to ridge",
+  "Fațada dinspre vale e numai sticlă, așa că pădurea rămâne în cameră și după apus.": "The valley side is all glass, so the forest stays in the room after sunset.",
+  "Lemn masiv și podea caldă": "Solid wood and warm floors",
+  "Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.": "The interior is solid pine, with underfloor heating. Firewood for the fireplace is included in the price.",
+  "Priveliștea intră în cameră": "The view comes inside",
+  "Fereastra din capătul cabanei dă spre munți, așa că îi vezi și de pe canapea.": "The window at the end of the cabin faces the mountains, so you can see them from the sofa.",
 };

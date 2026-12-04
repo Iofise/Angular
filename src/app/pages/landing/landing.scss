@@ -110,26 +110,8 @@ section[id] { scroll-margin-top: 90px; }
 /* =========================================================
    2. HERO
    ========================================================= */
-.hero {
-  position: relative;
-  min-height: 80vh;
-  display: flex;
-  align-items: flex-end;
-  padding: 120px 40px 0;
-  background-image: url('/images/hero.webp');
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to right, rgba(16, 12, 10, 0.82) 0%, rgba(16, 12, 10, 0.42) 58%, rgba(16, 12, 10, 0.12) 100%),
-      linear-gradient(to top, var(--ink) 1%, transparent 34%);
-  }
-}
+/* Scena 3D (app-cabin-story) începe sub bara de sus, care e din sticlă */
+.hero { margin-top: calc(-72px - env(safe-area-inset-top)); }
 
 .hero-inner {
   position: relative;
@@ -673,22 +655,14 @@ footer {
     .nav-actions app-lang-switch { display: none; }
   }
 
-  .hero {
-    background-attachment: scroll;
-    min-height: 72vh;
-    padding: 100px 20px 0;
-  }
+  .hero { margin-top: calc(-60px - env(safe-area-inset-top)); }
   .hero-content { padding-bottom: 36px; }
 
+  /* Un singur rând, ca titlul și butoanele să încapă pe ecran deasupra fotografiei (scena are înălțimea ecranului) */
   .hero-facts {
-    grid-template-columns: 1fr;
-
-    > div {
-      padding: 14px 0;
-      border-right: none;
-      border-bottom: 1px solid var(--hairline-soft);
-      &:last-child { border-bottom: none; }
-    }
+    > div { padding: 14px 10px 16px 0; }
+    dt { font-size: 10px; letter-spacing: 0.1em; }
+    dd { font-size: 15px; }
   }
 
   .container { padding: 0 20px; }
