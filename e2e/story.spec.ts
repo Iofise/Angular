@@ -46,8 +46,9 @@ test('derularea derulează filmul și schimbă legenda', async ({ page }) => {
   expect(clip).toMatch(/^inset\(/);
   expect(clip).not.toBe('inset(0px round 0px)');
 
-  // La capăt scena dispare de tot și nu mai prinde clicurile de deasupra cabanelor; nici nu lărgește pagina
-  await scrollStory(page, 2);
+  // Puțin înainte de capăt (unde se oprește un salt din meniu) scena a dispărut de tot și nu mai prinde clicurile
+  // de deasupra cabanelor; nici nu lărgește pagina
+  await scrollStory(page, 1.95);
   await expect(story(page).locator('.stage')).toBeHidden();
   await expect(page.locator('#preturi')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

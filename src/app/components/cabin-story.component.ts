@@ -20,6 +20,8 @@ const VIDEO = { wide: '/images/story/walk.mp4', tall: '/images/story/walk-portra
 const CUES = [0.4, 0.57, 0.72, 0.86];
 /** Titlul paginii dispare în primii pași de derulare. */
 const INTRO_END = 0.14;
+/** Cât din strângere (0–1) trece până pastila a dispărut de tot. */
+const FADE_END = 0.9;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** Strângerea pornește încet, accelerează la mijloc și se așază la final, oricât de repede derulezi. */
@@ -87,7 +89,8 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
         calc(var(--qe, 0) * (100% - var(--pill-top) - var(--pill-h)))
         round calc(var(--qe, 0) * 40px)
       );
-      opacity: clamp(0, calc((1 - var(--q, 0)) / 0.12), 1);
+      /* Dispare puțin înainte de capăt: un salt din meniu se oprește cu câțiva pixeli mai sus */
+      opacity: clamp(0, calc((${FADE_END} - var(--q, 0)) / 0.12), 1);
 
       /* Spre final pastila devine neagră, ca notch-ul */
       &::after {
@@ -95,7 +98,7 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
         position: absolute;
         inset: 0;
         background: #000;
-        opacity: clamp(0, calc((var(--q, 0) - 0.5) / 0.35), 1);
+        opacity: clamp(0, calc((var(--q, 0) - 0.5) / 0.3), 1);
         pointer-events: none;
       }
     }
@@ -317,7 +320,7 @@ export class CabinStoryComponent {
         host.style.setProperty('--qe', easeInOut(q).toFixed(3));
         this.intro.set(p < INTRO_END);
         this.step.set(q > 0 ? -1 : this.steps.findIndex(s => p >= s.from && p < s.to));
-        this.done.set(q >= 1);
+        this.done.set(q >= FADE_END);
         target = p;
         seek();
       };
