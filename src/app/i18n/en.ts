@@ -220,7 +220,6 @@ export const EN: Record<string, string> = {
   "Anulează": "Cancel",
   "Nu ai nicio rezervare încă.": "You don't have any bookings yet.",
   "Alege o perioadă din calendar ca să trimiți prima cerere.": "Pick dates in the calendar to send your first request.",
-  "Client": "Customer",
   "Date personale": "Personal details",
   "Emailul nu poate fi schimbat — pe el sunt legate rezervările.": "The email cannot be changed because your bookings are tied to it.",
   "Parola curentă": "Current password",

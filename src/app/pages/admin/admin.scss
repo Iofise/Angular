@@ -406,3 +406,22 @@
 .table-scroll { overflow-x: auto; }
 .table-scroll:focus-visible { outline-offset: -2px; }
 :host ::ng-deep .table-scroll .ant-table-content { overflow: visible !important; }
+
+/* Tabelul fără rânduri: un mesaj, nu ilustrația implicită din ng-zorro */
+.empty-state {
+  /* Pe telefon tabelul e mai lat decât ecranul și se derulează: mesajul rămâne în partea vizibilă */
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - 72px));
+  text-align: center;
+  padding: 40px 20px;
+
+  p {
+    margin: 0 0 6px 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--bone);
+  }
+
+  span { font-size: 14px; color: var(--dim); }
+}

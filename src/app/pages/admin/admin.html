@@ -4,7 +4,7 @@
     <div>
       <a routerLink="/landing" class="brand-link">BookingCabins</a>
       <h1>Panou de control, {{ firstName }}</h1>
-      <p>Gestionează centralizat rezervările și configurările platformei.</p>
+      <p>Rezervările, ocuparea pe zile și datele contului tău.</p>
 
       <dl class="admin-stats">
         <div><dt>Rezervări active</dt><dd>{{ stats().active }}</dd></div>
@@ -41,7 +41,7 @@
           }
 
           <div class="table-scroll" tabindex="0" role="region" aria-label="Tabelul rezervărilor">
-          <nz-table #filterTable [nzData]="filteredReservations()" [nzLoading]="listState() === 'loading'">
+          <nz-table #filterTable [nzData]="filteredReservations()" [nzLoading]="listState() === 'loading'" [nzNoResult]="noRows">
             <thead>
             <tr>
               <th [nzSortFn]="sortByName">Client</th>
@@ -85,6 +85,19 @@
             </tbody>
           </nz-table>
           </div>
+
+          <!-- În locul ilustrației implicite din ng-zorro (deschisă la culoare, „Fără date”) -->
+          <ng-template #noRows>
+            <div class="empty-state">
+              @if (searchText()) {
+                <p>Nicio rezervare nu se potrivește căutării.</p>
+                <span>Caută după numele clientului sau al cabanei.</span>
+              } @else {
+                <p>Nicio rezervare deocamdată.</p>
+                <span>Cererile clienților apar aici imediat ce le trimit, iar pe cele primite telefonic le adaugi cu „Adaugă rezervare”.</span>
+              }
+            </div>
+          </ng-template>
         </div>
       </section>
     </div>
@@ -170,7 +183,6 @@
 
           <h2>{{ currentUserName }}</h2>
           <p class="user-email">{{ currentUserEmail }}</p>
-          <nz-tag nzColor="gold">Administrator</nz-tag>
         </div>
       </section>
 
