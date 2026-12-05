@@ -22,10 +22,13 @@ const CUES = [0.4, 0.57, 0.72, 0.86];
 const INTRO_END = 0.14;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
+/** Strângerea pornește încet, accelerează la mijloc și se așază la final, oricât de repede derulezi. */
+const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 
 /**
  * Prima secțiune a paginii: scena rămâne fixată pe ecran cât derulezi, iar filmul merge înainte și înapoi odată cu
- * derularea, de pe potecă până în dormitor. Conținutul proiectat (titlul, butoanele) stă peste primul cadru.
+ * derularea, de pe potecă până în dormitor. La final cadrul se strânge spre mijlocul de sus și dispare, iar secțiunea
+ * cu cabana urcă de dedesubt. Conținutul proiectat (titlul, butoanele) stă peste primul cadru.
  * Cu „reducerea mișcării” sau „economisirea datelor” rămâne doar primul cadru, ca poză, cu legendele una sub alta.
  */
 @Component({
@@ -33,7 +36,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
   standalone: true,
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.static]': 'still()' },
+  host: { '[class.static]': 'still()', '[class.done]': 'done()' },
   template: `
     <div class="stage">
       <!-- Filmul primește src-ul abia în browser, cu mișcare și la prima derulare: altfel nu se descarcă deloc -->
@@ -56,13 +59,21 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
     </div>
   `,
   styles: [`
+    /* Ultimul ecran din înălțime e pentru strângere; marginea negativă face ca secțiunea următoare să urce în timp ce filmul se strânge */
     :host {
       display: block;
       position: relative;
-      height: 460vh;
-      height: 460svh;
+      z-index: 1;
+      height: 560vh;
+      height: 560svh;
+      margin-bottom: -100vh;
+      margin-bottom: -100svh;
+      --pill-w: 126px;
+      --pill-h: 37px;
+      --pill-top: calc(env(safe-area-inset-top) + 11px);
     }
 
+    /* După film, cadrul se strânge spre mijlocul de sus, ca o pastilă, și dispare: ca un ecran tras în notch */
     .stage {
       position: sticky;
       top: 0;
@@ -70,6 +81,31 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
       height: 100svh;
       overflow: hidden;
       background: var(--ink);
+      clip-path: inset(
+        calc(var(--qe, 0) * var(--pill-top))
+        calc(var(--qe, 0) * (50% - var(--pill-w) / 2))
+        calc(var(--qe, 0) * (100% - var(--pill-top) - var(--pill-h)))
+        round calc(var(--qe, 0) * 40px)
+      );
+      opacity: clamp(0, calc((1 - var(--q, 0)) / 0.12), 1);
+
+      /* Spre final pastila devine neagră, ca notch-ul */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #000;
+        opacity: clamp(0, calc((var(--q, 0) - 0.5) / 0.35), 1);
+        pointer-events: none;
+      }
+    }
+    :host(.done) .stage { visibility: hidden; }
+
+    .scenes {
+      position: absolute;
+      inset: 0;
+      transform: scale(calc(1 - var(--qe, 0) * 0.7));
+      transform-origin: 50% 0;
     }
 
     .scenes img, .scenes video {
@@ -89,6 +125,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
       background:
         linear-gradient(to right, rgba(16, 12, 10, 0.72) 0%, rgba(16, 12, 10, 0.3) 50%, transparent 78%),
         linear-gradient(to top, rgba(16, 12, 10, 0.85) 0%, transparent 42%);
+      opacity: calc(1 - var(--q, 0) * 4);
     }
 
     .intro {
@@ -141,7 +178,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
     }
 
     @media (max-width: 768px) {
-      :host { height: 400vh; height: 400svh; }
+      :host { height: 500vh; height: 500svh; }
       /* Pe telefon titlul acoperă poza: umbra în plus dispare odată cu el */
       .intro {
         padding: 100px 20px 0;
@@ -154,6 +191,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
     /* Fără derulare legată de scenă: prima fotografie și legendele una sub alta */
     @mixin still {
       height: auto;
+      margin-bottom: 0;
 
       .stage {
         position: relative;
@@ -163,7 +201,10 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
+        clip-path: none;
+        &::after { display: none; }
       }
+      .scenes { transform: none; }
       .scenes video { display: none; }
       .intro { position: relative; inset: auto; opacity: 1; visibility: visible; }
       .steps {
@@ -217,6 +258,8 @@ export class CabinStoryComponent {
   readonly step = signal(-1);
   readonly intro = signal(true);
   readonly still = signal(false);
+  /** Filmul s-a strâns de tot: scena nu mai acoperă (nici pentru clic) secțiunea care urcă peste locul ei. */
+  readonly done = signal(false);
 
   constructor() {
     const host = inject(ElementRef).nativeElement as HTMLElement;
@@ -263,12 +306,18 @@ export class CabinStoryComponent {
       const render = () => {
         raf = 0;
         const box = host.getBoundingClientRect();
-        const run = box.height - stage.offsetHeight;
-        const p = run > 0 ? clamp(-box.top / run) : 0;
+        const screen = stage.offsetHeight;
+        // Cât stă scena fixată: filmul, apoi încă un ecran în care se strânge
+        const film = box.height - 2 * screen;
+        const p = film > 0 ? clamp(-box.top / film) : 0;
+        const q = clamp((-box.top - film) / screen);
 
         host.style.setProperty('--p', p.toFixed(3));
+        host.style.setProperty('--q', q.toFixed(3));
+        host.style.setProperty('--qe', easeInOut(q).toFixed(3));
         this.intro.set(p < INTRO_END);
-        this.step.set(this.steps.findIndex(s => p >= s.from && p < s.to));
+        this.step.set(q > 0 ? -1 : this.steps.findIndex(s => p >= s.from && p < s.to));
+        this.done.set(q >= 1);
         target = p;
         seek();
       };

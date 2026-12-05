@@ -4,12 +4,13 @@ import { expect, type Page, test } from '@playwright/test';
 
 const story = (page: Page) => page.locator('app-cabin-story');
 
-/** Derulează până la fracțiunea `f` din drumul pe care scena stă fixată. */
+/** Derulează până la fracțiunea `f` din film (0–1); între 1 și 2 filmul se strânge spre mijlocul de sus. */
 async function scrollStory(page: Page, f: number) {
   await story(page).evaluate((el, f) => {
     const box = el.getBoundingClientRect();
-    const run = box.height - el.querySelector<HTMLElement>('.stage')!.offsetHeight;
-    window.scrollTo({ top: window.scrollY + box.top + run * f, behavior: 'instant' });
+    const screen = el.querySelector<HTMLElement>('.stage')!.offsetHeight;
+    const film = box.height - 2 * screen;
+    window.scrollTo({ top: window.scrollY + box.top + film * Math.min(f, 1) + screen * Math.max(0, f - 1), behavior: 'instant' });
   }, f);
 }
 
@@ -37,8 +38,17 @@ test('derularea derulează filmul și schimbă legenda', async ({ page }) => {
   await expect(story(page).locator('.steps li.on h2')).toHaveText('Dormitorul de sub acoperiș');
   await expect.poll(() => played(page)).toBeCloseTo(1, 1);
 
-  // După scenă urmează cabanele, iar scena nu lărgește pagina
-  await scrollStory(page, 1.2);
+  // Apoi filmul se strânge spre mijlocul de sus, fără legendă, iar cabanele urcă de dedesubt
+  await scrollStory(page, 1.5);
+  await expect(story(page).locator('.steps li.on')).toHaveCount(0);
+  await expect(page.locator('#preturi')).toBeInViewport();
+  const clip = await story(page).locator('.stage').evaluate(el => getComputedStyle(el).clipPath);
+  expect(clip).toMatch(/^inset\(/);
+  expect(clip).not.toBe('inset(0px round 0px)');
+
+  // La capăt scena dispare de tot și nu mai prinde clicurile de deasupra cabanelor; nici nu lărgește pagina
+  await scrollStory(page, 2);
+  await expect(story(page).locator('.stage')).toBeHidden();
   await expect(page.locator('#preturi')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
