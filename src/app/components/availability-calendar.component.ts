@@ -38,8 +38,10 @@ const DAYS_NARROW = 7;
       <header class="cal-head">
         <div class="cal-head-text">
           <p class="cal-range">{{ rangeLabel() }}</p>
-          <p class="cal-hint">
-            @if (!selection()) {
+          <p class="cal-hint" aria-live="polite">
+            @if (noSingleCabin()) {
+              {{ 'Nicio cabană nu e liberă pe toată perioada; alege alte nopți.' | t }}
+            } @else if (!selection()) {
               {{ 'Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.' | t: minNights }}
             } @else if (!selection()?.end) {
               {{ 'Acum alege ultima noapte din același rând.' | t }}
@@ -363,6 +365,8 @@ export class AvailabilityCalendarComponent {
   @Output() rangeChange = new EventEmitter<RangeSelection | null>();
 
   offset = signal(0);
+  /** Pe rândul comun, ultima noapte aleasă cerea o perioadă pe care nicio cabană nu o are liberă de la cap la coadă. */
+  noSingleCabin = signal(false);
   selection = signal<{ cabin: string; start: string; end: string | null } | null>(null);
 
   private today = this.startOfDay(new Date());
@@ -442,6 +446,7 @@ export class AvailabilityCalendarComponent {
 
   onCell(cabin: Omit<Cabin, 'slug'>, iso: string): void {
     const sel = this.selection();
+    this.noSingleCabin.set(false);
 
     if (!sel || sel.cabin !== cabin.name || sel.end || iso <= sel.start) {
       this.selection.set({ cabin: cabin.name, start: iso, end: null });
@@ -450,6 +455,8 @@ export class AvailabilityCalendarComponent {
     }
 
     if (this.hasBusyBetween(cabin.name, sel.start, iso)) {
+      // Pe rândul comun zilele par libere, așa că oaspetele trebuie să afle de ce a reînceput selecția
+      this.noSingleCabin.set(cabin.name === CABIN_TYPE.name);
       this.selection.set({ cabin: cabin.name, start: iso, end: null });
       this.rangeChange.emit(null);
       return;
@@ -478,6 +485,7 @@ export class AvailabilityCalendarComponent {
   }
 
   reset(): void {
+    this.noSingleCabin.set(false);
     this.selection.set(null);
     this.rangeChange.emit(null);
   }

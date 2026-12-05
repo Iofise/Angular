@@ -111,6 +111,7 @@ export const EN: Record<string, string> = {
   // Calendar
   "Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.": "Pick your arrival night, then the last night. Minimum {0} nights.",
   "Acum alege ultima noapte din același rând.": "Now pick the last night in the same row.",
+  "Nicio cabană nu e liberă pe toată perioada; alege alte nopți.": "No single cabin is free for the whole stay; pick other nights.",
   "Apasă pe altă noapte ca să reiei selecția.": "Tap another night to start the selection again.",
   "Perioada anterioară": "Previous period",
   "Perioada următoare": "Next period",
