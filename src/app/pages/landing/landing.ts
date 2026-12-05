@@ -127,7 +127,7 @@ export class Landing {
   amenityGroups: AmenityGroup[] = [
     {
       title: 'Interior',
-      image: SITE_PHOTOS.fireplace,
+      image: SITE_PHOTOS.interior,
       items: [
         'Bucătărie complet utilată',
         'Espressor, prăjitor, microunde',
@@ -137,7 +137,7 @@ export class Landing {
     },
     {
       title: 'Exterior',
-      image: SITE_PHOTOS.hotTub,
+      image: SITE_PHOTOS.exterior,
       items: [
         'Ciubăr încălzit (contra cost)',
         'Grătar și masă afară',
@@ -157,7 +157,7 @@ export class Landing {
     },
     {
       title: 'Prin apropiere',
-      image: SITE_PHOTOS.trail,
+      image: SITE_PHOTOS.nearby,
       items: [
         'Castelul Bran – 3 km',
         'Cetatea Râșnov – 15 km',

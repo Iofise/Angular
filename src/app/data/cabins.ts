@@ -37,13 +37,13 @@ const PHOTO = {
   mo_lounge:   '/images/mo-lounge.webp',
   mo_bedroom:  '/images/mo-bedroom.webp',
 
-  /* --- A-Frame Panoramic --- */
-  af_exterior: '/images/af-exterior.webp',
-  af_glass:    '/images/af-glass.webp',
-  af_pines:    '/images/af-pines.webp',
-  af_terrace:  '/images/af-terrace.webp',
-  af_living:   '/images/af-living.webp',
-  af_table:    '/images/af-table.webp',
+  /* --- A-Frame Panoramic: fotografiile cazării Hai la Munte Bran, folosite cu acordul proprietarului --- */
+  af_exterior: '/images/hlm-exterior-dusk.webp',
+  af_glass:    '/images/hlm-facade-night.webp',
+  af_pines:    '/images/hlm-forest-day.webp',
+  af_terrace:  '/images/hlm-deck.webp',
+  af_living:   '/images/hlm-living.webp',
+  af_bedroom:  '/images/hlm-bedroom.webp',
 
   /* --- Tiny House --- */
   th_exterior: '/images/th-exterior.webp',
@@ -86,9 +86,9 @@ export const CABINS: Cabin[] = [
       { src: PHOTO.af_exterior, label: 'Exterior' },
       { src: PHOTO.af_glass,    label: 'Fațada de sticlă' },
       { src: PHOTO.af_pines,    label: 'Între brazi' },
-      { src: PHOTO.af_terrace,  label: 'Terasa cu foc' },
+      { src: PHOTO.af_terrace,  label: 'Terasa' },
       { src: PHOTO.af_living,   label: 'Zona de zi' },
-      { src: PHOTO.af_table,    label: 'Masa lungă' }
+      { src: PHOTO.af_bedroom,  label: 'Dormitorul' }
     ]
   },
   {
@@ -141,10 +141,9 @@ export function coverFor(cabinName: string): string | null {
 
 /** Imaginile generale, folosite pe landing în afara cardurilor. */
 export const SITE_PHOTOS = {
-  hero:         '/images/hero.webp',
-  architecture: '/images/af-exterior.webp',
-  fireplace:    '/images/fireplace.webp',
-  hotTub:       '/images/hot-tub.webp',
-  comfort:      '/images/comfort.webp',
-  trail:        '/images/trail.webp'
+  architecture: '/images/hlm-path-dusk.webp',
+  interior:     '/images/hlm-glass-wall.webp',
+  exterior:     '/images/hlm-patio.webp',
+  comfort:      '/images/hlm-bedroom-warm.webp',
+  nearby:       '/images/hlm-valley.webp'
 };
