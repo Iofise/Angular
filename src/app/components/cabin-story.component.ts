@@ -5,30 +5,28 @@ import {
 import { TPipe } from '../i18n/i18n';
 
 /**
- * Aceeași cabană, de pe alee până pe terasă: fotografii de Jonathan Borba pe Pexels (licență gratuită, fără atribuire
- * obligatorie), 19737892, 19737890, 19737885, 19737865, 19737863 (pexels.com/photo/<id>), aduse la aceeași oră din amurg.
- * Toate sunt decupate 3:2 cu ținta în FOCUS, iar ce au în comun două poze vecine (fațada, cele două lămpi, ciubărul și masa)
- * are aceeași mărime la mijlocul trecerii dacă fiecare se apropie de ZOOM ori.
- * shortcut: decupajul e calculat pentru ZOOM și FADE_RATIO de mai jos, cu scripturi care nu sunt în repo; dacă schimbi
- * oricare dintre ele, pozele trebuie decupate din nou din originale, altfel trecerile nu se mai suprapun.
+ * Drumul la Hai la Munte, de pe potecă până în dormitor: un singur film făcut cu FLUX 3 Video (Higgsfield) din cinci
+ * fotografii ale cazării, folosite cu acordul proprietarului. Derularea paginii îl derulează cadru cu cadru.
+ * POSTER e primul cadru: apare până se încarcă filmul și rămâne singur cu „reducerea mișcării” sau „economisirea datelor”.
+ * Un cadru-cheie la jumătate de secundă, altfel derularea înapoi sare. Din originalul de 1920×1088 (fără sunet):
+ *   walk.mp4:          ffmpeg -i in.mp4 -an -vf crop=1920:1080:0:4 -c:v libx264 -preset slow -crf 30 -g 12 -keyint_min 12 -sc_threshold 0 -pix_fmt yuv420p -movflags +faststart walk.mp4
+ *   walk-portrait.mp4: la fel, cu -vf crop=608:1080:656:4 și -crf 27
+ *   walk-start.webp:   primul cadru din walk.mp4 (cwebp -q 80), ca trecerea de la poză la film să nu se vadă
  */
-const SCENES = ['path', 'cabin', 'glass', 'living', 'terrace'].map(n => `/images/story/${n}.webp`);
-const FOCUS = '50% 60%';
-const ZOOM = 2.52;
-const FADE_RATIO = 0.25;
-/** Fiecare fotografie ocupă LEN din derulare; ultimele FADE din ea se suprapun cu următoarea, care apare peste ea. */
-const LEN = 1 / (SCENES.length - (SCENES.length - 1) * FADE_RATIO);
-const FADE = LEN * FADE_RATIO;
-const start = (k: number) => k * (LEN - FADE);
+const POSTER = '/images/story/walk-start.webp';
+/** Pe ecranul în picioare se vede doar mijlocul cadrului, așa că telefonul primește doar mijlocul (608×1080, jumătate din mărime). */
+const VIDEO = { wide: '/images/story/walk.mp4', tall: '/images/story/walk-portrait.mp4' };
+/** Unde apare fiecare legendă, ca parte din drum (0–1): la ușă, la geamul mare, pe scară, în dormitor. */
+const CUES = [0.4, 0.57, 0.72, 0.86];
 /** Titlul paginii dispare în primii pași de derulare. */
 const INTRO_END = 0.14;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 /**
- * Prima secțiune a paginii: scena rămâne fixată pe ecran cât derulezi, iar fiecare fotografie se apropie de punctul ei
- * și trece în următoarea, ca un drum pe potecă până în cabană. Conținutul proiectat (titlul, butoanele) stă peste prima.
- * Cu „reducerea mișcării” sau „economisirea datelor” rămâne doar prima fotografie, cu legendele una sub alta.
+ * Prima secțiune a paginii: scena rămâne fixată pe ecran cât derulezi, iar filmul merge înainte și înapoi odată cu
+ * derularea, de pe potecă până în dormitor. Conținutul proiectat (titlul, butoanele) stă peste primul cadru.
+ * Cu „reducerea mișcării” sau „economisirea datelor” rămâne doar primul cadru, ca poză, cu legendele una sub alta.
  */
 @Component({
   selector: 'app-cabin-story',
@@ -38,12 +36,10 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
   host: { '[class.static]': 'still()' },
   template: `
     <div class="stage">
-      <!-- loading="lazy" static, nu legat: altfel Angular pune src-ul înainte și poza pornește oricum (și sub „reducerea mișcării”) -->
+      <!-- Filmul primește src-ul abia în browser, cu mișcare și la prima derulare: altfel nu se descarcă deloc -->
       <div class="scenes" aria-hidden="true">
-        <img [src]="scenes[0]" alt="" width="2400" height="1600" fetchpriority="high" />
-        @for (src of scenes.slice(1); track src) {
-          <img [src]="src" alt="" width="2400" height="1600" loading="lazy" decoding="async" />
-        }
+        <img [src]="poster" alt="" width="1920" height="1080" fetchpriority="high" />
+        <video muted playsinline disablepictureinpicture preload="none" width="1920" height="1080"></video>
       </div>
       <div class="scrim"></div>
 
@@ -76,19 +72,15 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
       background: var(--ink);
     }
 
-    .scenes img {
+    .scenes img, .scenes video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      /* Ținta tuturor pozelor stă în același punct al ecranului, iar apropierea pornește din el */
-      object-position: ${FOCUS};
-      transform-origin: ${FOCUS};
-      will-change: transform, opacity;
-
-      & + img { opacity: 0; }
     }
+    /* Filmul acoperă posterul (același cadru) abia după ce are primul cadru */
+    .scenes video { opacity: 0; }
 
     /* Textul stă în stânga-jos; gradientul ține contrastul și peste fotografiile luminoase */
     .scrim {
@@ -172,8 +164,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
         flex-direction: column;
         justify-content: flex-end;
       }
-      .scenes img { will-change: auto; }
-      .scenes img + img { display: none; }
+      .scenes video { display: none; }
       .intro { position: relative; inset: auto; opacity: 1; visibility: visible; }
       .steps {
         position: relative;
@@ -201,9 +192,9 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
   `]
 })
 export class CabinStoryComponent {
-  readonly scenes = SCENES;
+  readonly poster = POSTER;
 
-  /** O legendă pentru fiecare fotografie de după potecă; se schimbă la jumătatea trecerii dintre poze. */
+  /** O legendă pentru fiecare oprire de pe drum, de la CUES[k] până la următoarea. */
   readonly steps = [
     {
       title: 'Intri singur, la ora ta',
@@ -218,10 +209,10 @@ export class CabinStoryComponent {
       text: 'Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.',
     },
     {
-      title: 'Terasa dă spre munți',
-      text: 'Din living ieși direct pe terasă, de unde nu se vede nicio altă cabană. Ciubărul încălzit e contra cost.',
+      title: 'Dormitorul de sub acoperiș',
+      text: 'Patul stă sub fereastra triunghiulară, așa că dimineața te trezești cu pădurea în față.',
     },
-  ].map((s, k) => ({ ...s, from: start(k + 1) + FADE / 2, to: k < SCENES.length - 2 ? start(k + 2) + FADE / 2 : 1.01 }));
+  ].map((s, k) => ({ ...s, from: CUES[k], to: CUES[k + 1] ?? 1.01 }));
 
   readonly step = signal(-1);
   readonly intro = signal(true);
@@ -239,8 +230,26 @@ export class CabinStoryComponent {
       }
 
       const stage = host.querySelector<HTMLElement>('.stage')!;
-      const imgs = [...host.querySelectorAll<HTMLImageElement>('.scenes img')];
+      const video = host.querySelector('video')!;
       let raf = 0;
+      let target = 0;
+
+      // O singură căutare odată; la „seeked” prinde ultima poziție cerută, ca derularea rapidă să nu adune o coadă
+      const seek = () => {
+        if (video.seeking || !video.duration) return;
+        const t = target * (video.duration - 0.05);
+        if (Math.abs(video.currentTime - t) > 0.02) video.currentTime = t;
+      };
+      video.addEventListener('seeked', seek);
+      video.addEventListener('loadeddata', () => { video.style.opacity = '1'; seek(); }, { once: true });
+      // Filmul (8–16 MB) se descarcă abia la prima derulare: cine nu derulează rămâne doar cu posterul
+      const load = () => {
+        window.removeEventListener('scroll', load);
+        video.src = matchMedia('(orientation: portrait)').matches ? VIDEO.tall : VIDEO.wide;
+        video.preload = 'auto';
+      };
+      if (window.scrollY > 0) load();
+      else window.addEventListener('scroll', load, { passive: true });
 
       const render = () => {
         raf = 0;
@@ -251,18 +260,8 @@ export class CabinStoryComponent {
         host.style.setProperty('--p', p.toFixed(3));
         this.intro.set(p < INTRO_END);
         this.step.set(this.steps.findIndex(s => p >= s.from && p < s.to));
-
-        // Fotografia k apare peste k-1 în FADE; toate se apropie la fel și geometric, deci viteza rămâne constantă tot drumul
-        const opacity = imgs.map((_, k) => {
-          const x = k ? clamp((p - start(k)) / FADE) : 1;
-          return x * x * (3 - 2 * x);
-        });
-        imgs.forEach((img, k) => {
-          img.style.transform = `scale(${Math.pow(ZOOM, clamp((p - start(k)) / LEN)).toFixed(4)})`;
-          img.style.opacity = opacity[k].toFixed(3);
-          // Doar pozele care se văd rămân desenate (cel mult două odată)
-          img.style.visibility = opacity[k] > 0 && (opacity[k + 1] ?? 0) < 1 ? 'visible' : 'hidden';
-        });
+        target = p;
+        seek();
       };
       const schedule = () => { if (!raf) raf = requestAnimationFrame(render); };
 
@@ -273,6 +272,7 @@ export class CabinStoryComponent {
       destroyRef.onDestroy(() => {
         cancelAnimationFrame(raf);
         window.removeEventListener('scroll', schedule);
+        window.removeEventListener('scroll', load);
         window.removeEventListener('resize', schedule);
       });
     });
