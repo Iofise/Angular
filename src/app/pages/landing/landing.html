@@ -8,7 +8,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="15" y2="17"></line></svg>
       </button>
 
-      <button type="button" class="logo" (click)="navigateTo('acasa')">BookingCabins</button>
+      <button type="button" class="logo" (click)="navigateTo('acasa')">Hai la Munte</button>
 
       <nz-dropdown-menu #menu="nzDropdownMenu">
         <ul nz-menu>
@@ -34,15 +34,15 @@
       <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
     </div>
 
+    <!-- Un singur buton plin; contul, ieșirea din cont și contul nou sunt la un clic, în pagina contului -->
     <div class="nav-actions">
       <app-lang-switch></app-lang-switch>
       @if (authService.getCurrentUserEmail() !== '') {
-        <a routerLink="/client" nz-button nzType="text">{{ 'Contul meu' | t }}</a>
-        <button nz-button nzType="primary" (click)="onLogout()">{{ 'Deconectare' | t }}</button>
+        <a routerLink="/client" class="nav-text">{{ 'Contul meu' | t }}</a>
       } @else {
-        <a routerLink="/login" nz-button nzType="text">{{ 'Autentificare' | t }}</a>
-        <button nz-button nzType="primary" routerLink="/register">{{ 'Creează cont' | t }}</button>
+        <a routerLink="/login" class="nav-text">{{ 'Autentificare' | t }}</a>
       }
+      <button nz-button nzType="primary" class="nav-cta" (click)="handleCardClick(cabin.name)">{{ 'Rezervă' | t }}</button>
     </div>
   </nav>
 
@@ -294,7 +294,7 @@
   <footer>
     <div class="container footer-grid">
       <div class="footer-about">
-        <span class="footer-brand">BookingCabins</span>
+        <span class="footer-brand">Hai la Munte</span>
         <p>{{ 'Strada Principală 42' | t }}<br />{{ 'Bran, Județul Brașov' | t }}</p>
       </div>
 

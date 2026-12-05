@@ -98,7 +98,7 @@ export class Landing {
     data.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'LodgingBusiness',
-      name: 'BookingCabins',
+      name: 'Hai la Munte',
       description: 'Trei cabane la marginea pădurii, în Bran. Rezervă direct, vezi zilele libere în calendar.',
       url,
       image: '__APP_URL__/images/og.jpg',
@@ -167,11 +167,6 @@ export class Landing {
 
   setAmenity(index: number): void {
     this.activeAmenity.set(index);
-  }
-
-  onLogout(): void {
-    this.authService.logout();
-    this.router.navigate(['/landing']);
   }
 
   handleCardClick(cabinName: string): void {

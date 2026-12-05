@@ -16,25 +16,32 @@ section[id] { scroll-margin-top: 90px; }
 /* =========================================================
    1. NAVBAR
    ========================================================= */
+/* O pastilă de sticlă care plutește deasupra paginii: se ascunde la derulare în jos și revine la derulare în sus */
 .navbar {
+  --nav-gap: 12px;
   position: sticky;
-  top: 0;
+  top: calc(env(safe-area-inset-top) + var(--nav-gap));
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: calc(14px + env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 14px max(40px, env(safe-area-inset-left));
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-
+  gap: 16px;
+  width: min(100% - 2 * var(--nav-gap), 1200px);
+  min-height: 60px;
+  margin: calc(env(safe-area-inset-top) + var(--nav-gap)) auto 0;
+  padding: 7px 7px 7px 22px;
+  border-radius: 999px;
+  font-family: var(--font-body);
   background: var(--glass);
-  backdrop-filter: blur(var(--glass-blur)) saturate(130%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(130%);
-  border-bottom: 1px solid var(--hairline);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border: 1px solid var(--hairline-hi);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
-  &.is-hidden { transform: translateY(-100%); }
+  &.is-hidden { transform: translateY(calc(-100% - var(--nav-gap) - env(safe-area-inset-top) - 6px)); }
 
-  .nav-brand { display: flex; align-items: center; gap: 16px; }
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
 
   /* Butoane reale în loc de <span>/<div> cu click: se ajunge la ele cu Tab */
   button.hamburger-icon,
@@ -55,62 +62,61 @@ section[id] { scroll-margin-top: 90px; }
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin-left: -10px;
-    color: var(--smoke);
-    transition: color 0.2s ease;
-    &:hover { color: var(--birch); }
+    border-radius: 50%;
+    color: var(--bone);
+    transition: background-color 0.2s ease;
+    &:hover { background: rgba(255, 255, 255, 0.06); }
   }
 
-  .logo {
+  /* button.logo: altfel resetarea de mai sus (font: inherit) e mai specifică și câștigă */
+  button.logo {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
     color: var(--birch);
+    white-space: nowrap;
     user-select: none;
   }
 
-  .nav-links {
-    display: flex;
-    gap: 28px;
-    font-size: 14.5px;
+  /* Linkurile și „Autentificare” au aceeași formă: text liniștit, o pastilă discretă la hover */
+  .nav-links { display: flex; gap: 2px; }
+
+  .nav-links button,
+  .nav-text {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
     color: var(--smoke);
+    white-space: nowrap;
+    transition: color 0.2s ease, background-color 0.2s ease;
 
-    button {
-      position: relative;
-      padding: 10px 0;
-      transition: color 0.2s ease;
-
-      &::after {
-        content: '';
-        position: absolute;
-        left: 0;
-        bottom: 6px;
-        width: 100%;
-        height: 1px;
-        background: var(--ember);
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-
-      &:hover {
-        color: var(--birch);
-        &::after { transform: scaleX(1); }
-      }
-    }
+    &:hover { color: var(--birch); background: rgba(255, 255, 255, 0.06); }
   }
 
-  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .nav-actions { display: flex; align-items: center; gap: 4px; }
+
+  /* Colțuri concentrice cu bara; !important: styles.scss impune raza butoanelor tot cu !important */
+  .nav-cta {
+    height: 46px;
+    margin-left: 6px;
+    padding-inline: 22px;
+    border-radius: 999px !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
 }
 
 /* =========================================================
    2. HERO
    ========================================================= */
-/* Scena 3D (app-cabin-story) începe sub bara de sus, care e din sticlă */
+/* Scena începe sub bara de sus, care plutește peste ea (60px plus spațiul de deasupra) */
 .hero { margin-top: calc(-72px - env(safe-area-inset-top)); }
 
 .hero-inner {
@@ -657,7 +663,7 @@ footer {
    9. RESPONSIVE
    ========================================================= */
 @media (max-width: 1024px) {
-  .navbar .nav-links { gap: 20px; font-size: 14px; }
+  .navbar .nav-links button { padding: 0 10px; }
 
   /* minmax(0, …): fără el, min-height + aspect-ratio lățesc coloana peste ecran (462px la 375px) */
   .amenities-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -687,14 +693,17 @@ footer {
   section[id] { scroll-margin-top: 76px; }
 
   .navbar {
-    padding: calc(8px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left));
+    --nav-gap: 8px;
+    min-height: 56px;
+    padding: 5px 5px 5px 6px;
+    .nav-brand { gap: 2px; }
     .hamburger-icon { display: flex; }
     .nav-links { display: none; }
     /* Comutatorul de limbă trece în meniul hamburger: pe lățimi mici nu mai încap și el, și „Autentificare” */
     .nav-actions app-lang-switch { display: none; }
   }
 
-  .hero { margin-top: calc(-60px - env(safe-area-inset-top)); }
+  .hero { margin-top: calc(-64px - env(safe-area-inset-top)); }
   .hero-content { padding-bottom: 36px; }
 
   /* Un singur rând, ca titlul și butoanele să încapă pe ecran deasupra fotografiei (scena are înălțimea ecranului) */
@@ -725,8 +734,7 @@ footer {
 
 /* Pe telefon, linkul de autentificare trece în meniul din stânga: butonul principal încape pe ecran */
 @media (max-width: 480px) {
-  /* !important: styles.scss impune display pe .ant-btn tot cu !important */
-  .navbar .nav-actions a[nz-button] { display: none !important; }
+  .navbar .nav-text { display: none; }
 }
 
 @media (max-width: 420px) {
@@ -734,13 +742,11 @@ footer {
   .hero-content .hero-actions button { width: 100%; }
 }
 
-/* 320px: logo, meniu și „Creează cont" încap fără derulare pe orizontală */
+/* 320px: meniu, logo și „Rezervă” încap fără derulare pe orizontală */
 @media (max-width: 360px) {
   .navbar {
-    gap: 8px;
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-    .nav-brand { gap: 6px; }
-    .nav-actions .ant-btn { padding-inline: 12px; }
+    gap: 4px;
+    button.logo { font-size: 16.5px; }
+    .nav-cta { padding-inline: 16px; }
   }
 }

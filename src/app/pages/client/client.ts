@@ -310,7 +310,7 @@ export class Client implements OnInit {
         .foot { color: #888; font-size: 12px; border-top: 1px solid #eee; padding-top: 16px; }
       </style></head>
       <body>
-        <h1>BookingCabins</h1>
+        <h1>Hai la Munte</h1>
         <p class="sub">${tr('Chitanță')} ${escapeHtml(res.paymentRef ?? '—')}, ${escapeHtml(date)}</p>
         <table>
           <tr><td>${tr('Client')}</td><td>${escapeHtml(res.clientName)}</td></tr>

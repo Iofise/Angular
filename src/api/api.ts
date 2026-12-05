@@ -272,7 +272,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     return sendMail(
       user.email,
       'Confirmă adresa de email',
-      `Bună, ${user.firstName}!\n\nConfirmă contul BookingCabins deschizând linkul de mai jos (valabil 24 de ore):\n` +
+      `Bună, ${user.firstName}!\n\nConfirmă contul Hai la Munte deschizând linkul de mai jos (valabil 24 de ore):\n` +
         `${appOrigin}/login?verify=${token}\n\nDacă nu tu ai creat contul, ignoră acest mesaj.`,
     );
   }

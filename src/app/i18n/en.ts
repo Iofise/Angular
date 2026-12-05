@@ -17,7 +17,6 @@ export const EN: Record<string, string> = {
   "Contul meu": "My account",
   "Autentificare": "Sign in",
   "Deconectare": "Sign out",
-  "Creează cont": "Create account",
   "Trei cabane la marginea pădurii, în Carpați": "Three cabins at the edge of the forest, in the Carpathians",
   "Acces propriu, priveliște proprie, niciun vecin în câmpul vizual.": "Your own entrance, your own view, no neighbours in sight.",
   "Vezi cabanele": "See the cabins",
