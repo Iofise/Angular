@@ -241,15 +241,24 @@ export class CabinStoryComponent {
         if (Math.abs(video.currentTime - t) > 0.02) video.currentTime = t;
       };
       video.addEventListener('seeked', seek);
-      video.addEventListener('loadeddata', () => { video.style.opacity = '1'; seek(); }, { once: true });
+      const portrait = matchMedia('(orientation: portrait)');
+      // Posterul rămâne la vedere până are filmul primul cadru, și la fiecare schimbare de fișier
+      const play = (src: string) => {
+        video.style.opacity = '0';
+        video.addEventListener('loadeddata', () => { video.style.opacity = '1'; seek(); }, { once: true });
+        video.src = src;
+      };
       // Filmul (8–16 MB) se descarcă abia la prima derulare: cine nu derulează rămâne doar cu posterul
       const load = () => {
         window.removeEventListener('scroll', load);
-        video.src = matchMedia('(orientation: portrait)').matches ? VIDEO.tall : VIDEO.wide;
         video.preload = 'auto';
+        play(portrait.matches ? VIDEO.tall : VIDEO.wide);
       };
       if (window.scrollY > 0) load();
       else window.addEventListener('scroll', load, { passive: true });
+      // Telefonul întors: varianta îngustă, întinsă pe un ecran lat, ar ieși mărită și neclară
+      const rotate = () => { if (video.src) play(portrait.matches ? VIDEO.tall : VIDEO.wide); };
+      portrait.addEventListener('change', rotate);
 
       const render = () => {
         raf = 0;
@@ -274,6 +283,7 @@ export class CabinStoryComponent {
         window.removeEventListener('scroll', schedule);
         window.removeEventListener('scroll', load);
         window.removeEventListener('resize', schedule);
+        portrait.removeEventListener('change', rotate);
       });
     });
   }
