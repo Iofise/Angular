@@ -10,7 +10,7 @@ import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
+import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { AuthService } from '../../services/auth.service';
@@ -32,7 +32,7 @@ interface AmenityGroup {
     CabinCardComponent,
     CabinStoryComponent,
     NzButtonModule,
-    NzDropdownModule,
+    NzDropDownModule,
     NzIconModule,
     NzMenuModule,
     LeiPipe
