@@ -201,8 +201,10 @@ section[id] { scroll-margin-top: 90px; }
   border-bottom: 1px solid var(--hairline);
 
   h2 {
-    font-size: clamp(26px, 3.4vw, 36px);
+    font-size: clamp(30px, 4.4vw, 52px);
     font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
     margin: 0;
   }
 
@@ -225,7 +227,8 @@ section[id] { scroll-margin-top: 90px; }
 
   .cabins-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    /* 285px: pe un laptop de 1024px încap toate trei pe un rând, nu 2 + 1 */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
     gap: 24px;
   }
 }
@@ -311,7 +314,8 @@ section[id] { scroll-margin-top: 90px; }
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: var(--ember);
+      /* Accentul rămâne pentru butoane; buletele nu concurează cu ele */
+      background: var(--dim);
     }
   }
 }
@@ -596,22 +600,63 @@ section[id] { scroll-margin-top: 90px; }
 footer {
   background: var(--void);
   border-top: 1px solid var(--hairline-soft);
-  padding: 26px 0;
+  padding: 56px 0 28px;
 
-  .footer-inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
+  .footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px 40px;
+    align-items: start;
   }
 
   .footer-brand {
+    display: block;
     font-family: var(--font-display);
-    font-size: 16px;
-    color: var(--smoke);
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    color: var(--birch);
+    margin-bottom: 10px;
   }
 
-  .footer-note { font-size: 13px; color: var(--dim); }
+  .footer-about p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--smoke); }
+
+  .footer-nav, .footer-contact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* 44px înălțime: ținte de atins pe telefon */
+  .footer-nav button, .footer-contact a {
+    display: inline-flex;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 14.5px;
+    color: var(--bone);
+    transition: color 0.2s ease;
+    &:hover { color: var(--ember-text); }
+  }
+
+  .footer-nav button {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+
+  .footer-base {
+    margin-top: 40px;
+    padding-top: 22px;
+    border-top: 1px solid var(--hairline-soft);
+    font-size: 13px;
+    color: var(--dim);
+  }
 }
 
 /* =========================================================
@@ -675,9 +720,13 @@ footer {
   .map-frame { aspect-ratio: 4 / 3; }
   .map-actions { flex-direction: column; align-items: flex-start; }
   .map-buttons { width: 100%; }
-  .map-btn { flex: 1; justify-content: center; }
+  /* Fără rupere în interiorul butonului: dacă nu încap alături, trec unul sub altul */
+  .map-btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; min-height: 44px; }
 
-  footer .footer-inner { flex-direction: column; align-items: flex-start; }
+  footer { padding-top: 44px; }
+  footer .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  /* Pe telefon linkurile stau pe un rând care se rupe, nu într-o coloană lungă */
+  footer .footer-nav { flex-direction: row; flex-wrap: wrap; column-gap: 24px; }
 }
 
 /* Pe telefon, linkul de autentificare trece în meniul din stânga: butonul principal încape pe ecran */

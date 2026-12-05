@@ -233,7 +233,9 @@ import { TPipe } from '../i18n/i18n';
 
     .cabin-specs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      /* Coloanele cât conținutul: „3 dormitoare” nu se rupe pe două rânduri când trei carduri stau pe un laptop de 1024px */
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
       gap: 12px;
       margin: 0 0 20px 0;
       padding-top: 16px;
@@ -267,7 +269,10 @@ import { TPipe } from '../i18n/i18n';
       font-size: 22px;
     }
 
+    /* „/ noapte” stă mereu pe rândul lui, nu se rupe de preț doar când cardul e îngust */
     .price span {
+      display: block;
+      margin-top: 2px;
       font-family: var(--font-body, sans-serif);
       color: var(--dim, #6F6862);
       font-size: 13px;

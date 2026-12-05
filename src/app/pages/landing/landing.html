@@ -78,7 +78,7 @@
           <h2>{{ 'Unitățile noastre' | t }}</h2>
         </div>
         <p class="section-head-right">
-          {{ 'Fiecare cabană are propria galerie: exterior, interior și împrejurimi.' | t }}
+          {{ 'Prețul pe noapte include curățenia, lemnele și parcarea. Sejurul minim e de două nopți.' | t }}
         </p>
       </div>
 
@@ -296,10 +296,26 @@
   </main>
 
   <footer>
-    <div class="container footer-inner">
-      <span class="footer-brand">BookingCabins</span>
-      <span class="footer-note">&copy; 2026, Bran, Brașov</span>
+    <div class="container footer-grid">
+      <div class="footer-about">
+        <span class="footer-brand">BookingCabins</span>
+        <p>{{ 'Strada Principală 42' | t }}<br />{{ 'Bran, Județul Brașov' | t }}</p>
+      </div>
+
+      <nav class="footer-nav" [attr.aria-label]="'Subsol' | t">
+        <button type="button" (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</button>
+        <button type="button" (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</button>
+        <button type="button" (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</button>
+        <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
+      </nav>
+
+      <div class="footer-contact">
+        <a href="tel:+40700000000">+40 700 000 000</a>
+        <a href="mailto:rezervari@bookingcabins.ro">rezervari&#64;bookingcabins.ro</a>
+      </div>
     </div>
+
+    <div class="container footer-base">&copy; 2026, Bran, Brașov</div>
   </footer>
 
 </div>

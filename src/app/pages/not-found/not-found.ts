@@ -11,7 +11,6 @@ import { TPipe } from '../../i18n/i18n';
   template: `
     <main class="nf-wrap">
       <div class="nf-inner">
-        <p class="nf-code">404</p>
         <h1>{{ 'Pagina nu există' | t }}</h1>
         <p class="nf-text">
           {{ 'Adresa pe care ai deschis-o nu duce nicăieri. Se poate să fi fost mutată sau linkul să fie greșit.' | t }}
@@ -49,15 +48,6 @@ import { TPipe } from '../../i18n/i18n';
     @keyframes rise {
       from { opacity: 0; transform: translateY(14px); }
       to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .nf-code {
-      font-family: var(--font-body, sans-serif);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.24em;
-      color: var(--dim, #6F6862);
-      margin: 0 0 14px 0;
     }
 
     h1 {
