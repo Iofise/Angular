@@ -46,9 +46,9 @@ export default defineConfig({
       // Limitele de încercări sunt pe IP: fiecare fișier de test se prezintă cu alt IP (X-Forwarded-For), ca să nu se adune între ele
       TRUST_PROXY: '1',
       ICAL_SECRET: 'cheie-e2e-pentru-ical',
-      ICAL_IMPORT_CABANA_MODERNA: '',
-      ICAL_IMPORT_A_FRAME_PANORAMIC: '',
-      ICAL_IMPORT_TINY_HOUSE: '',
+      ICAL_IMPORT_CABANA_1: '',
+      ICAL_IMPORT_CABANA_2: '',
+      ICAL_IMPORT_CABANA_3: '',
     },
   },
 });

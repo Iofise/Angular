@@ -23,93 +23,37 @@ export interface Cabin {
   capacity: string;
   maxGuests: number;
   rooms: string;
-  size: string;
+  beds: string;
   description: string;
   images: CabinImage[];
 }
 
-const PHOTO = {
-  /* --- Cabana Modernă --- */
-  mo_exterior: '/images/mo-exterior.webp',
-  mo_garden:   '/images/mo-garden.webp',
-  mo_dining:   '/images/mo-dining.webp',
-  mo_living:   '/images/mo-living.webp',
-  mo_lounge:   '/images/mo-lounge.webp',
-  mo_bedroom:  '/images/mo-bedroom.webp',
+/** Fotografiile cazării Hai la Munte Bran, folosite cu acordul proprietarului. */
+const PHOTOS: CabinImage[] = [
+  { src: '/images/hlm-exterior-dusk.webp', label: 'Exterior' },
+  { src: '/images/hlm-facade-night.webp',  label: 'Fațada de sticlă' },
+  { src: '/images/hlm-forest-day.webp',    label: 'Între brazi' },
+  { src: '/images/hlm-deck.webp',          label: 'Terasa' },
+  { src: '/images/hlm-living.webp',        label: 'Zona de zi' },
+  { src: '/images/hlm-bedroom.webp',       label: 'Dormitorul' }
+];
 
-  /* --- A-Frame Panoramic: fotografiile cazării Hai la Munte Bran, folosite cu acordul proprietarului --- */
-  af_exterior: '/images/hlm-exterior-dusk.webp',
-  af_glass:    '/images/hlm-facade-night.webp',
-  af_pines:    '/images/hlm-forest-day.webp',
-  af_terrace:  '/images/hlm-deck.webp',
-  af_living:   '/images/hlm-living.webp',
-  af_bedroom:  '/images/hlm-bedroom.webp',
-
-  /* --- Tiny House --- */
-  th_exterior: '/images/th-exterior.webp',
-  th_forest:   '/images/th-forest.webp',
-  th_winter:   '/images/th-winter.webp',
-  th_deck:     '/images/th-deck.webp',
-  th_living:   '/images/th-living.webp',
-  th_stove:    '/images/th-stove.webp'
+/** Ce au în comun cele trei cabane; capacitatea și paturile sunt cele din anunțurile de pe Expedia și Hotels.com. */
+const A_FRAME = {
+  price: 1000,
+  capacity: '3 persoane',
+  maxGuests: 3,
+  rooms: '1 dormitor',
+  beds: 'Pat queen și canapea extensibilă',
+  description: 'Un dormitor cu pat queen și o canapea extensibilă de o persoană. Fiecare cabană are balcon spre grădină.',
+  images: PHOTOS
 };
 
-export const CABINS: Cabin[] = [
-  {
-    name: 'Cabana Modernă',
-    slug: 'cabana-moderna',
-    price: 1650,
-    capacity: '6 persoane',
-    maxGuests: 6,
-    rooms: '3 dormitoare',
-    size: '120 mp',
-    description: 'Cea mai mare unitate: living generos, bucătărie completă și trei dormitoare duble.',
-    images: [
-      { src: PHOTO.mo_exterior, label: 'Exterior' },
-      { src: PHOTO.mo_garden,   label: 'Din grădină' },
-      { src: PHOTO.mo_dining,   label: 'Bucătăria și masa' },
-      { src: PHOTO.mo_living,   label: 'Livingul' },
-      { src: PHOTO.mo_lounge,   label: 'Salonul' },
-      { src: PHOTO.mo_bedroom,  label: 'Dormitorul' }
-    ]
-  },
-  {
-    name: 'A-Frame Panoramic',
-    slug: 'a-frame-panoramic',
-    price: 1250,
-    capacity: '4 persoane',
-    maxGuests: 4,
-    rooms: '2 dormitoare',
-    size: '85 mp',
-    description: 'A-frame spațios, cu fațadă de sticlă pe toată înălțimea și living deschis până în vârf.',
-    images: [
-      { src: PHOTO.af_exterior, label: 'Exterior' },
-      { src: PHOTO.af_glass,    label: 'Fațada de sticlă' },
-      { src: PHOTO.af_pines,    label: 'Între brazi' },
-      { src: PHOTO.af_terrace,  label: 'Terasa' },
-      { src: PHOTO.af_living,   label: 'Zona de zi' },
-      { src: PHOTO.af_bedroom,  label: 'Dormitorul' }
-    ]
-  },
-  {
-    name: 'Tiny House',
-    slug: 'tiny-house',
-    price: 640,
-    capacity: '2 persoane',
-    maxGuests: 2,
-    rooms: '1 dormitor',
-    size: '28 mp',
-    description: 'A-frame mic, cu strictul necesar — dar finisaje și mobilier de aceeași calitate.',
-    images: [
-      { src: PHOTO.th_exterior, label: 'Exterior' },
-      { src: PHOTO.th_forest,   label: 'În pădure' },
-      { src: PHOTO.th_winter,   label: 'Iarna' },
-      { src: PHOTO.th_deck,     label: 'Terasa' },
-      { src: PHOTO.th_living,   label: 'Zona de zi' },
-      { src: PHOTO.th_stove,    label: 'Soba' }
-    ]
-  }
-];
+/** Ce vede oaspetele: un singur card și un singur rând în calendar, pentru că toate cabanele sunt la fel. */
+export const CABIN_TYPE: Omit<Cabin, 'slug'> = { name: 'Cabana A-frame', ...A_FRAME };
+
+/** Cabanele care se rezervă: oaspetele alege doar perioada, iar rezervarea o primește prima liberă pe tot sejurul. */
+export const CABINS: Cabin[] = [1, 2, 3].map(n => ({ name: `Cabana ${n}`, slug: `cabana-${n}`, ...A_FRAME }));
 
 /** Căutare rapidă după nume, pentru locurile unde avem doar numele salvat. */
 export const CABIN_BY_NAME: Record<string, Cabin> = CABINS.reduce((acc, cabin) => {
@@ -126,9 +70,6 @@ export const MIN_NIGHTS = 2;
 /** Procentul cerut ca avans la rezervare. */
 export const DEPOSIT_RATE = 0.3;
 
-/** Cel mai mic preț — folosit în hero („de la X lei"). */
-export const MIN_PRICE = Math.min(...CABINS.map(c => c.price));
-
 /** Numărul maxim de oaspeți pentru o unitate; 1 dacă nu o găsim. */
 export function maxGuestsFor(cabinName: string): number {
   return CABIN_BY_NAME[cabinName]?.maxGuests ?? 1;
@@ -136,7 +77,7 @@ export function maxGuestsFor(cabinName: string): number {
 
 /** Prima fotografie a unei unități, pentru sumare și carduri mici. */
 export function coverFor(cabinName: string): string | null {
-  return CABIN_BY_NAME[cabinName]?.images[0]?.src ?? null;
+  return (cabinName === CABIN_TYPE.name ? CABIN_TYPE : CABIN_BY_NAME[cabinName])?.images[0]?.src ?? null;
 }
 
 /** Imaginile generale, folosite pe landing în afara cardurilor. */

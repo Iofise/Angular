@@ -84,11 +84,11 @@ for (const [index, device] of DEVICES.entries()) {
       // Fereastra de plată (o rezervare pe perioade diferite pentru fiecare dispozitiv, ca să nu se ciocnească)
       const from = 30 + index * 5;
       const booked = await page.request.post('/api/reservations', {
-        data: { cabinType: 'Tiny House', checkIn: iso(from), checkOut: iso(from + 2), guests: 2, phone: '0722 123 456' },
+        data: { checkIn: iso(from), checkOut: iso(from + 2), guests: 2, phone: '0722 123 456' },
       });
       expect(booked.status()).toBe(201);
       await page.goto('/client');
-      await page.locator('tr.ant-table-row', { hasText: 'Tiny House' }).getByRole('button', { name: 'Avans', exact: true }).click();
+      await page.locator('tr.ant-table-row', { hasText: iso(from) }).getByRole('button', { name: 'Avans', exact: true }).click();
       await expect(page.getByRole('dialog')).toBeFocused();
       await audit(page, 'fereastra de plată');
       if (mobile) await assertMobileLayout(page, 'fereastra de plată');

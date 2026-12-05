@@ -225,12 +225,6 @@ section[id] { scroll-margin-top: 90px; }
   padding: 90px 0;
   flex-grow: 1;
 
-  .cabins-grid {
-    display: grid;
-    /* 285px: pe un laptop de 1024px încap toate trei pe un rând, nu 2 + 1 */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
-    gap: 24px;
-  }
 }
 
 /* =========================================================

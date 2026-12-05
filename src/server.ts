@@ -66,7 +66,7 @@ async function startApi(): Promise<express.Router> {
   const simulatePayments = !stripeKey && !stripeWebhook && process.env['SIMULATE_PAYMENTS'] === 'true' && process.env['NODE_ENV'] !== 'production';
   console.info(`[config] Plăți: ${stripe ? 'Stripe' : simulatePayments ? 'simulate (nu se încasează bani)' : 'oprite (setează STRIPE_SECRET_KEY și STRIPE_WEBHOOK_SECRET)'}.`);
 
-  // Calendarele din platforme: ICAL_IMPORT_TINY_HOUSE=https://... (mai multe adrese separate prin virgulă)
+  // Calendarele din platforme: ICAL_IMPORT_CABANA_1=https://... (mai multe adrese separate prin virgulă)
   const imports = CABINS.flatMap(c =>
     (process.env[`ICAL_IMPORT_${c.slug.toUpperCase().replaceAll('-', '_')}`] ?? '').split(',').map(u => u.trim()).filter(Boolean).map(url => ({ cabinType: c.name, url })),
   );

@@ -577,14 +577,18 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   api.post('/reservations', requireUser, (req, res) => {
     const user = currentUser(res);
     const b = body(req);
-    const stay = readStay(b, { minNights: MIN_NIGHTS, allowPast: false });
-    if (typeof stay === 'string') return fail(res, 400, stay);
+    // Cabanele sunt la fel: oaspetele alege doar perioada, așa că unitatea trimisă de browser nu contează
+    const picked = readStay({ ...b, cabinType: CABINS[0].name }, { minNights: MIN_NIGHTS, allowPast: false });
+    if (typeof picked === 'string') return fail(res, 400, picked);
 
     const phone = normalizePhone(b['phone']);
     if (!phone) return fail(res, 400, 'Introdu un număr de telefon valid, de exemplu 0722 123 456.');
 
-    // Verificarea și scrierea rulează fără pauză între ele (SQLite sincron), deci două cereri nu pot lua aceeași perioadă
-    if (conflictWith(stay, '')) return fail(res, 409, `${stay.cabinType} tocmai a fost ocupată în perioada aleasă.`);
+    // Prima cabană liberă pe tot sejurul. Căutarea și scrierea rulează fără pauză între ele (SQLite sincron),
+    // deci două cereri nu pot lua aceeași cabană în aceeași perioadă
+    const cabin = CABINS.find(c => !conflictWith({ ...picked, cabinType: c.name }, ''));
+    if (!cabin) return fail(res, 409, 'Toate cabanele sunt ocupate în perioada aleasă.');
+    const stay = { ...picked, cabinType: cabin.name };
 
     const id = randomUUID();
     db.prepare(

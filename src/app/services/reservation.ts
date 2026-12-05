@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { DEPOSIT_RATE } from '../data/cabins';
+import { CABIN_TYPE, CABINS, DEPOSIT_RATE } from '../data/cabins';
 import { Result, request } from './request';
 
 export { DEPOSIT_RATE };
@@ -121,7 +121,9 @@ export class ReservationService {
   // ==========================================
   // VERIFICĂRI ÎN PAGINĂ (serverul le reface oricum)
   // ==========================================
+  /** Pentru tipul de cabană ajunge ca una dintre cabane să fie liberă pe tot sejurul, ca la server. */
   checkAvailability(cabinType: string, checkIn: string, checkOut: string): boolean {
+    if (cabinType === CABIN_TYPE.name) return CABINS.some(c => this.checkAvailability(c.name, checkIn, checkOut));
     return !this.busySignal().some(r => r.cabinType === cabinType && checkIn < r.checkOut && checkOut > r.checkIn);
   }
 

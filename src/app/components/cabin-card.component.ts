@@ -54,7 +54,7 @@ import { TPipe } from '../i18n/i18n';
         <dl class="cabin-specs">
           <div><dt>{{ 'Capacitate' | t }}</dt><dd>{{ capacity | t }}</dd></div>
           <div><dt>{{ 'Camere' | t }}</dt><dd>{{ rooms | t }}</dd></div>
-          <div><dt>{{ 'Suprafață' | t }}</dt><dd>{{ size | t }}</dd></div>
+          <div><dt>{{ 'Paturi' | t }}</dt><dd>{{ beds | t }}</dd></div>
         </dl>
 
         <div class="card-footer">
@@ -68,6 +68,9 @@ import { TPipe } from '../i18n/i18n';
     </article>
   `,
   styles: [`
+    /* Cardul se așază după lățimea lui, nu a ecranului: lat, galeria stă lângă detalii */
+    :host { display: block; container-type: inline-size; }
+
     .cabin-card {
       position: relative;
       display: flex;
@@ -77,10 +80,10 @@ import { TPipe } from '../i18n/i18n';
       background: var(--surface, #14100E);
       border: 1px solid var(--hairline, rgba(255,255,255,0.07));
       border-radius: var(--r-lg, 12px);
-      transition: border-color 0.3s ease, transform 0.3s ease;
+      transition: border-color 0.3s ease;
     }
 
-    .cabin-card:hover { transform: translateY(-3px); border-color: var(--hairline-hi, rgba(255,255,255,0.12)); }
+    .cabin-card:hover { border-color: var(--hairline-hi, rgba(255,255,255,0.12)); }
 
     /* ---------- Galerie cu swipe ---------- */
     .gallery { position: relative; }
@@ -194,7 +197,6 @@ import { TPipe } from '../i18n/i18n';
 
     /* Pe ecran tactil nu există hover: săgețile se văd mereu, mari cât un deget, iar cardul nu „sare" după atingere */
     @media (hover: none) {
-      .cabin-card:hover { transform: none; }
       .cabin-card:hover .slide-label { opacity: 0; transform: translateY(4px); }
     }
     @media (pointer: coarse) {
@@ -224,34 +226,24 @@ import { TPipe } from '../i18n/i18n';
       font-size: 14px;
       line-height: 1.65;
       margin: 0 0 20px 0;
-      flex-grow: 1;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      max-width: 52ch;
     }
 
-    .cabin-specs {
-      display: grid;
-      /* Coloanele cât conținutul: „3 dormitoare” nu se rupe pe două rânduri când trei carduri stau pe un laptop de 1024px */
-      grid-template-columns: repeat(3, auto);
+    /* Câte un rând pe caracteristică: eticheta în stânga, valoarea în dreapta */
+    .cabin-specs { margin: 0 0 24px 0; }
+
+    .cabin-specs div {
+      display: flex;
       justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 20px 0;
-      padding-top: 16px;
+      align-items: baseline;
+      gap: 16px;
+      padding: 11px 0;
       border-top: 1px solid var(--hairline-soft, rgba(255,255,255,0.045));
     }
 
-    .cabin-specs dt {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--dim, #6F6862);
-      margin-bottom: 4px;
-    }
+    .cabin-specs dt { font-size: 13.5px; color: var(--dim, #6F6862); }
 
-    .cabin-specs dd { margin: 0; font-size: 13.5px; color: var(--bone, #DCD5CD); }
+    .cabin-specs dd { margin: 0; font-size: 14px; color: var(--bone, #DCD5CD); text-align: right; }
 
     .card-footer {
       display: flex;
@@ -287,22 +279,26 @@ import { TPipe } from '../i18n/i18n';
       font-family: var(--font-body, sans-serif);
       font-size: 13.5px;
       font-weight: 600;
-      color: var(--ember-text, #C99464);
-      background: transparent;
-      border: 1px solid var(--hairline-hi, rgba(255,255,255,0.12));
+      color: var(--on-ember, #F7F3EE);
+      background: var(--ember, #A0602F);
+      border: 1px solid var(--ember, #A0602F);
       border-radius: var(--r-sm, 6px);
       cursor: pointer;
-      transition: gap 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      transition: gap 0.25s ease, filter 0.2s ease;
     }
 
-    .card-cta:hover {
-      gap: 10px;
-      background: var(--ember, #A0602F);
-      border-color: var(--ember, #A0602F);
-      color: var(--on-ember, #F7F3EE);
-    }
+    .card-cta:hover { gap: 10px; filter: brightness(1.1); }
 
     .card-cta:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
+
+    @container (min-width: 760px) {
+      .cabin-card { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+      .card-details { padding: 40px 40px 36px; justify-content: center; }
+      h3 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 14px; }
+      .description { font-size: 15.5px; margin-bottom: 32px; }
+      .price { font-size: 32px; font-variant-numeric: tabular-nums; }
+      .card-cta { min-height: 48px; padding: 12px 22px; font-size: 15px; }
+    }
 
     /* Pe touch, săgețile stau ascunse — swipe-ul e suficient */
     @media (hover: none) {
@@ -321,7 +317,7 @@ export class CabinCardComponent {
   @Input({ required: true }) images: CabinImage[] = [];
   @Input({ required: true }) capacity!: string;
   @Input({ required: true }) rooms!: string;
-  @Input({ required: true }) size!: string;
+  @Input({ required: true }) beds!: string;
   @Input({ required: true }) description!: string;
 
   @Output() cardClicked = new EventEmitter<string>();

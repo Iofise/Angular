@@ -5,7 +5,7 @@ import { RouterModule, Router } from '@angular/router';
 
 import { CabinCardComponent } from '../../components/cabin-card.component';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
-import { CABINS, MIN_PRICE, SITE_PHOTOS } from '../../data/cabins';
+import { CABIN_TYPE, SITE_PHOTOS } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
@@ -104,7 +104,7 @@ export class Landing {
       image: '__APP_URL__/images/og.jpg',
       address: { '@type': 'PostalAddress', addressLocality: 'Bran', addressRegion: 'Brașov', addressCountry: 'RO' },
       geo: { '@type': 'GeoCoordinates', latitude: 45.5149, longitude: 25.3671 },
-      priceRange: `de la ${MIN_PRICE} lei pe noapte`,
+      priceRange: `${CABIN_TYPE.price} lei pe noapte`,
     });
     this.doc.head.appendChild(data);
   }
@@ -119,10 +119,8 @@ export class Landing {
     main?.scrollIntoView();
   }
 
-  /** Unitățile vin din sursa unică. */
-  cabins = CABINS;
-
-  readonly minPrice = MIN_PRICE;
+  /** Cele trei cabane sunt la fel, așa că pagina arată un singur card. */
+  readonly cabin = CABIN_TYPE;
 
   amenityGroups: AmenityGroup[] = [
     {

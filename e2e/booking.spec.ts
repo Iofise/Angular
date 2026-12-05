@@ -37,14 +37,14 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await expect(page).toHaveURL(/\/client$/);
 
   // Rezervare: două nopți în calendar, telefon, plata la sosire
-  await page.getByRole('button', { name: `Tiny House ${iso(3)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Tiny House ${iso(4)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(3)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(4)}`, exact: true }).click();
   await page.getByLabel('Telefon').fill('0722 123 456');
   await page.getByRole('button', { name: /Plata la sosire/ }).click();
   await page.getByRole('button', { name: 'Trimite cererea' }).click();
 
-  // Doar rândul din istoric: rândul din calendar conține și el numele cabanei
-  const row = page.locator('tr.ant-table-row', { hasText: 'Tiny House' });
+  // Rândul din istoric arată cabana primită (prima liberă), nu tipul ales în calendar
+  const row = page.locator('tr.ant-table-row', { hasText: /Cabana [123]/ });
   await expect(row).toContainText('În Așteptare');
 
   // Avansul: suma o stabilește serverul
@@ -73,7 +73,7 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await expect(page).toHaveURL(/\/admin$/);
 
   const adminRow = page.locator('tr.ant-table-row', { hasText: 'Ana Booking' });
-  await expect(adminRow).toContainText('Tiny House');
+  await expect(adminRow).toContainText(/Cabana [123]/);
   await expect(adminRow.getByRole('link', { name: '0722123456' })).toBeVisible();
   await expect(adminRow).toContainText('Avans achitat');
 });

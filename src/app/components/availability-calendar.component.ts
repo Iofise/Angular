@@ -1,6 +1,6 @@
-import { Component, DestroyRef, EventEmitter, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ReservationService } from '../services/reservation';
-import { CABINS, Cabin, MIN_NIGHTS } from '../data/cabins';
+import { CABIN_TYPE, CABINS, Cabin, MIN_NIGHTS } from '../data/cabins';
 import { LeiPipe } from '../pipes/lei.pipe';
 import { I18n, TPipe } from '../i18n/i18n';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -81,7 +81,7 @@ const DAYS_NARROW = 7;
           </thead>
 
           <tbody role="rowgroup">
-            @for (cabin of cabins; track cabin.name) {
+            @for (cabin of rows(); track cabin.name) {
               <tr role="row">
                 <th class="cal-row-head" role="rowheader">
                   <span class="row-name">{{ cabin.name }}</span>
@@ -356,8 +356,9 @@ export class AvailabilityCalendarComponent {
   readonly span = signal(DAYS_WIDE);
   readonly minNights = MIN_NIGHTS;
 
-  /** Unitățile vin din sursa unică — niciun preț duplicat aici. */
-  readonly cabins: Cabin[] = CABINS;
+  /** Clientul vede un singur rând pentru cabanele la fel (ocupat doar când sunt toate ocupate); adminul vede fiecare cabană. */
+  @Input() pooled = false;
+  rows(): Omit<Cabin, 'slug'>[] { return this.pooled ? [CABIN_TYPE] : CABINS; }
 
   @Output() rangeChange = new EventEmitter<RangeSelection | null>();
 
@@ -420,6 +421,8 @@ export class AvailabilityCalendarComponent {
         cursor = this.addDays(cursor, 1);
       }
     }
+    const sets = CABINS.map(c => map[c.name] ?? new Set<string>());
+    map[CABIN_TYPE.name] = new Set([...sets[0]].filter(day => sets.every(set => set.has(day))));
     return map;
   });
 
@@ -437,7 +440,7 @@ export class AvailabilityCalendarComponent {
     return 'free';
   }
 
-  onCell(cabin: Cabin, iso: string): void {
+  onCell(cabin: Omit<Cabin, 'slug'>, iso: string): void {
     const sel = this.selection();
 
     if (!sel || sel.cabin !== cabin.name || sel.end || iso <= sel.start) {
@@ -502,6 +505,8 @@ export class AvailabilityCalendarComponent {
   }
 
   private hasBusyBetween(cabin: string, start: string, end: string): boolean {
+    // O zi cu o cabană liberă nu ajunge: oaspetele stă tot sejurul în aceeași cabană
+    if (cabin === CABIN_TYPE.name) return CABINS.every(c => this.hasBusyBetween(c.name, start, end));
     const set = this.busy()[cabin];
     if (!set) return false;
     let cursor = this.startOfDay(new Date(start));

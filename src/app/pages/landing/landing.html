@@ -62,9 +62,9 @@
       </div>
 
       <dl class="hero-facts">
-        <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ '2 – 6 persoane' | t }}</dd></div>
+        <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ 'până la 3 persoane' | t }}</dd></div>
         <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
-        <div><dt>{{ 'Preț / noapte' | t }}</dt><dd>{{ 'de la' | t }} {{ minPrice | lei }}</dd></div>
+        <div><dt>{{ 'Preț / noapte' | t }}</dt><dd>{{ cabin.price | lei }}</dd></div>
       </dl>
     </div>
     </app-cabin-story>
@@ -75,27 +75,23 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>{{ 'Unitățile noastre' | t }}</h2>
+          <h2>{{ 'Cabanele' | t }}</h2>
         </div>
         <p class="section-head-right">
-          {{ 'Prețul pe noapte include curățenia, lemnele și parcarea. Sejurul minim e de două nopți.' | t }}
+          {{ 'Sunt trei cabane la fel, fiecare cu balconul ei. Parcarea e gratuită, iar sejurul minim e de două nopți.' | t }}
         </p>
       </div>
 
-      <div class="cabins-grid">
-        @for (cabin of cabins; track cabin.name) {
-          <app-cabin-card
-            [title]="cabin.name"
-            [price]="cabin.price"
-            [images]="cabin.images"
-            [capacity]="cabin.capacity"
-            [rooms]="cabin.rooms"
-            [size]="cabin.size"
-            [description]="cabin.description"
-            (cardClicked)="handleCardClick($event)">
-          </app-cabin-card>
-        }
-      </div>
+      <app-cabin-card
+        [title]="cabin.name"
+        [price]="cabin.price"
+        [images]="cabin.images"
+        [capacity]="cabin.capacity"
+        [rooms]="cabin.rooms"
+        [beds]="cabin.beds"
+        [description]="cabin.description"
+        (cardClicked)="handleCardClick($event)">
+      </app-cabin-card>
     </div>
   </section>
 
@@ -181,7 +177,7 @@
       <div class="about-layout">
         <figure class="about-image">
           <img [src]="aboutImage" [alt]="'Arhitectura cabanelor' | t" loading="lazy" />
-          <figcaption>{{ 'A-Frame Panoramic, văzut dinspre potecă' | t }}</figcaption>
+          <figcaption>{{ 'Cabana A-frame, văzută dinspre potecă' | t }}</figcaption>
         </figure>
 
         <div class="about-text">

@@ -20,7 +20,7 @@ test('landing în engleză: limba, prețurile în euro, alegerea se păstrează 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Three cabins at the edge of the forest, in the Carpathians');
-  await expect(page.locator('.hero-facts')).toContainText(/from 640 RON \(≈ €128\)/);
+  await expect(page.locator('.hero-facts')).toContainText('1,000 RON (≈ €200)');
   await expect(page.locator('app-cabin-card').first()).toContainText('Book');
   await audit(page, 'landing EN');
 
@@ -56,16 +56,16 @@ test('paginile de cont în engleză, mesajele serverului în engleză, panoul de
   await signUpClient(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Welcome, Ana');
   const booked = await page.request.post('/api/reservations', {
-    data: { cabinType: 'Tiny House', checkIn: iso(60), checkOut: iso(62), guests: 2, phone: '0722 123 456' },
+    data: { checkIn: iso(60), checkOut: iso(62), guests: 2, phone: '0722 123 456' },
   });
   expect(booked.status()).toBe(201);
   const tooShort = await page.request.post('/api/reservations', {
-    data: { cabinType: 'Tiny House', checkIn: iso(70), checkOut: iso(71), guests: 2, phone: '0722 123 456' },
+    data: { checkIn: iso(70), checkOut: iso(71), guests: 2, phone: '0722 123 456' },
   });
   expect((await tooShort.json()).message).toBe('The minimum stay is 2 nights.');
 
   await page.goto('/client');
-  const row = page.locator('tr.ant-table-row', { hasText: 'Tiny House' });
+  const row = page.locator('tr.ant-table-row', { hasText: /Cabana [123]/ });
   await expect(row).toContainText('Pending');
   await expect(row).toContainText('Unpaid');
   await expect(row).toContainText(/RON \(≈ €/);
@@ -77,8 +77,8 @@ test('paginile de cont în engleză, mesajele serverului în engleză, panoul de
 
   // Alegerea perioadei din calendar: rezumatul și butoanele în engleză
   await page.goto('/client');
-  await page.getByRole('button', { name: `Tiny House ${iso(10)}` }).click();
-  await page.getByRole('button', { name: `Tiny House ${iso(12)}` }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(10)}` }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(12)}` }).click();
   await expect(page.locator('.summary-card')).toContainText(/3 nights/);
   await expect(page.locator('.summary-card')).toContainText('Pay on arrival');
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeVisible();
@@ -110,10 +110,10 @@ test('calendar iCal: linkul de export al unei cabane apare în panou și răspun
   await expect(page.locator('.cal-legend')).toContainText('Liber');
   await audit(page, 'admin calendar și calendar extern');
 
-  const link = page.getByLabel('Tiny House', { exact: true });
+  const link = page.getByLabel('Cabana 1', { exact: true });
   await expect(link).toBeVisible();
   const url = await link.inputValue();
-  expect(url).toMatch(/\/api\/ical\/tiny-house\.ics\?key=[0-9a-f]{32}$/);
+  expect(url).toMatch(/\/api\/ical\/cabana-1\.ics\?key=[0-9a-f]{32}$/);
 
   const feed = await request.get(url);
   expect(feed.status()).toBe(200);

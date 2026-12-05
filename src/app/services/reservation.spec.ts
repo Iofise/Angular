@@ -3,13 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { CABIN_TYPE } from '../data/cabins';
 import { Reservation, ReservationService } from './reservation';
 
 const RESERVATION: Reservation = {
   id: '6ebc6505-571f-4413-a56e-5ebb5a902149',
   clientName: 'Ana Test',
   clientEmail: 'ana@test.ro',
-  cabinType: 'Tiny House',
+  cabinType: 'Cabana 1',
   checkIn: '2027-01-10',
   checkOut: '2027-01-12',
   guests: 2,
@@ -80,7 +81,7 @@ describe('ReservationService', () => {
     expect(service.availabilityFailed()).toBeTrue();
 
     const retry = service.loadAvailability();
-    http.expectOne('/api/availability').flush([{ cabinType: 'Tiny House', checkIn: '2027-01-10', checkOut: '2027-01-12' }]);
+    http.expectOne('/api/availability').flush([{ cabinType: 'Cabana 1', checkIn: '2027-01-10', checkOut: '2027-01-12' }]);
     await retry;
     expect(service.availabilityFailed()).toBeFalse();
     expect(service.busySignal().length).toBe(1);
@@ -97,11 +98,23 @@ describe('ReservationService', () => {
   });
 
   it('treats a stay that starts on the departure day as free, and an overlap as busy', () => {
-    service.busySignal.set([{ cabinType: 'Tiny House', checkIn: '2027-01-10', checkOut: '2027-01-12' }]);
+    service.busySignal.set([{ cabinType: 'Cabana 1', checkIn: '2027-01-10', checkOut: '2027-01-12' }]);
 
-    expect(service.checkAvailability('Tiny House', '2027-01-12', '2027-01-14')).toBeTrue();
-    expect(service.checkAvailability('Tiny House', '2027-01-11', '2027-01-13')).toBeFalse();
-    expect(service.checkAvailability('Cabana Modernă', '2027-01-11', '2027-01-13')).toBeTrue();
+    expect(service.checkAvailability('Cabana 1', '2027-01-12', '2027-01-14')).toBeTrue();
+    expect(service.checkAvailability('Cabana 1', '2027-01-11', '2027-01-13')).toBeFalse();
+    expect(service.checkAvailability('Cabana 2', '2027-01-11', '2027-01-13')).toBeTrue();
+  });
+
+  it('treats the cabin type as free while one cabin is free for the whole stay', () => {
+    service.busySignal.set([
+      { cabinType: 'Cabana 1', checkIn: '2027-01-10', checkOut: '2027-01-12' },
+      { cabinType: 'Cabana 2', checkIn: '2027-01-12', checkOut: '2027-01-14' },
+      { cabinType: 'Cabana 3', checkIn: '2027-01-10', checkOut: '2027-01-14' },
+    ]);
+
+    // Fiecare noapte are o cabană liberă, dar niciuna nu e liberă pe tot sejurul
+    expect(service.checkAvailability(CABIN_TYPE.name, '2027-01-11', '2027-01-13')).toBeFalse();
+    expect(service.checkAvailability(CABIN_TYPE.name, '2027-01-12', '2027-01-14')).toBeTrue();
   });
 
   it('keeps a cancelled request in the list, marked as cancelled', async () => {

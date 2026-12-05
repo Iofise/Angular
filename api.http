@@ -29,12 +29,12 @@ GET {{host}}/api/availability
 GET {{host}}/api/reservations
 Cookie: sid={{sid}}
 
-### Rezervare nouă (client). Telefonul e obligatoriu; prețul și emailul le stabilește serverul.
+### Rezervare nouă (client). Telefonul e obligatoriu; prețul, emailul și cabana (prima liberă) le stabilește serverul.
 POST {{host}}/api/reservations
 Content-Type: application/json
 Cookie: sid={{sid}}
 
-{ "cabinType": "Tiny House", "checkIn": "2027-03-10", "checkOut": "2027-03-12", "guests": 2, "phone": "0722 123 456" }
+{ "checkIn": "2027-03-10", "checkOut": "2027-03-12", "guests": 2, "phone": "0722 123 456" }
 
 ### Toate rezervările (doar admin; un client primește 403)
 GET {{host}}/api/admin/reservations

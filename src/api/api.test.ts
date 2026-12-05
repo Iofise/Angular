@@ -79,7 +79,7 @@ async function startServer(extra: Partial<ApiOptions> = {}) {
   const book = (cookie: string, from = 10, nights = 2, extra: Record<string, unknown> = {}) =>
     call('POST', '/reservations', {
       cookie,
-      body: { cabinType: 'Cabana Modernă', checkIn: daysFromNow(from), checkOut: daysFromNow(from + nights), guests: 2, phone: '0722 123 456', ...extra },
+      body: { checkIn: daysFromNow(from), checkOut: daysFromNow(from + nights), guests: 2, phone: '0722 123 456', ...extra },
     });
 
   return { db, mails, call, login, signUp, book, linkToken, icalSync: router.icalSync, close: () => new Promise(resolve => server.close(resolve)) };
@@ -110,7 +110,7 @@ describe('fără sesiune', () => {
     const admin = await s.login(ADMIN.email, ADMIN.password);
     await s.call('POST', '/admin/reservations', {
       cookie: admin,
-      body: { clientName: 'Ion Pop', cabinType: 'Tiny House', checkIn: daysFromNow(3), checkOut: daysFromNow(5), guests: 2, price: 900, status: 'Confirmat' },
+      body: { clientName: 'Ion Pop', cabinType: 'Cabana 3', checkIn: daysFromNow(3), checkOut: daysFromNow(5), guests: 2, price: 900, status: 'Confirmat' },
     });
     const res = await s.call('GET', '/availability');
     assert.equal(res.status, 200);
@@ -167,7 +167,7 @@ describe('rezervarea altui client', () => {
 
   test('serverul ignoră prețul, emailul, starea și plata trimise de browser', () => {
     assert.match(anaReservation.id, UUID);
-    assert.equal(anaReservation.price, 2 * 1650);
+    assert.equal(anaReservation.price, 2 * 1000);
     assert.equal(anaReservation.clientEmail, 'ana@test.ro');
     assert.equal(anaReservation.status, 'În Așteptare');
     assert.equal((anaReservation as unknown as { amountPaid: number }).amountPaid, 0);
@@ -188,26 +188,46 @@ describe('rezervarea altui client', () => {
     assert.equal(row.amountPaid, 0);
   });
 
-  test('perioada ocupată nu poate fi rezervată din nou', async () => {
-    assert.equal((await s.book(bob, 11, 2)).status, 409);
+  test('trei rezervări în aceleași nopți primesc cabane diferite, a patra e refuzată', async () => {
+    const second = await s.book(bob, 11, 2, { cabinType: 'Cabana 1' });
+    const third = await s.book(bob, 10, 2);
+    assert.deepEqual([anaReservation, second.body, third.body].map(r => (r as { cabinType: string }).cabinType), ['Cabana 1', 'Cabana 2', 'Cabana 3']);
+    const fourth = await s.book(bob, 11, 2);
+    assert.equal(fourth.status, 409);
+    assert.match(fourth.body.message, /Toate cabanele sunt ocupate/);
+  });
+
+  test('o cabană liberă doar pe bucăți nu ajunge: oaspetele stă tot sejurul în aceeași cabană', async () => {
+    const admin = await s.login(ADMIN.email, ADMIN.password);
+    const block = (cabinType: string, from: number, to: number) => s.call('POST', '/admin/reservations', {
+      cookie: admin,
+      body: { clientName: 'Telefon', cabinType, checkIn: daysFromNow(from), checkOut: daysFromNow(to), guests: 2, price: 1, status: 'Confirmat' },
+    });
+    assert.equal((await block('Cabana 1', 60, 63)).status, 201);
+    assert.equal((await block('Cabana 2', 63, 66)).status, 201);
+    assert.equal((await block('Cabana 3', 60, 66)).status, 201);
+    // Fiecare noapte are o cabană liberă, dar niciuna nu e liberă de pe 61 până pe 65
+    assert.equal((await s.book(bob, 61, 4)).status, 409);
+    const fits = await s.book(bob, 63, 2);
+    assert.equal(fits.status, 201);
+    assert.equal(fits.body.cabinType, 'Cabana 1');
   });
 
   test('date invalide, sejur prea scurt și prea mulți oaspeți sunt refuzate', async () => {
     assert.equal((await s.book(bob, -5, 2)).status, 400);
     assert.equal((await s.book(bob, 30, 1)).status, 400);
     assert.equal((await s.book(bob, 30, 2, { guests: 7 })).status, 400);
-    assert.equal((await s.book(bob, 30, 2, { cabinType: '__proto__' })).status, 400);
     assert.equal((await s.book(bob, 30, 2, { checkIn: '2026-02-30' })).status, 400);
   });
 
   test('plata: suma o calculează serverul și nu se poate plăti de două ori', async () => {
     const deposit = await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'deposit', amount: 1 } });
     assert.equal(deposit.status, 200, deposit.text);
-    assert.equal(deposit.body.reservation.amountPaid, Math.round(3300 * 0.3));
+    assert.equal(deposit.body.reservation.amountPaid, Math.round(2000 * 0.3));
     assert.equal((await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'deposit' } })).status, 409);
 
     const full = await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'full' } });
-    assert.equal(full.body.reservation.amountPaid, 3300);
+    assert.equal(full.body.reservation.amountPaid, 2000);
     assert.equal(full.body.reservation.paymentStatus, 'Achitat integral');
     assert.equal((await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 409);
   });
@@ -226,9 +246,15 @@ describe('rezervarea altui client', () => {
 
     const overlap = await s.call('POST', '/admin/reservations', {
       cookie: admin,
-      body: { clientName: 'Walk-in', cabinType: 'Cabana Modernă', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, price: 100, status: 'Confirmat' },
+      body: { clientName: 'Walk-in', cabinType: 'Cabana 1', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, price: 100, status: 'Confirmat' },
     });
     assert.equal(overlap.status, 409);
+
+    const unknown = await s.call('POST', '/admin/reservations', {
+      cookie: admin,
+      body: { clientName: 'Walk-in', cabinType: '__proto__', checkIn: daysFromNow(80), checkOut: daysFromNow(82), guests: 2, price: 100, status: 'Confirmat' },
+    });
+    assert.equal(unknown.status, 400);
   });
 });
 
@@ -404,7 +430,7 @@ describe('telefon și emailuri de stare', () => {
 
   test('rezervarea adăugată de admin, fără cont de client, nu trimite emailuri', async () => {
     const before = s.mails.length;
-    const body = { clientName: 'Ion Pop', cabinType: 'Tiny House', checkIn: daysFromNow(40), checkOut: daysFromNow(42), guests: 2, price: 900, status: 'Confirmat' };
+    const body = { clientName: 'Ion Pop', cabinType: 'Cabana 3', checkIn: daysFromNow(40), checkOut: daysFromNow(42), guests: 2, price: 900, status: 'Confirmat' };
 
     const created = await s.call('POST', '/admin/reservations', { cookie: admin, body });
     assert.equal(created.status, 201);
@@ -414,7 +440,7 @@ describe('telefon și emailuri de stare', () => {
   });
 
   test('telefonul adminului e opțional, dar dacă e dat trebuie să fie valid', async () => {
-    const body = { clientName: 'Ion Pop', cabinType: 'Tiny House', checkIn: daysFromNow(50), checkOut: daysFromNow(52), guests: 2, price: 900, status: 'Confirmat' };
+    const body = { clientName: 'Ion Pop', cabinType: 'Cabana 3', checkIn: daysFromNow(50), checkOut: daysFromNow(52), guests: 2, price: 900, status: 'Confirmat' };
     assert.equal((await s.call('POST', '/admin/reservations', { cookie: admin, body: { ...body, phone: 'abc' } })).status, 400);
     const ok = await s.call('POST', '/admin/reservations', { cookie: admin, body: { ...body, phone: '0733 111 222' } });
     assert.equal(ok.status, 201);
@@ -493,7 +519,7 @@ describe('plata cu cardul (Stripe)', () => {
   before(async () => {
     s = await startServer({ simulatePayments: false, stripe: { secretKey: 'sk_test_x', webhookSecret: SECRET, fetch: fakeFetch } });
     ana = await s.signUp('Ana', 'ana@test.ro');
-    res = (await s.book(ana, 10, 2)).body; // 3300 lei
+    res = (await s.book(ana, 10, 2)).body; // 2000 lei
   });
   after(() => s.close());
 
@@ -506,7 +532,7 @@ describe('plata cu cardul (Stripe)', () => {
     const sent = sessions.at(-1)!;
     assert.equal(sent.url, 'https://api.stripe.com/v1/checkout/sessions');
     assert.equal(sent.headers['Authorization'], 'Bearer sk_test_x');
-    assert.equal(sent.form.get('line_items[0][price_data][unit_amount]'), String(990 * 100));
+    assert.equal(sent.form.get('line_items[0][price_data][unit_amount]'), String(600 * 100));
     assert.equal(sent.form.get('line_items[0][price_data][currency]'), 'ron');
     assert.equal(sent.form.get('metadata[reservationId]'), res.id);
     assert.equal(sent.form.get('success_url'), 'http://localhost:4200/client?paid=1');
@@ -528,7 +554,7 @@ describe('plata cu cardul (Stripe)', () => {
   });
 
   test('webhook cu semnătură lipsă, greșită, veche sau pe alt corp e refuzat', async () => {
-    const payload = event('checkout.session.completed', paidSession('cs_a', 990));
+    const payload = event('checkout.session.completed', paidSession('cs_a', 600));
     assert.equal((await webhook(payload)).status, 400);
     assert.equal((await webhook(payload, sign(payload, 'whsec_altul'))).status, 400);
     assert.equal((await webhook(payload, sign(payload, SECRET, Math.floor(Date.now() / 1000) - 3600))).status, 400);
@@ -538,14 +564,14 @@ describe('plata cu cardul (Stripe)', () => {
   });
 
   test('plata confirmată se înregistrează o singură dată, chiar dacă webhook-ul vine de mai multe ori', async () => {
-    const payload = event('checkout.session.completed', paidSession('cs_dep', 990));
+    const payload = event('checkout.session.completed', paidSession('cs_dep', 600));
     assert.equal((await webhook(payload, sign(payload))).status, 200);
     assert.equal((await webhook(payload, sign(payload))).status, 200);
-    const later = event('checkout.session.async_payment_succeeded', paidSession('cs_dep', 990));
+    const later = event('checkout.session.async_payment_succeeded', paidSession('cs_dep', 600));
     assert.equal((await webhook(later, sign(later))).status, 200);
 
     const row = await reservation();
-    assert.equal(row.amountPaid, 990);
+    assert.equal(row.amountPaid, 600);
     assert.equal(row.paymentStatus, 'Avans achitat');
     assert.match(row.paymentRef, /^AV-[0-9A-F]{10}$/);
     assert.equal(s.mails.filter(m => m.subject === 'Am primit plata ta' && m.to === 'ana@test.ro').length, 1);
@@ -566,11 +592,11 @@ describe('plata cu cardul (Stripe)', () => {
     const other = event('charge.refunded', paidSession('cs_other', 500));
     assert.equal((await webhook(other, sign(other))).status, 200);
     mock.restoreAll();
-    assert.equal((await reservation()).amountPaid, 990);
+    assert.equal((await reservation()).amountPaid, 600);
   });
 
   test('restul plătit ulterior închide rezervarea, iar o plată în plus nu depășește totalul', async () => {
-    const rest = event('checkout.session.completed', paidSession('cs_rest', 2310, { metadata: { reservationId: res.id, kind: 'full' } }));
+    const rest = event('checkout.session.completed', paidSession('cs_rest', 1400, { metadata: { reservationId: res.id, kind: 'full' } }));
     assert.equal((await webhook(rest, sign(rest))).status, 200);
     assert.equal((await reservation()).paymentStatus, 'Achitat integral');
 
@@ -578,7 +604,7 @@ describe('plata cu cardul (Stripe)', () => {
     const extra = event('checkout.session.completed', paidSession('cs_extra', 100));
     assert.equal((await webhook(extra, sign(extra))).status, 200);
     mock.restoreAll();
-    assert.equal((await reservation()).amountPaid, 3300);
+    assert.equal((await reservation()).amountPaid, 2000);
     assert.equal((await s.call('POST', `/reservations/${res.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 409);
   });
 });
@@ -633,7 +659,7 @@ describe('calendar iCal (Airbnb, Booking.com)', () => {
     s = await startServer({
       ical: {
         secret: SECRET,
-        imports: [{ cabinType: 'Tiny House', url: AIRBNB }],
+        imports: [{ cabinType: 'Cabana 1', url: AIRBNB }],
         fetch: async () => new Response(remote.body, { status: remote.status }),
       },
     });
@@ -654,7 +680,7 @@ describe('calendar iCal (Airbnb, Booking.com)', () => {
     const cancelled = (await s.book(ana, 30, 2)).body;
     assert.equal((await s.call('DELETE', `/reservations/${cancelled.id}`, { cookie: ana })).status, 200);
 
-    const feed = await s.call('GET', await feedPath('cabana-moderna'));
+    const feed = await s.call('GET', await feedPath('cabana-1'));
     assert.equal(feed.status, 200);
     assert.match(feed.text, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
     assert.ok(feed.text.endsWith('END:VCALENDAR\r\n'));
@@ -665,11 +691,11 @@ describe('calendar iCal (Airbnb, Booking.com)', () => {
   });
 
   test('fără cheia corectă linkul nu există, iar cheia unei cabane nu deschide altă cabană', async () => {
-    const path = await feedPath('cabana-moderna');
+    const path = await feedPath('cabana-1');
     const key = new URLSearchParams(path.split('?')[1]).get('key');
-    assert.equal((await s.call('GET', '/ical/cabana-moderna.ics')).status, 404);
-    assert.equal((await s.call('GET', '/ical/cabana-moderna.ics?key=gresit')).status, 404);
-    assert.equal((await s.call('GET', `/ical/tiny-house.ics?key=${key}`)).status, 404);
+    assert.equal((await s.call('GET', '/ical/cabana-1.ics')).status, 404);
+    assert.equal((await s.call('GET', '/ical/cabana-1.ics?key=gresit')).status, 404);
+    assert.equal((await s.call('GET', `/ical/cabana-2.ics?key=${key}`)).status, 404);
     assert.equal((await s.call('GET', `/ical/nu-exista.ics?key=${key}`)).status, 404);
   });
 
@@ -685,8 +711,8 @@ describe('calendar iCal (Airbnb, Booking.com)', () => {
       const admin = await off.login(ADMIN.email, ADMIN.password);
       const { body } = await off.call('GET', '/admin/ical', { cookie: admin });
       assert.deepEqual({ enabled: body.enabled, feeds: body.feeds }, { enabled: false, feeds: [] });
-      assert.equal((await off.call('GET', '/ical/tiny-house.ics?key=')).status, 404);
-      assert.equal((await off.call('GET', '/ical/tiny-house.ics?key=undefined')).status, 404);
+      assert.equal((await off.call('GET', '/ical/cabana-1.ics?key=')).status, 404);
+      assert.equal((await off.call('GET', '/ical/cabana-1.ics?key=undefined')).status, 404);
     } finally {
       await off.close();
     }
@@ -718,23 +744,23 @@ describe('calendar iCal (Airbnb, Booking.com)', () => {
     await s.icalSync.run();
 
     const busy = (await s.call('GET', '/availability')).body as { cabinType: string; checkIn: string; checkOut: string }[];
-    assert.ok(busy.some(b => b.cabinType === 'Tiny House' && b.checkIn === daysFromNow(20) && b.checkOut === daysFromNow(23)));
-    assert.ok(busy.some(b => b.cabinType === 'Tiny House' && b.checkIn === daysFromNow(40) && b.checkOut === daysFromNow(41)), 'fără DTEND: o zi');
+    assert.ok(busy.some(b => b.cabinType === 'Cabana 1' && b.checkIn === daysFromNow(20) && b.checkOut === daysFromNow(23)));
+    assert.ok(busy.some(b => b.cabinType === 'Cabana 1' && b.checkIn === daysFromNow(40) && b.checkOut === daysFromNow(41)), 'fără DTEND: o zi');
 
     const ana = await s.signUp('Dana', 'dana@test.ro');
-    const over = await s.book(ana, 21, 2, { cabinType: 'Tiny House' });
-    assert.equal(over.status, 409);
-    assert.equal((await s.book(ana, 23, 2, { cabinType: 'Tiny House' })).status, 201, 'sosirea chiar în ziua plecării lor e liberă');
-    assert.equal((await s.book(ana, 21, 2, { cabinType: 'Cabana Modernă' })).status, 201, 'alte cabane nu sunt atinse');
+    const over = await s.book(ana, 21, 2);
+    assert.equal(over.status, 201);
+    assert.equal(over.body.cabinType, 'Cabana 2', 'cabana ocupată în Airbnb nu primește oaspeți peste zilele de acolo');
+    assert.equal((await s.book(ana, 23, 2)).body.cabinType, 'Cabana 1', 'sosirea chiar în ziua plecării lor e liberă');
 
     const admin = await s.login(ADMIN.email, ADMIN.password);
     const manual = await s.call('POST', '/admin/reservations', {
-      cookie: admin, body: { clientName: 'Telefon', cabinType: 'Tiny House', checkIn: daysFromNow(19), checkOut: daysFromNow(21), guests: 2, price: 1000, status: 'Confirmat' },
+      cookie: admin, body: { clientName: 'Telefon', cabinType: 'Cabana 1', checkIn: daysFromNow(19), checkOut: daysFromNow(21), guests: 2, price: 1000, status: 'Confirmat' },
     });
     assert.equal(manual.status, 409);
     assert.match(manual.body.message, /calendarul extern/);
 
-    const feed = await s.call('GET', await feedPath('tiny-house'));
+    const feed = await s.call('GET', await feedPath('cabana-1'));
     assert.ok(!feed.text.includes(ymd(20)) && !feed.text.includes(ymd(40)), 'zilele din Airbnb nu se retrimit către Airbnb');
 
     const [status] = (await s.call('GET', '/admin/ical', { cookie: admin })).body.imports;

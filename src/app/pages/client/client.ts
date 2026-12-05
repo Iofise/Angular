@@ -201,7 +201,7 @@ export class Client implements OnInit {
     }
 
     if (!this.reservationService.checkAvailability(sel.cabin, sel.checkIn, sel.checkOut)) {
-      this.message.error(tr('{0} tocmai a fost ocupată în perioada aleasă.', sel.cabin));
+      this.message.error(tr('Toate cabanele sunt ocupate în perioada aleasă.'));
       this.selection.set(null);
       return;
     }
