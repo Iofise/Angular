@@ -12,30 +12,30 @@ export const routes: Routes = [
   },
   {
     path: 'login',
-    title: 'Autentificare | Hai la Munte',
+    title: 'Autentificare | HaiLaMunte Bran',
     loadComponent: () => import('./pages/login/login').then(m => m.Login)
   },
   {
     path: 'register',
-    title: 'Cont nou | Hai la Munte',
+    title: 'Cont nou | HaiLaMunte Bran',
     loadComponent: () => import('./pages/register/register').then(m => m.Register)
   },
   {
     path: 'forgot-password',
-    title: 'Resetare parolă | Hai la Munte',
+    title: 'Resetare parolă | HaiLaMunte Bran',
     loadComponent: () => import('./pages/forgot-password/forgot-password').then(m => m.ForgotPassword)
   },
 
   // PAGINI SECURIZATE (Cu Guard)
   {
     path: 'admin',
-    title: 'Panou de control | Hai la Munte',
+    title: 'Panou de control | HaiLaMunte Bran',
     loadComponent: () => import('./pages/admin/admin').then(m => m.Admin),
     canActivate: [authGuard]
   },
   {
     path: 'client',
-    title: 'Contul meu | Hai la Munte',
+    title: 'Contul meu | HaiLaMunte Bran',
     loadComponent: () => import('./pages/client/client').then(m => m.Client),
     canActivate: [authGuard]
   },
@@ -43,7 +43,7 @@ export const routes: Routes = [
   // Fallback pentru rute inexistente
   {
     path: '**',
-    title: 'Pagină negăsită | Hai la Munte',
+    title: 'Pagină negăsită | HaiLaMunte Bran',
     loadComponent: () => import('./pages/not-found/not-found').then(m => m.NotFound)
   }
 ];
