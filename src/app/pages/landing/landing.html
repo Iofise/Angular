@@ -8,7 +8,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="15" y2="17"></line></svg>
       </button>
 
-      <button type="button" class="logo" (click)="navigateTo('acasa')">Hai la Munte</button>
+      <button type="button" class="logo" (click)="navigateTo('acasa')"><img src="/images/hlm-logo.svg" alt="Hai la Munte" width="52" height="40" /></button>
 
       <nz-dropdown-menu #menu="nzDropdownMenu">
         <ul nz-menu>
@@ -40,11 +40,11 @@
     <!-- Un singur buton plin; contul, ieșirea din cont și contul nou sunt la un clic, în pagina contului -->
     <div class="nav-actions">
       <app-lang-switch></app-lang-switch>
-      @if (authService.getCurrentUserEmail() !== '') {
-        <a routerLink="/client" class="nav-text">{{ 'Contul meu' | t }}</a>
-      } @else {
-        <a routerLink="/login" class="nav-text">{{ 'Autentificare' | t }}</a>
-      }
+      <!-- Doar iconul; numele („Autentificare” / „Contul meu”) îl citesc cititoarele de ecran și apare la hover -->
+      @let account = (authService.getCurrentUserEmail() !== '' ? 'Contul meu' : 'Autentificare') | t;
+      <a [routerLink]="authService.getCurrentUserEmail() !== '' ? '/client' : '/login'" class="nav-account" [attr.aria-label]="account" [attr.title]="account">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"></circle><path d="M4.75 19.5c1.2-3.4 4-5.25 7.25-5.25s6.05 1.85 7.25 5.25"></path></svg>
+      </a>
       <button nz-button nzType="primary" class="nav-cta" (click)="goToDates()">{{ 'Rezervă' | t }}</button>
     </div>
   </nav>

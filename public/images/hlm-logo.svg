@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 232" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Sigla Hai la Munte în două culori ale site-ului: cupru (ember-text) și alb-mesteacăn (birch).
+       Măștile lasă o margine goală între soare, munți și brad, ca liniile să nu se atingă. -->
+  <defs>
+    <mask id="sun" maskUnits="userSpaceOnUse">
+      <rect width="300" height="232" fill="#fff"/>
+      <path d="M22 225 77 100 132 225ZM168 225 225 100 278 225ZM62 225 100 148 150 225ZM150 225 200 148 238 225ZM150 5 197 150 150 222 103 150Z" fill="#000" stroke="#000" stroke-width="21"/>
+    </mask>
+    <mask id="back" maskUnits="userSpaceOnUse">
+      <rect width="300" height="232" fill="#fff"/>
+      <path d="M62 225 100 148 150 225ZM150 225 200 148 238 225ZM150 5 197 150 150 222 103 150Z" fill="#000" stroke="#000" stroke-width="19"/>
+    </mask>
+    <mask id="front" maskUnits="userSpaceOnUse">
+      <rect width="300" height="232" fill="#fff"/>
+      <path d="M150 5 197 150 150 222 103 150Z" fill="#000" stroke="#000" stroke-width="19"/>
+    </mask>
+    <clipPath id="ring"><circle cx="150" cy="150" r="134"/></clipPath>
+  </defs>
+  <path d="M10 225a140 140 0 0 1 280 0M34 225a116 116 0 0 1 232 0M58 225a92 92 0 0 1 184 0" stroke="#C99464" stroke-width="13" mask="url(#sun)" clip-path="url(#ring)"/>
+  <g stroke="#F6F2EC" stroke-width="7">
+    <path d="M25.9 225A145 145 0 1 1 274.1 225Z"/>
+    <path d="M22 225 77 100 132 225M168 225 225 100 278 225" mask="url(#back)"/>
+    <path d="M62 225 100 148 150 225M150 225 200 148 238 225" mask="url(#front)"/>
+  </g>
+  <path d="M150 5 197 150 150 222 103 150Z" fill="#C99464"/>
+</svg>

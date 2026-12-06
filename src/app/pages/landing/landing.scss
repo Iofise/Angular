@@ -73,19 +73,30 @@ section[id] { scroll-margin-top: 90px; }
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    font-size: 18px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
-    color: var(--birch);
-    white-space: nowrap;
+    border-radius: 8px;
     user-select: none;
+
+    img { display: block; }
   }
 
-  /* Linkurile și „Autentificare” au aceeași formă: text liniștit, o pastilă discretă la hover */
+  /* Contul: doar iconul, rotund, 44px; aceeași pastilă discretă la hover ca linkurile */
+  .nav-account {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--smoke);
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover { color: var(--birch); background: rgba(255, 255, 255, 0.06); }
+    &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 2px; }
+  }
+
+  /* Linkurile: text discret, o pastilă la hover */
   .nav-links { display: flex; gap: 2px; }
 
-  .nav-links button,
-  .nav-text {
+  .nav-links button {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -775,7 +786,7 @@ footer {
     .nav-brand { gap: 2px; }
     .hamburger-icon { display: flex; }
     .nav-links { display: none; }
-    /* Comutatorul de limbă trece în meniul hamburger: pe lățimi mici nu mai încap și el, și „Autentificare” */
+    /* Comutatorul de limbă trece în meniul hamburger: pe lățimi mici nu mai încape lângă icon și „Rezervă” */
     .nav-actions app-lang-switch { display: none; }
   }
 
@@ -808,10 +819,6 @@ footer {
   footer .footer-nav { flex-direction: row; flex-wrap: wrap; column-gap: 24px; }
 }
 
-/* Pe telefon, linkul de autentificare trece în meniul din stânga: butonul principal încape pe ecran */
-@media (max-width: 480px) {
-  .navbar .nav-text { display: none; }
-}
 
 @media (max-width: 420px) {
   .hero-content .hero-actions { flex-direction: column; align-items: stretch; }
