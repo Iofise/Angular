@@ -431,6 +431,11 @@ section[id] { scroll-margin-top: 90px; }
 /* =========================================================
    6. DESPRE NOI
    ========================================================= */
+/* Cele trei locuri din evantaiul de la „De ce arată locul așa” */
+@mixin fan-front { transform: none; z-index: 3; filter: brightness(1); }
+@mixin fan-right { transform: translateX(34%) rotate(7deg) scale(0.86); z-index: 1; filter: brightness(0.7); }
+@mixin fan-left  { transform: translateX(-34%) rotate(-7deg) scale(0.86); z-index: 2; filter: brightness(0.7); }
+
 .about-section {
   padding: 90px 0;
 
@@ -442,41 +447,29 @@ section[id] { scroll-margin-top: 90px; }
     align-items: start;
   }
 
-  /* Ramă fixată pe ecran cât citești; fotografiile stau în aceeași celulă, una peste alta */
-  .about-gallery {
+  /* Trei fotografii în evantai, fixate cât citești: una în față, două înclinate în spatele ei, toate la vedere.
+     Locurile de pornire de aici sunt și starea fără animație (Firefox, mișcare redusă). */
+  .about-fan {
     position: sticky;
-    top: 100px;
+    top: 120px;
     display: grid;
-    border-radius: var(--r-lg);
-    overflow: hidden;
-    border: 1px solid var(--hairline);
-
-    &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 4px; }
+    padding: 6% 0 8%;
   }
 
-  .about-image {
+  .fan-card {
     grid-area: 1 / 1;
-    margin: 0;
-    overflow: hidden;
-    background: var(--surface);
+    justify-self: center;
+    width: 62%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    display: block;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--hairline-hi);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 48px -20px rgba(0, 0, 0, 0.9);
 
-    /* Fără scroll-timeline (Firefox): rămâne prima fotografie */
-    &:not(:first-child) { clip-path: inset(100% 0 0 0); }
-
-    img {
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      object-fit: cover;
-      display: block;
-    }
-
-    figcaption {
-      padding: 12px 16px;
-      font-size: 12px;
-      color: var(--dim);
-      border-top: 1px solid var(--hairline);
-      background: var(--surface);
-    }
+    &:nth-child(1) { @include fan-front; }
+    &:nth-child(2) { @include fan-right; }
+    &:nth-child(3) { @include fan-left; }
   }
 
   .about-text {
@@ -577,51 +570,28 @@ section[id] { scroll-margin-top: 90px; }
   .faq details::details-content, .faq summary svg { transition: none; }
 }
 
-/* Despre: fiecare fotografie urcă peste cea dinainte, legată de derulare (merge și înapoi).
-   Cronologia e trecerea blocului prin ecran („cover”); între ~28% și ~66% rama se vede întreagă (măsurat la 1440×900
-   și 1280×720), așa că cele 4 schimbări de câte 7% stau acolo. shortcut: cinci fotografii scrise aici; altă listă în
-   landing.ts cere alte intervale. */
+/* Despre: evantaiul se rotește cu derularea, în ambele sensuri. Fiecare fotografie trece pe rând în față:
+   față → stânga → dreapta, pe rând pentru fiecare; între schimbări, câte o pauză în care evantaiul stă pe loc.
+   Pe ecran lat cronologia e trecerea blocului (rama stă fixată), pe telefon trecerea evantaiului prin ecran. */
 @supports (animation-timeline: view()) {
-  @media (min-width: 901px) {
+  @media (prefers-reduced-motion: no-preference) {
     .about-section {
-      .about-layout { view-timeline: --about block; }
-
-      .about-image:not(:first-child) {
-        animation: about-wipe linear both;
-        animation-timeline: --about;
-
-        img {
-          animation: about-settle linear both;
-          animation-timeline: --about;
-        }
-      }
-
-      @for $i from 2 through 5 {
-        .about-image:nth-child(#{$i}),
-        .about-image:nth-child(#{$i}) img {
-          animation-range: cover #{28% + ($i - 2) * 10.3%} cover #{35% + ($i - 2) * 10.3%};
-        }
-      }
+      .fan-card { animation: linear both; animation-timeline: --about; animation-range: cover 22% cover 72%; }
+      .fan-card:nth-child(1) { animation-name: fan-a; }
+      .fan-card:nth-child(2) { animation-name: fan-b; }
+      .fan-card:nth-child(3) { animation-name: fan-c; }
+    }
+    @media (min-width: 901px) { .about-section .about-layout { view-timeline: --about block; } }
+    @media (max-width: 900px) {
+      .about-section .about-fan { view-timeline: --about block; }
+      .about-section .fan-card { animation-range: contain 0% contain 100%; }
     }
   }
 }
-@keyframes about-wipe {
-  from { clip-path: inset(100% 0 0 0); }
-  to   { clip-path: inset(0 0 0 0); }
-}
-@keyframes about-settle {
-  from { transform: scale(1.12); }
-  to   { transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Fără mișcare: fotografia nouă apare prin estompare, legată tot de derulare */
-  .about-section .about-image:not(:first-child) { animation-name: about-fade; }
-  .about-section .about-image:not(:first-child) img { animation: none; }
-}
-@keyframes about-fade {
-  from { opacity: 0; clip-path: inset(0); }
-  to   { opacity: 1; clip-path: inset(0); }
-}
+$fan-ease: cubic-bezier(0.45, 0, 0.55, 1);
+@keyframes fan-a { 0%, 12% { @include fan-front; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-left; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-right; } }
+@keyframes fan-b { 0%, 12% { @include fan-right; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-front; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-left; } }
+@keyframes fan-c { 0%, 12% { @include fan-left; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-right; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-front; } }
 
 /* =========================================================
    7. CONTACT & HARTĂ
@@ -841,26 +811,8 @@ footer {
 
 @media (max-width: 900px) {
   .about-section .about-layout { grid-template-columns: 1fr; gap: 28px; }
-  /* Pe telefon: un șir de fotografii trecute cu degetul; următoarea se vede pe margine */
-  .about-section .about-gallery {
-    position: static;
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    border: 0;
-    border-radius: 0;
-  }
-  .about-section .about-image {
-    flex: 0 0 86%;
-    scroll-snap-align: start;
-    border: 1px solid var(--hairline);
-    border-radius: var(--r-lg);
-    &:not(:first-child) { clip-path: none; }
-    img { aspect-ratio: 4 / 3; }
-  }
+  /* Pe telefon evantaiul stă deasupra textului, cât lățimea ecranului permite */
+  .about-section .about-fan { position: static; max-width: 420px; margin-inline: auto; width: 100%; }
 
   .section-head {
     grid-template-columns: 1fr;

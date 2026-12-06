@@ -209,13 +209,10 @@
 
       <div class="about-layout">
         <!-- Pe ecran mare fotografiile stau una peste alta și se schimbă pe măsură ce derulezi textul; pe telefon se trec cu degetul -->
-        <!-- tabindex: pe telefon șirul se derulează și din tastatură (săgeți), ca banda din cardul cabanei -->
-        <div class="about-gallery" tabindex="0" role="group" [attr.aria-label]="'Fotografii' | t">
+        <!-- Trei fotografii în evantai; la derulare își schimbă locurile și fiecare ajunge pe rând în față -->
+        <div class="about-fan">
           @for (photo of aboutPhotos; track photo.src) {
-            <figure class="about-image">
-              <img [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
-              <figcaption>{{ photo.caption | t }}</figcaption>
-            </figure>
+            <img class="fan-card" [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
           }
         </div>
 
