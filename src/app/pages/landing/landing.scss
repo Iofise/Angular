@@ -588,6 +588,26 @@ section[id] { scroll-margin-top: 90px; }
   align-content: start;
 }
 
+/* Rețelele sociale: iconuri de contur, discrete, 44px fiecare; marginea negativă aliniază primul glif cu textul de deasupra */
+.social {
+  display: flex;
+  gap: 2px;
+  margin-left: -11px;
+
+  a {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--smoke);
+    transition: color 0.2s ease, background-color 0.2s ease;
+
+    &:hover { color: var(--birch); background: rgba(255, 255, 255, 0.06); }
+    &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 2px; }
+  }
+}
+
 .contact-item {
   dt {
     font-size: 11px;
@@ -605,7 +625,7 @@ section[id] { scroll-margin-top: 90px; }
     color: var(--bone);
   }
 
-  a {
+  dd:not(.social) a {
     color: var(--bone);
     border-bottom: 1px solid var(--hairline-hi);
     transition: color 0.2s ease, border-color 0.2s ease;
@@ -715,7 +735,7 @@ footer {
   }
 
   /* 44px înălțime: ținte de atins pe telefon */
-  .footer-nav button, .footer-contact a {
+  .footer-nav button, .footer-contact > a {
     display: inline-flex;
     max-width: 100%;
     overflow-wrap: anywhere;

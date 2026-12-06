@@ -8,6 +8,7 @@ import { CabinCardComponent } from '../../components/cabin-card.component';
 import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABIN_TYPE, DEPOSIT_RATE, SITE_PHOTOS } from '../../data/cabins';
+import { CONTACT, SOCIAL } from '../../data/contact';
 import { PaymentService } from '../../services/payment.service';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
@@ -98,7 +99,6 @@ export class Landing {
     this.doc.head.appendChild(canonical);
     this.meta.updateTag({ property: 'og:url', content: url });
 
-    // Telefonul și adresa din pagină sunt încă exemple: nu le dau motoarelor de căutare până nu sunt cele reale
     const data = this.doc.createElement('script');
     data.type = 'application/ld+json';
     data.textContent = JSON.stringify({
@@ -108,14 +108,18 @@ export class Landing {
       description: 'Trei cabane la marginea pădurii, în Bran. Rezervă direct, vezi zilele libere în calendar.',
       url,
       image: '__APP_URL__/images/og.jpg',
-      address: { '@type': 'PostalAddress', addressLocality: 'Bran', addressRegion: 'Brașov', addressCountry: 'RO' },
-      geo: { '@type': 'GeoCoordinates', latitude: 45.5149, longitude: 25.3671 },
+      address: { '@type': 'PostalAddress', streetAddress: CONTACT.street, addressLocality: 'Bran', addressRegion: 'Brașov', addressCountry: 'RO' },
+      telephone: CONTACT.phoneHref.replace('tel:', ''),
+      email: CONTACT.email,
+      sameAs: SOCIAL.map(s => s.url),
       priceRange: `${CABIN_TYPE.price} lei pe noapte`,
     });
     this.doc.head.appendChild(data);
   }
 
   aboutImage = SITE_PHOTOS.architecture;
+  readonly contact = CONTACT;
+  readonly social = SOCIAL;
 
   /** Linkul „Sari la conținut": cu <base href="/"> un #fragment ar încărca altă adresă, așa că mutăm focusul direct. */
   skipToContent(event: Event): void {

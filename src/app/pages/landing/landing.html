@@ -279,29 +279,35 @@
         <dl class="contact-details">
           <div class="contact-item">
             <dt>{{ 'Adresă' | t }}</dt>
-            <dd>{{ 'Strada Principală 42' | t }}<br />{{ 'Bran, Județul Brașov' | t }}</dd>
+            <dd>{{ contact.street }}<br />{{ 'Bran, Județul Brașov' | t }}</dd>
           </div>
 
           <div class="contact-item">
             <dt>{{ 'Telefon' | t }}</dt>
-            <dd><a href="tel:+40700000000">+40 700 000 000</a><br />{{ 'Zilnic, 09:00 – 20:00' | t }}</dd>
+            <dd><a [href]="contact.phoneHref">{{ contact.phone }}</a></dd>
           </div>
 
           <div class="contact-item">
             <dt>{{ 'Email' | t }}</dt>
-            <dd><a href="mailto:rezervari@bookingcabins.ro">rezervari&#64;bookingcabins.ro</a></dd>
+            <dd><a [href]="'mailto:' + contact.email">{{ contact.email }}</a></dd>
           </div>
 
           <div class="contact-item">
-            <dt>{{ 'Coordonate' | t }}</dt>
-            <dd>{{ '45.5149° N, 25.3671° E' | t }}</dd>
+            <dt>{{ 'Ne găsești și pe' | t }}</dt>
+            <dd class="social">
+              @for (s of social; track s.name) {
+                <a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name" [attr.title]="s.name">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="s.icon"></path></svg>
+                </a>
+              }
+            </dd>
           </div>
         </dl>
 
         <figure class="map-panel">
           <div class="map-frame">
             <iframe
-              src="https://www.google.com/maps?q=45.5149,25.3671&hl=ro&z=13&output=embed"
+              src="https://www.google.com/maps?q=Calea%20Z%C4%83noaga%2021%2C%20Bran&hl=ro&z=15&output=embed"
               [title]="'Locația cabanelor pe hartă' | t"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
@@ -311,20 +317,20 @@
 
           <figcaption class="map-actions">
             <div class="map-label">
-              <strong>{{ 'Bran, Brașov' | t }}</strong>
-              <span>{{ 'La 3 km de Castelul Bran' | t }}</span>
+              <strong>{{ contact.street }}</strong>
+              <span>{{ 'Bran, Brașov' | t }}</span>
             </div>
 
             <div class="map-buttons">
               <a class="map-btn primary"
-                 href="https://www.google.com/maps/dir/?api=1&destination=45.5149,25.3671"
+                 [href]="'https://www.google.com/maps/dir/?api=1&destination=' + contact.mapQuery"
                  target="_blank" rel="noopener noreferrer">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
                 {{ 'Deschide traseul' | t }}
               </a>
 
               <a class="map-btn"
-                 href="https://www.google.com/maps/search/?api=1&query=45.5149,25.3671"
+                 [href]="'https://www.google.com/maps/search/?api=1&query=' + contact.mapQuery"
                  target="_blank" rel="noopener noreferrer">
                 {{ 'Vezi pe hartă' | t }}
               </a>
@@ -341,7 +347,7 @@
     <div class="container footer-grid">
       <div class="footer-about">
         <span class="footer-brand">Hai la Munte</span>
-        <p>{{ 'Strada Principală 42' | t }}<br />{{ 'Bran, Județul Brașov' | t }}</p>
+        <p>{{ contact.street }}<br />{{ 'Bran, Județul Brașov' | t }}</p>
       </div>
 
       <nav class="footer-nav" [attr.aria-label]="'Subsol' | t">
@@ -352,8 +358,15 @@
       </nav>
 
       <div class="footer-contact">
-        <a href="tel:+40700000000">+40 700 000 000</a>
-        <a href="mailto:rezervari@bookingcabins.ro">rezervari&#64;bookingcabins.ro</a>
+        <a [href]="contact.phoneHref">{{ contact.phone }}</a>
+        <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+        <div class="social">
+          @for (s of social; track s.name) {
+            <a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name" [attr.title]="s.name">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="s.icon"></path></svg>
+            </a>
+          }
+        </div>
       </div>
     </div>
 

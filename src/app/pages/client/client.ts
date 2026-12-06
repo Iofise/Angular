@@ -8,6 +8,7 @@ import { strongPassword } from '../../validators/password';
 import { normalizePhone } from '../../validators/phone';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { coverFor } from '../../data/cabins';
+import { CONTACT } from '../../data/contact';
 import { I18n, TPipe, tr } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
 import { LeiPipe } from '../../pipes/lei.pipe';
@@ -327,7 +328,7 @@ export class Client implements OnInit {
           <tr><td>${tr('Achitat')}</td><td class="total">${lei(res.amountPaid)}</td></tr>
           <tr><td>${tr('Rest de plată')}</td><td>${lei(Math.max(0, res.price - res.amountPaid))}</td></tr>
         </table>
-        <p class="foot">${tr('Bran, Județul Brașov')}, rezervari&#64;bookingcabins.ro</p>
+        <p class="foot">${CONTACT.street}, ${tr('Bran, Județul Brașov')}, ${CONTACT.phone}, ${CONTACT.email}</p>
       </body></html>`;
 
     const win = window.open('', '_blank', 'width=720,height=800');

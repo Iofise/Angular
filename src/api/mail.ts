@@ -20,7 +20,7 @@ export function createMailer(): SendMail {
   }
 
   const transport = nodemailer.createTransport(url);
-  const from = process.env['MAIL_FROM'] || 'Hai la Munte <rezervari@bookingcabins.ro>';
+  const from = process.env['MAIL_FROM'] || 'Hai la Munte <booking@hailamuntebran.ro>';
   return async (to, subject, text) => {
     await transport.sendMail({ from, to, subject, text });
   };
