@@ -193,10 +193,15 @@
       </div>
 
       <div class="about-layout">
-        <figure class="about-image">
-          <img [src]="aboutImage" [alt]="'Arhitectura cabanelor' | t" loading="lazy" />
-          <figcaption>{{ 'Cabana A-frame, văzută dinspre potecă' | t }}</figcaption>
-        </figure>
+        <!-- Pe ecran mare fotografiile stau una peste alta și se schimbă pe măsură ce derulezi textul; pe telefon se trec cu degetul -->
+        <div class="about-gallery">
+          @for (photo of aboutPhotos; track photo.src) {
+            <figure class="about-image">
+              <img [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
+              <figcaption>{{ photo.caption | t }}</figcaption>
+            </figure>
+          }
+        </div>
 
         <div class="about-text">
           <p class="lead">

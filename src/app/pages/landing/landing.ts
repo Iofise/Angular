@@ -117,7 +117,14 @@ export class Landing {
     this.doc.head.appendChild(data);
   }
 
-  aboutImage = SITE_PHOTOS.architecture;
+  /** În ordinea textului de alături: poteca, grădina, parterul, sticla, seara. Cinci, cât numără și landing.scss */
+  readonly aboutPhotos = [
+    { src: SITE_PHOTOS.architecture, caption: 'Cabana A-frame, văzută dinspre potecă' },
+    { src: '/images/hlm-forest-light-tall.webp', caption: 'Grădina dintre cabane, în lumina de seară' },
+    { src: '/images/hlm-living.webp', caption: 'Zona de zi, deschisă spre balcon' },
+    { src: '/images/hlm-glass-deck-tall.webp', caption: 'Balconul, lângă peretele de sticlă' },
+    { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
+  ];
   readonly contact = CONTACT;
   readonly social = SOCIAL;
 

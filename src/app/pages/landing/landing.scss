@@ -441,23 +441,31 @@ section[id] { scroll-margin-top: 90px; }
     align-items: start;
   }
 
-  .about-image {
-    margin: 0;
+  /* Ramă fixată pe ecran cât citești; fotografiile stau în aceeași celulă, una peste alta */
+  .about-gallery {
+    position: sticky;
+    top: 100px;
+    display: grid;
     border-radius: var(--r-lg);
     overflow: hidden;
     border: 1px solid var(--hairline);
-    position: sticky;
-    top: 100px;
+  }
+
+  .about-image {
+    grid-area: 1 / 1;
+    margin: 0;
+    overflow: hidden;
+    background: var(--surface);
+
+    /* Fără scroll-timeline (Firefox): rămâne prima fotografie */
+    &:not(:first-child) { clip-path: inset(100% 0 0 0); }
 
     img {
       width: 100%;
       aspect-ratio: 4 / 5;
       object-fit: cover;
       display: block;
-      transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
-
-    &:hover img { transform: scale(1.03); }
 
     figcaption {
       padding: 12px 16px;
@@ -564,6 +572,52 @@ section[id] { scroll-margin-top: 90px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faq details::details-content, .faq summary svg { transition: none; }
+}
+
+/* Despre: fiecare fotografie urcă peste cea dinainte, legată de derulare (merge și înapoi).
+   Cronologia e trecerea blocului prin ecran („cover”); între ~28% și ~66% rama se vede întreagă (măsurat la 1440×900
+   și 1280×720), așa că cele 4 schimbări de câte 7% stau acolo. shortcut: cinci fotografii scrise aici; altă listă în
+   landing.ts cere alte intervale. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 901px) {
+    .about-section {
+      .about-layout { view-timeline: --about block; }
+
+      .about-image:not(:first-child) {
+        animation: about-wipe linear both;
+        animation-timeline: --about;
+
+        img {
+          animation: about-settle linear both;
+          animation-timeline: --about;
+        }
+      }
+
+      @for $i from 2 through 5 {
+        .about-image:nth-child(#{$i}),
+        .about-image:nth-child(#{$i}) img {
+          animation-range: cover #{28% + ($i - 2) * 10.3%} cover #{35% + ($i - 2) * 10.3%};
+        }
+      }
+    }
+  }
+}
+@keyframes about-wipe {
+  from { clip-path: inset(100% 0 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes about-settle {
+  from { transform: scale(1.12); }
+  to   { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Fără mișcare: fotografia nouă apare prin estompare, legată tot de derulare */
+  .about-section .about-image:not(:first-child) { animation-name: about-fade; }
+  .about-section .about-image:not(:first-child) img { animation: none; }
+}
+@keyframes about-fade {
+  from { opacity: 0; clip-path: inset(0); }
+  to   { opacity: 1; clip-path: inset(0); }
 }
 
 /* =========================================================
@@ -784,9 +838,25 @@ footer {
 
 @media (max-width: 900px) {
   .about-section .about-layout { grid-template-columns: 1fr; gap: 28px; }
-  .about-section .about-image {
+  /* Pe telefon: un șir de fotografii trecute cu degetul; următoarea se vede pe margine */
+  .about-section .about-gallery {
     position: static;
-    img { aspect-ratio: 16 / 9; }
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .about-section .about-image {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-lg);
+    &:not(:first-child) { clip-path: none; }
+    img { aspect-ratio: 4 / 3; }
   }
 
   .section-head {

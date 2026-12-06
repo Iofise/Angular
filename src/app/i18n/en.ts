@@ -40,6 +40,10 @@ export const EN: Record<string, string> = {
   "De ce arată locul așa": "Why the place looks the way it does",
   "Lemn masiv, sticlă pe toată înălțimea, piatră locală.": "Solid timber, floor-to-ceiling glass, local stone.",
   "Cabana A-frame, văzută dinspre potecă": "The A-frame cabin, seen from the trail",
+  "Grădina dintre cabane, în lumina de seară": "The garden between the cabins, in the evening light",
+  "Zona de zi, deschisă spre balcon": "The living area, open to the balcony",
+  "Balconul, lângă peretele de sticlă": "The balcony, beside the glass wall",
+  "Fațada de sticlă, seara": "The glass front at night",
   "Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.": "We bought the land in 2019, after two years of looking for a place where the forest starts right at the door.",
   "Prima cabană a fost pentru noi. A doua a apărut pentru că prietenii veneau oricum, iar a treia pentru că ne-am dat seama că oamenii nu caută camere, ci un loc unde să nu audă pe nimeni.": "The first cabin was for us. The second appeared because our friends kept visiting anyway, and the third because we realised people are not looking for rooms, but for a place where they will not hear anyone.",
   "Cele trei cabane stau în aceeași grădină, legate de poteci pavate și de trepte din lemn vechi. Fiecare are intrarea ei, balconul ei spre grădină și un perete de sticlă spre pădure.": "The three cabins share one garden, linked by paved paths and old timber steps. Each has its own entrance, its own balcony over the garden and a glass wall facing the forest.",
@@ -64,7 +68,6 @@ export const EN: Record<string, string> = {
   "Principal": "Main",
   "Subsol": "Footer",
   "Meniu": "Menu",
-  "Arhitectura cabanelor": "Architecture of the cabins",
   "Locația cabanelor pe hartă": "Location of the cabins on the map",
   // Unitățile și dotările
   "Exterior": "Exterior",
