@@ -84,7 +84,7 @@ export function coverFor(cabinName: string): string | null {
 export const SITE_PHOTOS = {
   architecture: '/images/hlm-path-dusk.webp',
   interior:     '/images/hlm-glass-wall.webp',
-  exterior:     '/images/hlm-patio.webp',
+  exterior:     '/images/hlm-garden-dusk.webp',
   comfort:      '/images/hlm-bedroom-warm.webp',
   nearby:       '/images/hlm-valley.webp'
 };
