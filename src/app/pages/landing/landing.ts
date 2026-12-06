@@ -9,6 +9,8 @@ import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABIN_TYPE, DEPOSIT_RATE, SITE_PHOTOS } from '../../data/cabins';
 import { CONTACT, SOCIAL } from '../../data/contact';
+import { GALLERY } from '../../data/gallery';
+import { PhotoGalleryComponent } from '../../components/photo-gallery.component';
 import { PaymentService } from '../../services/payment.service';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
@@ -34,6 +36,7 @@ interface AmenityGroup {
     LangSwitch,
     RouterModule,
     CabinCardComponent,
+    PhotoGalleryComponent,
     AvailabilityCalendarComponent,
     CabinStoryComponent,
     NzButtonModule,
@@ -125,6 +128,7 @@ export class Landing {
     { src: '/images/hlm-glass-deck-tall.webp', caption: 'Balconul, lângă peretele de sticlă' },
     { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
   ];
+  readonly galleryCount = GALLERY.reduce((n, g) => n + g.photos.length, 0);
   readonly contact = CONTACT;
   readonly social = SOCIAL;
 

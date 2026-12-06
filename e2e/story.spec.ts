@@ -85,6 +85,22 @@ test('fotografiile cabanei pe tot ecranul: săgeți și taste, Esc închide și 
   await expect(card.locator('.dot').nth(2)).toHaveClass(/\bon\b/);
 });
 
+test('galeria foto: o poză din mijloc se deschide pe tot ecranul la ea, iar săgețile trec mai departe prin toate', async ({ page }) => {
+  await page.goto('/landing');
+  const gallery = page.locator('#galerie');
+  await gallery.getByRole('button', { name: 'Masa, bucătăria și scara roșie spre dormitor' }).click();
+
+  const viewer = gallery.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator('.viewer-count')).toHaveText('15 / 26');
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.locator('.viewer-count')).toHaveText('16 / 26');
+  await expect(viewer.locator('figure').nth(15).locator('img')).toHaveAttribute('src', '/images/gallery/16.webp');
+
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+});
+
 test('cu reducerea mișcării: o singură poză, fără film, toate legendele la vedere', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const photos = new Set<string>();

@@ -248,7 +248,8 @@ section[id] { scroll-margin-top: 90px; }
    5. DOTĂRI INTERACTIVE
    Imaginea se supune înălțimii listei — nu invers.
    ========================================================= */
-.amenities-section {
+.amenities-section,
+.gallery-section {
   padding: 90px 0;
   border-top: 1px solid var(--hairline-soft);
 }
@@ -892,7 +893,7 @@ footer {
   }
 
   .container { padding: 0 20px; }
-  .showcase, .amenities-section { padding: 60px 0; }
+  .showcase, .amenities-section, .gallery-section { padding: 60px 0; }
   .about-section { padding: 64px 0; }
   .contact-section { padding: 60px 0 76px; }
 

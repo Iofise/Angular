@@ -15,6 +15,7 @@
           <li nz-menu-item (click)="navigateTo('acasa')">{{ 'Acasă' | t }}</li>
           <li nz-menu-item (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</li>
           <li nz-menu-item (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</li>
+          <li nz-menu-item (click)="navigateTo('galerie')">{{ 'Galerie' | t }}</li>
           <li nz-menu-item (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</li>
           <li nz-menu-item (click)="navigateTo('contact')">{{ 'Contact' | t }}</li>
           <li nz-menu-divider></li>
@@ -33,6 +34,7 @@
     <div class="nav-links">
       <button type="button" (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</button>
       <button type="button" (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</button>
+      <button type="button" (click)="navigateTo('galerie')">{{ 'Galerie' | t }}</button>
       <button type="button" (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</button>
       <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
     </div>
@@ -177,6 +179,19 @@
           <div><dt>{{ 'Anulare' | t }}</dt><dd>{{ 'gratuită până la confirmare' | t }}</dd></div>
         </dl>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= GALERIE ================= -->
+  <section id="galerie" class="gallery-section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>{{ 'Galerie foto' | t }}</h2>
+        </div>
+        <p class="section-head-right">{{ 'Toate cele {0} fotografii, pe încăperi. Apasă pe oricare ca s-o vezi pe tot ecranul.' | t: galleryCount }}</p>
+      </div>
+      <app-photo-gallery></app-photo-gallery>
     </div>
   </section>
 
@@ -358,6 +373,7 @@
       <nav class="footer-nav" [attr.aria-label]="'Subsol' | t">
         <button type="button" (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</button>
         <button type="button" (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</button>
+        <button type="button" (click)="navigateTo('galerie')">{{ 'Galerie' | t }}</button>
         <button type="button" (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</button>
         <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
       </nav>
