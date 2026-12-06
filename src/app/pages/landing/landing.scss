@@ -502,6 +502,58 @@ section[id] { scroll-margin-top: 90px; }
   }
 }
 
+/* Întrebări frecvente: rânduri despărțite de linii, nu carduri; se deschid cu <details>, fără JavaScript */
+.faq-section {
+  padding: 90px 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+.faq {
+  max-width: 820px;
+  interpolate-size: allow-keywords;
+
+  details { border-bottom: 1px solid var(--hairline); }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 20px 0;
+    list-style: none;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 19px;
+    color: var(--birch);
+
+    &::-webkit-details-marker { display: none; }
+    &:hover svg { color: var(--birch); }
+    &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 4px; border-radius: 4px; }
+
+    svg { flex: none; color: var(--smoke); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; }
+  }
+  details[open] summary svg { transform: rotate(180deg); }
+
+  /* Unde browserul știe, răspunsul se deschide lin; altfel apare direct */
+  details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size 0.35s cubic-bezier(0.16, 1, 0.3, 1), content-visibility 0.35s allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; }
+
+  p {
+    margin: 0 0 22px;
+    max-width: 64ch;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--bone);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq details::details-content, .faq summary svg { transition: none; }
+}
+
 /* =========================================================
    7. CONTACT & HARTĂ
    ========================================================= */

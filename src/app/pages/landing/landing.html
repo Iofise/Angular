@@ -238,6 +238,30 @@
     </div>
   </section>
 
+  <!-- ================= ÎNTREBĂRI ================= -->
+  <section id="intrebari" class="faq-section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <h2>{{ 'Întrebări frecvente' | t }}</h2>
+        </div>
+        <p class="section-head-right">{{ 'Ce e bine de știut înainte să rezervi.' | t }}</p>
+      </div>
+
+      <div class="faq">
+        @for (item of faq(); track item.q) {
+          <details>
+            <summary>
+              {{ item.q | t }}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <p>{{ item.a | t: depositPercent }}</p>
+          </details>
+        }
+      </div>
+    </div>
+  </section>
+
   <!-- ================= CONTACT & HARTĂ ================= -->
   <section id="contact" class="contact-section">
     <div class="container">

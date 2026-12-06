@@ -1,4 +1,4 @@
-import { Component, inject, signal, afterNextRender, DestroyRef, ChangeDetectionStrategy, PLATFORM_ID } from '@angular/core';
+import { Component, computed, inject, signal, afterNextRender, DestroyRef, ChangeDetectionStrategy, PLATFORM_ID } from '@angular/core';
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { Meta } from '@angular/platform-browser';
 import { RouterModule, Router } from '@angular/router';
@@ -7,7 +7,8 @@ import { AvailabilityCalendarComponent, RangeSelection } from '../../components/
 import { CabinCardComponent } from '../../components/cabin-card.component';
 import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
-import { CABIN_TYPE, SITE_PHOTOS } from '../../data/cabins';
+import { CABIN_TYPE, DEPOSIT_RATE, SITE_PHOTOS } from '../../data/cabins';
+import { PaymentService } from '../../services/payment.service';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
@@ -66,6 +67,8 @@ export class Landing {
 
     // Ascultătorul se montează doar în browser (aplicația se randează și pe server)
     afterNextRender(() => {
+      // Răspunsul despre plată depinde de plata cu cardul: pornită sau nu pe server
+      void this.payments.loadMode();
       let lastY = window.scrollY;
 
       const onScroll = () => {
@@ -175,6 +178,35 @@ export class Landing {
   private reservations = inject(ReservationService);
   /** Perioada aleasă în calendarul de sub card, cu prețul; contul se cere abia la final. */
   readonly stay = signal<RangeSelection | null>(null);
+
+  private payments = inject(PaymentService);
+  readonly depositPercent = Math.round(DEPOSIT_RATE * 100);
+
+  /** Doar ce face site-ul sau scrie deja pe pagină; {0} e procentul avansului. */
+  readonly faq = computed(() => [
+    {
+      q: 'Am nevoie de cont ca să văd prețul?',
+      a: 'Nu. Alegi nopțile în calendarul de mai sus și vezi imediat totalul. Contul îl faci abia la final, ca să trimiți cererea și să o urmărești.',
+    },
+    {
+      q: 'Cum plătesc?',
+      a: (this.payments.mode() ?? 'off') === 'off'
+        ? 'Plătești la sosire. Nu ți se cere niciun card ca să trimiți cererea.'
+        : 'La final alegi: un avans de {0}% cu cardul, toată suma online sau plata la sosire.',
+    },
+    {
+      q: 'Când e confirmată rezervarea?',
+      a: 'Cererea apare în contul tău ca „În așteptare” până o confirmăm. Până atunci o poți anula gratuit, din același loc.',
+    },
+    {
+      q: 'Putem veni mai mulți?',
+      a: 'Da. Fiecare cabană primește până la 3 persoane, iar pentru aceleași nopți se pot rezerva toate trei, câte o cerere pentru fiecare cabană.',
+    },
+    {
+      q: 'Cum intru în cabană?',
+      a: 'Primești codul de acces cu o zi înainte și intri singur. Nu există recepție, așa că nu aștepți pe nimeni.',
+    },
+  ]);
 
   /** „Rezervă” duce întâi la calendar: oaspetele vede zilele libere și prețul înainte de cont. */
   goToDates(): void {
