@@ -283,6 +283,10 @@ input:-webkit-autofill:focus {
 /* =========================================================
    4. STRATURI PLUTITOARE
    ========================================================= */
+/* Cât timp fotografiile cabanei sunt pe tot ecranul, pagina de dedesubt nu se derulează; regula dispare singură
+   odată cu fereastra, chiar dacă pagina se schimbă cu ea deschisă (butonul Înapoi) */
+html:has(dialog.viewer[open]) { overflow: hidden; }
+
 .ant-select-dropdown,
 .ant-dropdown-menu,
 .ant-popover-inner {

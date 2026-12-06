@@ -130,6 +130,18 @@ describe('ReservationService', () => {
     expect(service.reservationsSignal()).toEqual([{ ...RESERVATION, status: 'Anulat' }]);
   });
 
+  it('hands over the dates picked before sign-in once, and ignores anything that is not a stay', () => {
+    service.rememberStay({ checkIn: '2027-01-10', checkOut: '2027-01-12' });
+    expect(service.takeStay()).toEqual({ checkIn: '2027-01-10', checkOut: '2027-01-12' });
+    expect(service.takeStay()).toBeNull();
+
+    for (const raw of ['{nu e json', '"2027-01-10"', '{"checkIn":"2027-01-12","checkOut":"2027-01-10"}', '{"checkIn":"10.01.2027","checkOut":"2027-01-12"}', '{"checkIn":"2027-01-10"}']) {
+      localStorage.setItem('pendingStay', raw);
+      expect(service.takeStay()).withContext(raw).toBeNull();
+      expect(localStorage.getItem('pendingStay')).toBeNull();
+    }
+  });
+
   it('computes the deposit and what is left to pay', () => {
     expect(service.depositFor(1000)).toBe(300);
     expect(service.remainingFor({ ...RESERVATION, price: 1280, amountPaid: 384 })).toBe(896);

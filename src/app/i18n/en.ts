@@ -316,7 +316,7 @@ export const EN: Record<string, string> = {
   "Vezi fotografiile pe tot ecranul": "View photos full screen",
   "Contul îl faci abia la final, după ce alegi perioada.": "You only create an account at the end, once you have picked your dates.",
   "Continuă rezervarea": "Continue booking",
-  "Perioada aleasă mai devreme nu mai e liberă. Alege alte nopți.": "The dates you picked earlier are no longer free. Pick other nights.",
+  "Perioada aleasă mai devreme nu mai poate fi rezervată. Alege alte nopți.": "The dates you picked earlier can no longer be booked. Pick other nights.",
   "Intri singur, la ora ta": "Let yourself in, on your own time",
   "Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.": "You get the access code a day before. Nobody waits for you at reception, because there isn't one.",
   "Sticlă pe toată înălțimea": "Glass from floor to ridge",

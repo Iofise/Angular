@@ -167,7 +167,7 @@ export class Client implements OnInit {
   }
 
   onStayGone(): void {
-    this.message.warning(tr('Perioada aleasă mai devreme nu mai e liberă. Alege alte nopți.'));
+    this.message.warning(tr('Perioada aleasă mai devreme nu mai poate fi rezervată. Alege alte nopți.'));
   }
 
   onRangeChange(range: RangeSelection | null): void {

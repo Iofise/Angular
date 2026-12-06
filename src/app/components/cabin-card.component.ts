@@ -481,13 +481,12 @@ export class CabinCardComponent {
   /** Unde merge banda după un clic sau o tastă; până ajunge acolo, derularea nu mută numărătoarea înapoi. */
   viewerTarget: number | null = null;
 
-  /** Deschide fotografiile pe tot ecranul, de la cea din card; pagina de dedesubt nu se mai derulează. */
+  /** Deschide fotografiile pe tot ecranul, de la cea din card; pagina de dedesubt stă pe loc (regula din styles.scss). */
   openViewer(): void {
     const dialog = this.viewer?.nativeElement;
     const strip = this.viewerStrip?.nativeElement;
     if (!dialog || !strip || dialog.open) return;
     dialog.showModal();
-    document.documentElement.style.overflow = 'hidden';
     this.slideViewer(strip, this.active(), 'instant');
   }
 
@@ -520,7 +519,6 @@ export class CabinCardComponent {
 
   /** Esc sau butonul de închidere: cardul rămâne la fotografia la care ai ajuns. */
   onViewerClose(): void {
-    document.documentElement.style.overflow = '';
     const el = this.strip?.nativeElement;
     if (el) el.scrollLeft = this.viewerIndex() * el.clientWidth;
     this.active.set(this.viewerIndex());
