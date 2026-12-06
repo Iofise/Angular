@@ -7,7 +7,7 @@ export const routes: Routes = [
 
   {
     path: 'landing',
-    title: 'Hai la Munte — cabane A-frame lângă Bran',
+    title: 'HaiLaMunte Bran',
     loadComponent: () => import('./pages/landing/landing').then(m => m.Landing)
   },
   {

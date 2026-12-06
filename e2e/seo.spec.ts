@@ -17,7 +17,7 @@ test('landing: canonical și date structurate cu adresa din APP_URL, fără cere
   expect(html).toMatch(new RegExp(`<link(?=[^>]*rel="canonical")(?=[^>]*href="${baseURL}/landing")`));
   expect(html).toContain(`content="${baseURL}/images/og.jpg"`);
   expect(html).toContain('"@type":"LodgingBusiness"');
-  expect(html).toContain('<title>Hai la Munte — cabane A-frame lângă Bran</title>');
+  expect(html).toContain('<title>HaiLaMunte Bran</title>');
 
   // Harta Google e un iframe propriu; cererile lui nu intră în verificare (doar cele ale paginii)
   const outside: string[] = [];

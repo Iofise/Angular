@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Iconul din fila browserului: sigla simplificată (cercul, doi munți și bradul), cu linii groase ca să se vadă la 16 px, pe pătratul închis al site-ului -->
+  <defs>
+    <mask id="kite" maskUnits="userSpaceOnUse">
+      <rect width="300" height="300" fill="#fff"/>
+      <path d="M150 5 197 150 150 222 103 150Z" fill="#000" stroke="#000" stroke-width="34"/>
+    </mask>
+  </defs>
+  <rect width="300" height="300" rx="66" fill="#100C0A"/>
+  <g transform="translate(150 152) scale(0.8) translate(-150 -115)">
+    <g stroke="#F6F2EC" stroke-width="14">
+      <path d="M25.9 225A145 145 0 1 1 274.1 225Z"/>
+      <path d="M22 225 77 100 132 225M168 225 225 100 278 225" mask="url(#kite)"/>
+    </g>
+    <path d="M150 5 197 150 150 222 103 150Z" fill="#C99464"/>
+  </g>
+</svg>
