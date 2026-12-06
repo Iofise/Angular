@@ -83,7 +83,7 @@
           <h2>{{ 'Cabanele' | t }}</h2>
         </div>
         <p class="section-head-right">
-          {{ 'Sunt trei cabane la fel, fiecare cu balconul ei. Parcarea e gratuită, iar sejurul minim e de două nopți.' | t }}
+          {{ 'Sunt trei cabane la fel. Prețul include curățenia, lemnele și parcarea.' | t }}
         </p>
       </div>
 
@@ -94,7 +94,6 @@
         [capacity]="cabin.capacity"
         [rooms]="cabin.rooms"
         [beds]="cabin.beds"
-        [description]="cabin.description"
         (cardClicked)="goToDates()">
       </app-cabin-card>
 
@@ -225,35 +224,11 @@
           </p>
 
           <p>
-            {{ 'Cele trei cabane stau în aceeași grădină, legate de poteci pavate și de trepte din lemn vechi. Fiecare are intrarea ei, balconul ei spre grădină și un perete de sticlă spre pădure.' | t }}
-          </p>
-
-          <p>
-            {{ 'La parter sunt zona de zi și bucătăria, deschise spre balcon prin geamul mare. O scară de lemn roșie urcă în dormitorul de sub acoperiș, iar canapeaua extensibilă din zona de zi mai primește un oaspete.' | t }}
-          </p>
-
-          <p>
-            {{ 'Materialele sunt puține și alese pe termen lung: lemn masiv de rășinoase, sticlă termoizolantă pe toată înălțimea, piatră locală la socluri. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
+            {{ 'Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
           </p>
 
         </div>
       </div>
-
-      <!-- Cele trei reguli ale casei, pe un rând sub poveste: așa coloanele de sus ies cam la fel de înalte -->
-      <ul class="about-principles">
-        <li>
-          <strong>{{ 'Fără recepție' | t }}</strong>
-          {{ 'Primești un cod cu o zi înainte și intri direct, la ora care îți convine.' | t }}
-        </li>
-        <li>
-          <strong>{{ 'Fără taxe ascunse' | t }}</strong>
-          {{ 'Prețul afișat include curățenia, lemnele și parcarea.' | t }}
-        </li>
-        <li>
-          <strong>{{ 'Fără suprapuneri' | t }}</strong>
-          {{ 'Fiecare rezervare primește o cabană întreagă pe tot sejurul, așa că nu împarți camerele cu nimeni.' | t }}
-        </li>
-      </ul>
     </div>
   </section>
 
@@ -335,11 +310,6 @@
           </div>
 
           <figcaption class="map-actions">
-            <div class="map-label">
-              <strong>{{ contact.street }}</strong>
-              <span>{{ 'Bran, Brașov' | t }}</span>
-            </div>
-
             <div class="map-buttons">
               <a class="map-btn primary"
                  [href]="'https://www.google.com/maps/dir/?api=1&destination=' + contact.mapQuery"
@@ -364,10 +334,7 @@
 
   <footer>
     <div class="container footer-grid">
-      <div class="footer-about">
-        <span class="footer-brand">Hai la Munte</span>
-        <p>{{ contact.street }}<br />{{ 'Bran, Județul Brașov' | t }}</p>
-      </div>
+      <span class="footer-brand">Hai la Munte</span>
 
       <nav class="footer-nav" [attr.aria-label]="'Subsol' | t">
         <button type="button" (click)="navigateTo('preturi')">{{ 'Cabane' | t }}</button>
@@ -377,17 +344,6 @@
         <button type="button" (click)="navigateTo('contact')">{{ 'Contact' | t }}</button>
       </nav>
 
-      <div class="footer-contact">
-        <a [href]="contact.phoneHref">{{ contact.phone }}</a>
-        <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
-        <div class="social">
-          @for (s of social; track s.name) {
-            <a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name" [attr.title]="s.name">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="s.icon"></path></svg>
-            </a>
-          }
-        </div>
-      </div>
     </div>
 
     <div class="container footer-base">&copy; 2026, Bran, Brașov</div>

@@ -55,7 +55,6 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
 
       <div class="card-details">
         <h3>{{ title }}</h3>
-        <p class="description">{{ description | t }}</p>
 
         <dl class="cabin-specs">
           <div><dt>{{ 'Capacitate' | t }}</dt><dd>{{ capacity | t }}</dd></div>
@@ -253,14 +252,6 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
       letter-spacing: -0.015em;
     }
 
-    .description {
-      color: var(--smoke, #9C948C);
-      font-size: 14px;
-      line-height: 1.65;
-      margin: 0 0 20px 0;
-      max-width: 52ch;
-    }
-
     /* Câte un rând pe caracteristică: eticheta în stânga, valoarea în dreapta */
     .cabin-specs { margin: 0 0 24px 0; }
 
@@ -326,8 +317,9 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
     @container (min-width: 760px) {
       .cabin-card { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
       .card-details { padding: 40px 40px 36px; justify-content: center; }
+      /* Titlul, specificațiile și prețul stau grupate la mijloc, fără gol între ele */
+      .card-footer { margin-top: 16px; }
       h3 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 14px; }
-      .description { font-size: 15.5px; margin-bottom: 32px; }
       .price { font-size: 32px; font-variant-numeric: tabular-nums; }
       .card-cta { min-height: 48px; padding: 12px 22px; font-size: 15px; }
     }
@@ -350,7 +342,6 @@ export class CabinCardComponent {
   @Input({ required: true }) capacity!: string;
   @Input({ required: true }) rooms!: string;
   @Input({ required: true }) beds!: string;
-  @Input({ required: true }) description!: string;
 
   @Output() cardClicked = new EventEmitter<string>();
 

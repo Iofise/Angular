@@ -216,10 +216,6 @@ export class Landing {
   /** Doar ce face site-ul sau scrie deja pe pagină; {0} e procentul avansului. */
   readonly faq = computed(() => [
     {
-      q: 'Am nevoie de cont ca să văd prețul?',
-      a: 'Nu. Alegi nopțile în calendarul de mai sus și vezi imediat totalul. Contul îl faci abia la final, ca să trimiți cererea și să o urmărești.',
-    },
-    {
       q: 'Cum plătesc?',
       a: (this.payments.mode() ?? 'off') === 'off'
         ? 'Plătești la sosire. Nu ți se cere niciun card ca să trimiți cererea.'

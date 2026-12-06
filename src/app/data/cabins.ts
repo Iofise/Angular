@@ -24,7 +24,6 @@ export interface Cabin {
   maxGuests: number;
   rooms: string;
   beds: string;
-  description: string;
   images: CabinImage[];
 }
 
@@ -45,7 +44,6 @@ const A_FRAME = {
   maxGuests: 3,
   rooms: '1 dormitor',
   beds: 'Pat queen și canapea extensibilă',
-  description: 'Un dormitor cu pat queen și o canapea extensibilă de o persoană. Fiecare cabană are balcon spre grădină.',
   images: PHOTOS
 };
 

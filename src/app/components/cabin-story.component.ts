@@ -26,6 +26,8 @@ const CUES = [0.0605, 0.323, 0.521, 0.819];
 const INTRO_END = 0.0605;
 /** Cât din strângere (0–1) trece până pastila a dispărut de tot. */
 const FADE_END = 0.9;
+/** Câte ecrane de derulare ține strângerea în notch (și în CSS: înălțimea gazdei = film + 1 ecran + SHRINK). */
+const SHRINK = 1.6;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** Strângerea pornește încet, accelerează la mijloc și se așază la final, oricât de repede derulezi. */
@@ -65,15 +67,15 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
     </div>
   `,
   styles: [`
-    /* Ultimul ecran din înălțime e pentru strângere; marginea negativă face ca secțiunea următoare să urce în timp ce filmul se strânge */
+    /* Ultimele 1,6 ecrane din înălțime sunt pentru strângere; marginea negativă face ca secțiunea următoare să urce în timp ce filmul se strânge */
     :host {
       display: block;
       position: relative;
       z-index: 1;
       /* Cutia gazdei acoperă începutul secțiunii de dedesubt: doar scena vizibilă primește clicuri */
       pointer-events: none;
-      height: 560vh;
-      height: 560svh;
+      height: 620vh;
+      height: 620svh;
       margin-bottom: -100vh;
       margin-bottom: -100svh;
       --pill-w: 126px;
@@ -188,7 +190,7 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
     }
 
     @media (max-width: 768px) {
-      :host { height: 500vh; height: 500svh; }
+      :host { height: 560vh; height: 560svh; }
       /* Pe telefon titlul acoperă poza: umbra în plus dispare odată cu el */
       .intro {
         padding: 100px 20px 0;
@@ -317,10 +319,10 @@ export class CabinStoryComponent {
         raf = 0;
         const box = host.getBoundingClientRect();
         const screen = stage.offsetHeight;
-        // Cât stă scena fixată: filmul, apoi încă un ecran în care se strânge
-        const film = box.height - 2 * screen;
+        // Cât stă scena fixată: filmul, apoi SHRINK ecrane în care se strânge
+        const film = box.height - (1 + SHRINK) * screen;
         const p = film > 0 ? clamp(-box.top / film) : 0;
-        const q = clamp((-box.top - film) / screen);
+        const q = clamp((-box.top - film) / (SHRINK * screen));
 
         host.style.setProperty('--p', p.toFixed(3));
         host.style.setProperty('--q', q.toFixed(3));

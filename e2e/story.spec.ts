@@ -9,8 +9,9 @@ async function scrollStory(page: Page, f: number) {
   await story(page).evaluate((el, f) => {
     const box = el.getBoundingClientRect();
     const screen = el.querySelector<HTMLElement>('.stage')!.offsetHeight;
-    const film = box.height - 2 * screen;
-    window.scrollTo({ top: window.scrollY + box.top + film * Math.min(f, 1) + screen * Math.max(0, f - 1), behavior: 'instant' });
+    const shrink = 1.6 * screen; // SHRINK din cabin-story.component.ts
+    const film = box.height - screen - shrink;
+    window.scrollTo({ top: window.scrollY + box.top + film * Math.min(f, 1) + shrink * Math.max(0, f - 1), behavior: 'instant' });
   }, f);
 }
 
