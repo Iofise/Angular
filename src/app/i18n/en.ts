@@ -300,6 +300,7 @@ export const EN: Record<string, string> = {
   "O grădină pentru trei cabane": "One garden, three cabins",
   "Poteca pavată trece prin grădină până la ușa ta. Fiecare cabană are balconul ei spre grădină, iar parcarea e gratuită.": "A paved path runs through the garden to your door. Each cabin has its own balcony over the garden, and parking is free.",
   "Limba site-ului": "Site language",
+  "Vezi fotografiile pe tot ecranul": "View photos full screen",
   "Contul îl faci abia la final, după ce alegi perioada.": "You only create an account at the end, once you have picked your dates.",
   "Continuă rezervarea": "Continue booking",
   "Perioada aleasă mai devreme nu mai e liberă. Alege alte nopți.": "The dates you picked earlier are no longer free. Pick other nights.",

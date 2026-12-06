@@ -66,6 +66,25 @@ test('după film, săgețile galeriei cabanei primesc clicul (scena nu mai stă 
   await expect(card.locator('.dot').nth(1)).toHaveClass(/\bon\b/);
 });
 
+test('fotografiile cabanei pe tot ecranul: săgeți și taste, Esc închide și cardul rămâne la poza la care ai ajuns', async ({ page }) => {
+  await page.goto('/landing');
+  await scrollStory(page, 2);
+  const card = page.locator('app-cabin-card');
+  await card.getByRole('button', { name: 'Vezi fotografiile pe tot ecranul' }).click();
+
+  const viewer = card.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator('.viewer-count')).toHaveText('1 / 6');
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.locator('.viewer-count')).toHaveText('2 / 6');
+  await viewer.getByRole('button', { name: 'Imaginea următoare' }).click();
+  await expect(viewer.locator('.viewer-count')).toHaveText('3 / 6');
+
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+  await expect(card.locator('.dot').nth(2)).toHaveClass(/\bon\b/);
+});
+
 test('cu reducerea mișcării: o singură poză, fără film, toate legendele la vedere', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const photos = new Set<string>();
