@@ -17,7 +17,10 @@
           <li nz-menu-item (click)="navigateTo('dotari')">{{ 'Dotări' | t }}</li>
           <li nz-menu-item (click)="navigateTo('despre')">{{ 'Despre noi' | t }}</li>
           <li nz-menu-item (click)="navigateTo('contact')">{{ 'Contact' | t }}</li>
-          <li nz-menu-item [attr.lang]="i18n.lang() === 'en' ? 'ro' : 'en'" (click)="i18n.set(i18n.lang() === 'en' ? 'ro' : 'en')">{{ i18n.lang() === 'en' ? 'Română' : 'English' }}</li>
+          <li nz-menu-divider></li>
+          <li nz-menu-item lang="ro" [nzSelected]="i18n.lang() === 'ro'" (click)="i18n.set('ro')">Română</li>
+          <li nz-menu-item lang="en" [nzSelected]="i18n.lang() === 'en'" (click)="i18n.set('en')">English</li>
+          <li nz-menu-divider></li>
           @if (authService.getCurrentUserEmail() !== '') {
             <li nz-menu-item (click)="router.navigate(['/client'])">{{ 'Contul meu' | t }}</li>
           } @else {

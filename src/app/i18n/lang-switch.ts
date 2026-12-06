@@ -1,46 +1,59 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { I18n } from './i18n';
+import { I18n, Lang, TPipe } from './i18n';
 
-/** Comutatorul de limbă: arată limba în care se trece, nu cea curentă. */
+const LANGS: { code: Lang; short: string; name: string }[] = [
+  { code: 'ro', short: 'RO', name: 'Română' },
+  { code: 'en', short: 'EN', name: 'English' },
+];
+
+/** Comutatorul de limbă: RO | EN, cu limba curentă evidențiată; un clic pe cealaltă schimbă site-ul. */
 @Component({
   selector: 'app-lang-switch',
   standalone: true,
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="lang-switch" [attr.lang]="target()" (click)="i18n.set(target())">
-      {{ target() === 'en' ? 'English' : 'Română' }}
-    </button>
+    <div class="lang-switch" role="group" [attr.aria-label]="'Limba site-ului' | t">
+      @for (l of langs; track l.code) {
+        <button type="button" [attr.lang]="l.code" [attr.aria-label]="l.name" [attr.aria-pressed]="i18n.lang() === l.code" (click)="i18n.set(l.code)">
+          {{ l.short }}
+        </button>
+      }
+    </div>
   `,
   styles: `
     .lang-switch {
-      min-height: 32px;
-      padding: 0 12px;
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
       border: 1px solid var(--hairline, rgba(255, 255, 255, 0.16));
-      border-radius: var(--r-sm, 6px);
-      background: transparent;
-      color: var(--bone, #DCD5CD);
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer;
-      transition: border-color 0.2s, color 0.2s;
-    }
-    .lang-switch:hover { color: var(--birch, #F6F2EC); border-color: var(--ember-text, #C99464); }
-    .lang-switch:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
-    @media (pointer: coarse) { .lang-switch { min-height: 44px; min-width: 44px; font-size: 15px; } }
-    /* În bara de sus a paginii principale: fără chenar, aceeași pastilă ca linkurile de lângă */
-    :host-context(.navbar) .lang-switch {
-      min-height: 44px;
-      padding: 0 14px;
-      border-color: transparent;
       border-radius: 999px;
-      font-size: 14px;
-      color: var(--smoke, #9C948C);
     }
-    :host-context(.navbar) .lang-switch:hover { color: var(--birch, #F6F2EC); border-color: transparent; background: rgba(255, 255, 255, 0.06); }
+    button {
+      min-width: 38px;
+      min-height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--smoke, #9C948C);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    button:hover { color: var(--birch, #F6F2EC); }
+    button[aria-pressed='true'] { background: rgba(255, 255, 255, 0.12); color: var(--birch, #F6F2EC); cursor: default; }
+    button:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
+    @media (pointer: coarse) { button { min-width: 44px; min-height: 38px; font-size: 14px; } }
+    /* În bara de sus a paginii principale: aceeași înălțime ca linkurile de lângă */
+    :host-context(.navbar) button { min-height: 36px; }
   `,
 })
 export class LangSwitch {
   protected i18n = inject(I18n);
-  protected target = computed(() => (this.i18n.lang() === 'en' ? 'ro' : 'en'));
+  protected readonly langs = LANGS;
 }

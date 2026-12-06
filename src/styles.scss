@@ -317,7 +317,8 @@ input:-webkit-autofill:focus {
   color: var(--birch) !important;
 }
 
-.ant-select-item-option-selected {
+.ant-select-item-option-selected,
+.ant-dropdown-menu-item-selected {
   background: var(--ember-dim) !important;
   color: var(--ember-text) !important;
   font-weight: 600 !important;

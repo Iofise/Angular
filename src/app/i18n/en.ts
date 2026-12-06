@@ -299,6 +299,7 @@ export const EN: Record<string, string> = {
   // Drumul din capul paginii de prezentare
   "O grădină pentru trei cabane": "One garden, three cabins",
   "Poteca pavată trece prin grădină până la ușa ta. Fiecare cabană are balconul ei spre grădină, iar parcarea e gratuită.": "A paved path runs through the garden to your door. Each cabin has its own balcony over the garden, and parking is free.",
+  "Limba site-ului": "Site language",
   "Intri singur, la ora ta": "Let yourself in, on your own time",
   "Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.": "You get the access code a day before. Nobody waits for you at reception, because there isn't one.",
   "Sticlă pe toată înălțimea": "Glass from floor to ridge",
