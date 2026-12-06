@@ -519,8 +519,8 @@ section[id] { scroll-margin-top: 90px; }
   padding: 90px 0;
   border-top: 1px solid var(--hairline-soft);
 }
+/* Lista ține toată lățimea titlului de deasupra: săgețile se aliniază cu marginea lui dreaptă, fără gol în dreapta */
 .faq {
-  max-width: 820px;
   interpolate-size: allow-keywords;
 
   details { border-bottom: 1px solid var(--hairline); }
@@ -556,7 +556,7 @@ section[id] { scroll-margin-top: 90px; }
 
   p {
     margin: 0 0 22px;
-    max-width: 64ch;
+    max-width: 72ch;
     font-size: 15.5px;
     line-height: 1.75;
     color: var(--bone);
