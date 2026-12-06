@@ -16,7 +16,7 @@ const LANGS: { code: Lang; short: string; name: string }[] = [
   template: `
     <div class="lang-switch" role="group" [attr.aria-label]="'Limba site-ului' | t">
       @for (l of langs; track l.code) {
-        <button type="button" [attr.lang]="l.code" [attr.aria-label]="l.name + ' (' + l.short + ')'" [attr.aria-pressed]="i18n.lang() === l.code" (click)="i18n.set(l.code)">
+        <button type="button" [attr.lang]="l.code" [attr.aria-label]="l.short + ', ' + l.name" [attr.aria-pressed]="i18n.lang() === l.code" (click)="i18n.set(l.code)">
           {{ l.short }}
         </button>
       }

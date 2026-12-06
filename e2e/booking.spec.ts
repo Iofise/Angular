@@ -91,5 +91,5 @@ test('vizitator: vede zilele libere și prețul fără cont, iar după înregist
 
   // Calendarul contului pornește cu aceleași nopți și același total
   await expect(page.locator('.summary-total')).toContainText('2.000 lei');
-  await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveClass(/state-start/);
 });

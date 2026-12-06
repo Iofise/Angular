@@ -6,6 +6,16 @@ import { CabinImage } from '../data/cabins';
 import { EuroPipe, LeiPipe } from '../pipes/lei.pipe';
 import { TPipe } from '../i18n/i18n';
 
+/**
+ * Fotografia la care s-a oprit banda, sau null cât încă alunecă. Pe drum ar ieși poza de plecare, iar un al doilea
+ * clic rapid pe săgeată ar porni de la ea și n-ar mai avansa.
+ */
+function settledIndex(el: HTMLElement | undefined): number | null {
+  if (!el?.clientWidth) return null;
+  const index = Math.round(el.scrollLeft / el.clientWidth);
+  return Math.abs(el.scrollLeft - index * el.clientWidth) < 2 ? index : null;
+}
+
 @Component({
   selector: 'app-cabin-card',
   standalone: true,
@@ -79,7 +89,7 @@ import { TPipe } from '../i18n/i18n';
       </button>
       <p class="viewer-count" aria-live="polite">{{ viewerIndex() + 1 }} / {{ images.length }}</p>
 
-      <div class="viewer-strip" #viewerStrip (scroll)="onViewerScroll()">
+      <div class="viewer-strip" #viewerStrip (scroll)="onViewerScroll()" (pointerdown)="viewerTarget = null" (wheel)="viewerTarget = null">
         @for (img of images; track img.src + $index) {
           <figure class="viewer-slide">
             <img [src]="img.src" [alt]="title + ' – ' + (img.label | t)" loading="lazy" draggable="false" />
@@ -468,6 +478,8 @@ export class CabinCardComponent {
   active = signal(0);
   /** Fotografia arătată pe tot ecranul. */
   viewerIndex = signal(0);
+  /** Unde merge banda după un clic sau o tastă; până ajunge acolo, derularea nu mută numărătoarea înapoi. */
+  viewerTarget: number | null = null;
 
   /** Deschide fotografiile pe tot ecranul, de la cea din card; pagina de dedesubt nu se mai derulează. */
   openViewer(): void {
@@ -476,22 +488,27 @@ export class CabinCardComponent {
     if (!dialog || !strip || dialog.open) return;
     dialog.showModal();
     document.documentElement.style.overflow = 'hidden';
-    strip.scrollLeft = this.active() * strip.clientWidth;
-    this.viewerIndex.set(this.active());
+    this.slideViewer(strip, this.active(), 'instant');
+  }
+
+  private slideViewer(el: HTMLElement, index: number, behavior: ScrollBehavior): void {
+    const left = index * el.clientWidth;
+    this.viewerTarget = Math.abs(el.scrollLeft - left) < 2 ? null : index;
+    el.scrollTo({ left, behavior });
+    this.viewerIndex.set(index);
   }
 
   viewerGo(index: number): void {
     const el = this.viewerStrip?.nativeElement;
     if (!el) return;
-    const clamped = Math.max(0, Math.min(index, this.images.length - 1));
-    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
-    this.viewerIndex.set(clamped);
+    this.slideViewer(el, Math.max(0, Math.min(index, this.images.length - 1)), 'smooth');
   }
 
   onViewerScroll(): void {
-    const el = this.viewerStrip?.nativeElement;
-    if (!el || !el.clientWidth) return;
-    this.viewerIndex.set(Math.round(el.scrollLeft / el.clientWidth));
+    const index = settledIndex(this.viewerStrip?.nativeElement);
+    if (index === null) return;
+    if (this.viewerTarget === null) this.viewerIndex.set(index);
+    else if (index === this.viewerTarget) this.viewerTarget = null;
   }
 
   onViewerKey(event: KeyboardEvent): void {
@@ -520,11 +537,8 @@ export class CabinCardComponent {
 
   /** Ține punctele sincronizate când utilizatorul dă swipe. */
   onScroll(): void {
-    const el = this.strip?.nativeElement;
-    if (!el || !el.clientWidth) return;
-
-    const index = Math.round(el.scrollLeft / el.clientWidth);
-    if (index !== this.active()) this.active.set(index);
+    const index = settledIndex(this.strip?.nativeElement);
+    if (index !== null && index !== this.active()) this.active.set(index);
   }
 
   onCardClick(): void {
