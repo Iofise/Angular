@@ -24,6 +24,10 @@ test('derularea derulează filmul și schimbă legenda', async ({ page }) => {
   // Filmul se descarcă abia la prima derulare
   await expect(story(page).locator('video')).not.toHaveAttribute('src');
 
+  // Legenda se schimbă fix pe tăietura dintre grădină și fața cabanei (6,46 s din 20)
+  await scrollStory(page, 0.3);
+  await expect(story(page).locator('.steps li.on h2')).toHaveText('O grădină pentru trei cabane');
+
   await scrollStory(page, 0.45);
   await expect(story(page).locator('.steps li.on h2')).toHaveText('Intri singur, la ora ta');
   await expect.poll(() => played(page)).toBeCloseTo(0.45, 1);

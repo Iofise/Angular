@@ -296,12 +296,12 @@ export const EN: Record<string, string> = {
   "Plată integrală de {0} lei înregistrată.": "Full payment of {0} RON recorded.",
 
   // Drumul din capul paginii de prezentare
+  "O grădină pentru trei cabane": "One garden, three cabins",
+  "Poteca pavată trece prin grădină până la ușa ta. Fiecare cabană are balconul ei spre grădină, iar parcarea e gratuită.": "A paved path runs through the garden to your door. Each cabin has its own balcony over the garden, and parking is free.",
   "Intri singur, la ora ta": "Let yourself in, on your own time",
   "Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.": "You get the access code a day before. Nobody waits for you at reception, because there isn't one.",
   "Sticlă pe toată înălțimea": "Glass from floor to ridge",
   "Fațada dinspre vale e numai sticlă, așa că pădurea rămâne în cameră și după apus.": "The valley side is all glass, so the forest stays in the room after sunset.",
-  "Lemn masiv și podea caldă": "Solid wood and warm floors",
-  "Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.": "The interior is solid pine, with underfloor heating. Firewood for the fireplace is included in the price.",
   "Dormitorul de sub acoperiș": "The bedroom under the roof",
   "Patul stă sub fereastra triunghiulară, așa că dimineața te trezești cu pădurea în față.": "The bed sits under the triangular window, so you wake up facing the forest.",
 };

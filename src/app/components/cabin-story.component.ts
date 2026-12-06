@@ -16,10 +16,14 @@ import { TPipe } from '../i18n/i18n';
 const POSTER = '/images/story/walk-start.webp';
 /** Pe ecranul în picioare se vede doar mijlocul cadrului, așa că telefonul primește doar mijlocul (608×1080, jumătate din mărime). */
 const VIDEO = { wide: '/images/story/walk.mp4', tall: '/images/story/walk-portrait.mp4' };
-/** Unde apare fiecare legendă, ca parte din drum (0–1): la ușă, la geamul mare, pe scară, în dormitor. */
-const CUES = [0.4, 0.57, 0.72, 0.86];
-/** Titlul paginii dispare în primii pași de derulare. */
-const INTRO_END = 0.14;
+/**
+ * Unde schimbă filmul cadrul, ca parte din cele 20 de secunde: grădina (1,21 s), fața cabanei (6,46 s), ușa spre living
+ * (10,42 s), scara spre dormitor (16,38 s). Fiecare legendă apare fix pe o tăietură; dacă se schimbă filmul, le găsești cu
+ * ffmpeg -i walk.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null -
+ */
+const CUES = [0.0605, 0.323, 0.521, 0.819];
+/** Titlul paginii dispare până la prima tăietură, unde apare prima legendă (literal: intră și în CSS-ul compilat). */
+const INTRO_END = 0.0605;
 /** Cât din strângere (0–1) trece până pastila a dispărut de tot. */
 const FADE_END = 0.9;
 
@@ -244,16 +248,16 @@ export class CabinStoryComponent {
   /** O legendă pentru fiecare oprire de pe drum, de la CUES[k] până la următoarea. */
   readonly steps = [
     {
+      title: 'O grădină pentru trei cabane',
+      text: 'Poteca pavată trece prin grădină până la ușa ta. Fiecare cabană are balconul ei spre grădină, iar parcarea e gratuită.',
+    },
+    {
       title: 'Intri singur, la ora ta',
       text: 'Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.',
     },
     {
       title: 'Sticlă pe toată înălțimea',
       text: 'Fațada dinspre vale e numai sticlă, așa că pădurea rămâne în cameră și după apus.',
-    },
-    {
-      title: 'Lemn masiv și podea caldă',
-      text: 'Interiorul e din lemn de rășinoase, cu încălzire în pardoseală. Lemnele pentru șemineu sunt incluse în preț.',
     },
     {
       title: 'Dormitorul de sub acoperiș',
