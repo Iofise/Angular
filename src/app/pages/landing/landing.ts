@@ -139,8 +139,8 @@ export class Landing {
       items: [
         'Ciubăr încălzit (contra cost)',
         'Grătar și masă afară',
-        'Curte proprie de 3.000 m²',
-        'Parcare privată la ușă'
+        'Grădină cu poteci pavate',
+        'Parcare gratuită'
       ]
     },
     {
