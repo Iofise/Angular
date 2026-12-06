@@ -444,6 +444,7 @@ section[id] { scroll-margin-top: 90px; }
 
   /* Ramă fixată pe ecran cât citești; fotografiile stau în aceeași celulă, una peste alta */
   .about-gallery {
+    &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 4px; }
     position: sticky;
     top: 100px;
     display: grid;
