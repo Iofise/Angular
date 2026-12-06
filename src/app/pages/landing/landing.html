@@ -134,7 +134,7 @@
             <div
               class="amenity-row"
               [class.active]="activeAmenity() === i"
-              (mouseenter)="setAmenity(i)"
+              [attr.aria-expanded]="activeAmenity() === i"
               (focusin)="setAmenity(i)"
               (click)="setAmenity(i)"
               tabindex="0"
