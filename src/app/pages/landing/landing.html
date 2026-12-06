@@ -208,7 +208,6 @@
       </div>
 
       <div class="about-layout">
-        <!-- Pe ecran mare fotografiile stau una peste alta și se schimbă pe măsură ce derulezi textul; pe telefon se trec cu degetul -->
         <!-- Trei fotografii în evantai; la derulare își schimbă locurile și fiecare ajunge pe rând în față -->
         <div class="about-fan">
           @for (photo of aboutPhotos; track photo.src) {
@@ -237,22 +236,24 @@
             {{ 'Materialele sunt puține și alese pe termen lung: lemn masiv de rășinoase, sticlă termoizolantă pe toată înălțimea, piatră locală la socluri. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
           </p>
 
-          <ul class="about-principles">
-            <li>
-              <strong>{{ 'Fără recepție' | t }}</strong>
-              {{ 'Primești un cod cu o zi înainte și intri direct, la ora care îți convine.' | t }}
-            </li>
-            <li>
-              <strong>{{ 'Fără taxe ascunse' | t }}</strong>
-              {{ 'Prețul afișat include curățenia, lemnele și parcarea.' | t }}
-            </li>
-            <li>
-              <strong>{{ 'Fără suprapuneri' | t }}</strong>
-              {{ 'Fiecare rezervare primește o cabană întreagă pe tot sejurul, așa că nu împarți camerele cu nimeni.' | t }}
-            </li>
-          </ul>
         </div>
       </div>
+
+      <!-- Cele trei reguli ale casei, pe un rând sub poveste: așa coloanele de sus ies cam la fel de înalte -->
+      <ul class="about-principles">
+        <li>
+          <strong>{{ 'Fără recepție' | t }}</strong>
+          {{ 'Primești un cod cu o zi înainte și intri direct, la ora care îți convine.' | t }}
+        </li>
+        <li>
+          <strong>{{ 'Fără taxe ascunse' | t }}</strong>
+          {{ 'Prețul afișat include curățenia, lemnele și parcarea.' | t }}
+        </li>
+        <li>
+          <strong>{{ 'Fără suprapuneri' | t }}</strong>
+          {{ 'Fiecare rezervare primește o cabană întreagă pe tot sejurul, așa că nu împarți camerele cu nimeni.' | t }}
+        </li>
+      </ul>
     </div>
   </section>
 

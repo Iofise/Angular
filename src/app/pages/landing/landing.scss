@@ -433,25 +433,23 @@ section[id] { scroll-margin-top: 90px; }
    ========================================================= */
 /* Cele trei locuri din evantaiul de la „De ce arată locul așa” */
 @mixin fan-front { transform: none; z-index: 3; filter: brightness(1); }
-@mixin fan-right { transform: translateX(34%) rotate(7deg) scale(0.86); z-index: 1; filter: brightness(0.7); }
-@mixin fan-left  { transform: translateX(-34%) rotate(-7deg) scale(0.86); z-index: 2; filter: brightness(0.7); }
+@mixin fan-right { transform: translateX(30%) rotate(7deg) scale(0.86); z-index: 1; filter: brightness(0.7); }
+@mixin fan-left  { transform: translateX(-30%) rotate(-7deg) scale(0.86); z-index: 2; filter: brightness(0.7); }
 
 .about-section {
   padding: 90px 0;
 
-  /* Poza mică lângă un text lung: rămâne fixată pe ecran cât citești */
+  /* Evantaiul și povestea au cam aceeași înălțime; evantaiul stă la mijlocul textului */
   .about-layout {
     display: grid;
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     gap: 64px;
-    align-items: start;
+    align-items: center;
   }
 
-  /* Trei fotografii în evantai, fixate cât citești: una în față, două înclinate în spatele ei, toate la vedere.
-     Locurile de pornire de aici sunt și starea fără animație (Firefox, mișcare redusă). */
+  /* Trei fotografii în evantai: una în față, două înclinate în spatele ei, toate la vedere.
+     Locurile de pornire de aici sunt și starea fără animație (browsere mai vechi, mișcare redusă). */
   .about-fan {
-    position: sticky;
-    top: 120px;
     display: grid;
     padding: 6% 0 8%;
   }
@@ -459,8 +457,8 @@ section[id] { scroll-margin-top: 90px; }
   .fan-card {
     grid-area: 1 / 1;
     justify-self: center;
-    width: 62%;
-    aspect-ratio: 4 / 5;
+    width: 66%;
+    aspect-ratio: 3 / 4;
     object-fit: cover;
     display: block;
     border-radius: var(--r-lg);
@@ -493,16 +491,18 @@ section[id] { scroll-margin-top: 90px; }
   }
 }
 
-/* Principiile casei */
+/* Principiile casei: trei pe un rând, sub evantai și poveste */
 .about-principles {
   list-style: none;
-  margin: 32px 0 0 0;
+  margin: 64px 0 0 0;
   padding: 0;
   border-top: 1px solid var(--hairline);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 48px;
 
   li {
-    padding: 18px 0;
-    border-bottom: 1px solid var(--hairline);
+    padding: 22px 0 0;
     font-size: 14.5px;
     line-height: 1.65;
     color: var(--smoke);
@@ -572,19 +572,17 @@ section[id] { scroll-margin-top: 90px; }
 
 /* Despre: evantaiul se rotește cu derularea, în ambele sensuri. Fiecare fotografie trece pe rând în față:
    față → stânga → dreapta, pe rând pentru fiecare; între schimbări, câte o pauză în care evantaiul stă pe loc.
-   Pe ecran lat cronologia e trecerea blocului (rama stă fixată), pe telefon trecerea evantaiului prin ecran. */
+   Cronologia e trecerea evantaiului prin ecran, la orice lățime. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .about-section {
-      .fan-card { animation: linear both; animation-timeline: --about; animation-range: cover 22% cover 72%; }
+      /* Cronologia e trecerea evantaiului prin ecran: schimbările încep când a intrat cam tot și se termină
+         înainte să iasă prea mult, ca fiecare să aibă loc de derulare și pe un ecran scund */
+      .about-fan { view-timeline: --about block; }
+      .fan-card { animation: linear both; animation-timeline: --about; animation-range: entry 70% exit 30%; }
       .fan-card:nth-child(1) { animation-name: fan-a; }
       .fan-card:nth-child(2) { animation-name: fan-b; }
       .fan-card:nth-child(3) { animation-name: fan-c; }
-    }
-    @media (min-width: 901px) { .about-section .about-layout { view-timeline: --about block; } }
-    @media (max-width: 900px) {
-      .about-section .about-fan { view-timeline: --about block; }
-      .about-section .fan-card { animation-range: contain 0% contain 100%; }
     }
   }
 }
@@ -812,7 +810,9 @@ footer {
 @media (max-width: 900px) {
   .about-section .about-layout { grid-template-columns: 1fr; gap: 28px; }
   /* Pe telefon evantaiul stă deasupra textului, cât lățimea ecranului permite */
-  .about-section .about-fan { position: static; max-width: 420px; margin-inline: auto; width: 100%; }
+  .about-section .about-fan { max-width: 420px; margin-inline: auto; width: 100%; }
+  .about-principles { grid-template-columns: 1fr; margin-top: 32px; }
+  .about-principles li { padding: 18px 0; border-bottom: 1px solid var(--hairline); }
 
   .section-head {
     grid-template-columns: 1fr;
