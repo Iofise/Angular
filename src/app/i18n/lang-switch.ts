@@ -16,7 +16,7 @@ const LANGS: { code: Lang; short: string; name: string }[] = [
   template: `
     <div class="lang-switch" role="group" [attr.aria-label]="'Limba site-ului' | t">
       @for (l of langs; track l.code) {
-        <button type="button" [attr.lang]="l.code" [attr.aria-label]="l.name" [attr.aria-pressed]="i18n.lang() === l.code" (click)="i18n.set(l.code)">
+        <button type="button" [attr.lang]="l.code" [attr.aria-label]="l.name + ' (' + l.short + ')'" [attr.aria-pressed]="i18n.lang() === l.code" (click)="i18n.set(l.code)">
           {{ l.short }}
         </button>
       }
@@ -48,7 +48,7 @@ const LANGS: { code: Lang; short: string; name: string }[] = [
     button:hover { color: var(--birch, #F6F2EC); }
     button[aria-pressed='true'] { background: rgba(255, 255, 255, 0.12); color: var(--birch, #F6F2EC); cursor: default; }
     button:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
-    @media (pointer: coarse) { button { min-width: 44px; min-height: 38px; font-size: 14px; } }
+    @media (pointer: coarse) { button { min-width: 44px; min-height: 44px; font-size: 14px; } }
     /* În bara de sus a paginii principale: aceeași înălțime ca linkurile de lângă */
     :host-context(.navbar) button { min-height: 36px; }
   `,

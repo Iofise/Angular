@@ -58,6 +58,14 @@ test('derularea derulează filmul și schimbă legenda', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('după film, săgețile galeriei cabanei primesc clicul (scena nu mai stă peste ele)', async ({ page }) => {
+  await page.goto('/landing');
+  await scrollStory(page, 2);
+  const card = page.locator('app-cabin-card');
+  await card.locator('.nav.next').click();
+  await expect(card.locator('.dot').nth(1)).toHaveClass(/\bon\b/);
+});
+
 test('cu reducerea mișcării: o singură poză, fără film, toate legendele la vedere', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const photos = new Set<string>();
