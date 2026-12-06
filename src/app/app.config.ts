@@ -1,5 +1,5 @@
 import { ApplicationConfig, LOCALE_ID, importProvidersFrom, provideZonelessChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router'; // Am eliminat withHashLocation
+import { provideRouter, withInMemoryScrolling } from '@angular/router'; // Am eliminat withHashLocation
 import { routes } from './app.routes';
 import { ro_RO, provideNzI18n } from 'ng-zorro-antd/i18n';
 import { registerLocaleData } from '@angular/common';
@@ -14,7 +14,8 @@ registerLocaleData(ro);
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(routes),
+    // „Înapoi” din galerie revine unde erai (la card), iar /galerie#dormitorul sare direct la încăpere
+    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })),
     provideNzI18n(ro_RO),
     { provide: LOCALE_ID, useValue: 'ro' },
     importProvidersFrom(FormsModule),

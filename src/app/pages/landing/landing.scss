@@ -249,11 +249,6 @@ section[id] { scroll-margin-top: 90px; }
    Imaginea se supune înălțimii listei — nu invers.
    ========================================================= */
 .amenities-section,
-.gallery-section {
-  padding: 90px 0;
-  border-top: 1px solid var(--hairline-soft);
-}
-
 .amenities-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
@@ -802,7 +797,7 @@ footer {
   }
 
   .container { padding: 0 20px; }
-  .showcase, .amenities-section, .gallery-section { padding: 60px 0; }
+  .showcase, .amenities-section { padding: 60px 0; }
   .about-section { padding: 64px 0; }
   .contact-section { padding: 60px 0 76px; }
 

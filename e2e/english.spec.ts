@@ -128,7 +128,7 @@ test('fără derulare pe orizontală la lățimi între telefon și tabletă, î
     await page.context().addCookies([{ name: 'lang', value: lang, url: page.url() }]);
     for (const width of [481, 560, 640, 768]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of ['/landing', '/client']) {
+      for (const path of ['/landing', '/galerie', '/client']) {
         await page.goto(path);
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         await page.waitForLoadState('networkidle');

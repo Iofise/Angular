@@ -11,6 +11,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/landing/landing').then(m => m.Landing)
   },
   {
+    path: 'galerie',
+    title: 'Galerie foto | HaiLaMunte Bran',
+    loadComponent: () => import('./pages/gallery/gallery').then(m => m.Gallery)
+  },
+  {
     path: 'login',
     title: 'Autentificare | HaiLaMunte Bran',
     loadComponent: () => import('./pages/login/login').then(m => m.Login)

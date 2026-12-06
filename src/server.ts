@@ -96,11 +96,11 @@ app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nDisallow: /api/\n\nSitemap: ${appUrl}/sitemap.xml\n`);
 });
 
-// Doar pagina de prezentare e de indexat; restul sunt conturi și formulare
+// Doar paginile de prezentare sunt de indexat; restul sunt conturi și formulare
 app.get('/sitemap.xml', (req, res) => {
   res
     .type('application/xml')
-    .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${appUrl}/landing</loc></url>\n</urlset>\n`);
+    .send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${appUrl}/landing</loc></url>\n  <url><loc>${appUrl}/galerie</loc></url>\n</urlset>\n`);
 });
 
 /**

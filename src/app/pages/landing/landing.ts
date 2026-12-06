@@ -9,8 +9,7 @@ import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABIN_TYPE, DEPOSIT_RATE, SITE_PHOTOS } from '../../data/cabins';
 import { CONTACT, SOCIAL } from '../../data/contact';
-import { GALLERY } from '../../data/gallery';
-import { PhotoGalleryComponent } from '../../components/photo-gallery.component';
+import { CARD_PHOTOS } from '../../data/gallery';
 import { PaymentService } from '../../services/payment.service';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
@@ -36,7 +35,6 @@ interface AmenityGroup {
     LangSwitch,
     RouterModule,
     CabinCardComponent,
-    PhotoGalleryComponent,
     AvailabilityCalendarComponent,
     CabinStoryComponent,
     NzButtonModule,
@@ -126,7 +124,8 @@ export class Landing {
     { src: '/images/hlm-living.webp', caption: 'Zona de zi, deschisă spre balcon' },
     { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
   ];
-  readonly galleryCount = GALLERY.reduce((n, g) => n + g.photos.length, 0);
+  /** Pozele importante din fiecare încăpere; toate sunt în /galerie. */
+  readonly cardPhotos = CARD_PHOTOS;
   readonly contact = CONTACT;
   readonly social = SOCIAL;
 

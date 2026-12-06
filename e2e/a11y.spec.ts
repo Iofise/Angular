@@ -33,8 +33,7 @@ async function assertTapTargets(page: Page, label: string) {
       if (!box.width || !box.height || style.visibility === 'hidden' || style.display === 'none') continue;
       // Linkurile din mijlocul unui paragraf nu intră: WCAG le scutește, iar o linie de text nu se poate umfla
       if (el.tagName === 'A' && style.display === 'inline') continue;
-      // Punctele galeriei au 24px (minimul WCAG), iar săgețile alăturate fac aceeași treabă la 44px; celulele calendarului: 7 pe 375px dau 43px
-      if (el.classList.contains('dot')) continue;
+      // 43, nu 44: celulele calendarului, 7 pe 375px, au 43px
       if (Math.round(box.width) < 43 || Math.round(box.height) < 43) out.push(`${Math.round(box.width)}x${Math.round(box.height)} ${(el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30)}`);
     }
     return out;
@@ -59,7 +58,7 @@ for (const [index, device] of DEVICES.entries()) {
     const tap = mobile && device.tap !== false;
 
     test('pagini publice', async ({ page }) => {
-      for (const path of ['/landing', '/login', '/register', '/forgot-password', '/nu-exista']) {
+      for (const path of ['/landing', '/galerie', '/login', '/register', '/forgot-password', '/nu-exista']) {
         await page.goto(path);
         await audit(page, path);
         if (mobile) {

@@ -13,7 +13,12 @@ export interface GalleryPhoto {
 }
 
 export interface GalleryGroup {
+  /** Ancora din adresă: /galerie#dormitorul */
+  id: string;
   title: string;
+  /** Numele de pe butoanele din cardul cabanei, unde titlul întreg nu încape */
+  short?: string;
+  /** Prima poză e cea mare a încăperii; restul intră în colaj */
   photos: GalleryPhoto[];
 }
 
@@ -22,12 +27,13 @@ const photo = (n: string, label: string, w: number, h: number): GalleryPhoto =>
 
 export const GALLERY: GalleryGroup[] = [
   {
+    id: 'exterior',
     title: 'Exteriorul',
     photos: [
+      photo('04', 'Cabana seara, cu lumina aprinsă', 720, 480),
       photo('01', 'Cabana, văzută din grădină', 720, 480),
       photo('02', 'Cabana și poteca pavată', 720, 480),
       photo('03', 'Intrarea, seara', 480, 720),
-      photo('04', 'Cabana seara, cu lumina aprinsă', 720, 480),
       photo('05', 'Grădina luminată, seara', 720, 480),
       photo('06', 'Fațada de sticlă, seara', 589, 720),
       photo('07', 'Balconul, lângă peretele de sticlă', 480, 720),
@@ -35,30 +41,47 @@ export const GALLERY: GalleryGroup[] = [
     ],
   },
   {
-    title: 'Zona de zi și bucătăria',
+    id: 'zona-de-zi',
+    title: 'Zona de zi',
     photos: [
       photo('09', 'Zona de zi, cu peretele de sticlă în capăt', 720, 576),
       photo('10', 'Canapeaua și scaunul suspendat', 720, 480),
       photo('11', 'Peretele de sticlă, spre pădure', 720, 480),
       photo('12', 'Masa din zona de zi', 720, 480),
-      photo('13', 'Bucătăria, cu chiuvetă și plită', 480, 720),
-      photo('14', 'Colțul de bucătărie, cu rafturi', 480, 720),
-      photo('15', 'Masa, bucătăria și scara roșie spre dormitor', 720, 576),
       photo('16', 'Interiorul, de la intrare spre sticlă', 720, 576),
     ],
   },
   {
-    title: 'Dormitorul și baia',
+    id: 'bucataria',
+    title: 'Bucătăria',
+    photos: [
+      photo('15', 'Masa, bucătăria și scara roșie spre dormitor', 720, 576),
+      photo('14', 'Colțul de bucătărie, cu rafturi', 480, 720),
+      photo('13', 'Bucătăria, cu chiuvetă și plită', 480, 720),
+    ],
+  },
+  {
+    id: 'dormitorul',
+    title: 'Dormitorul',
     photos: [
       photo('19', 'Patul, cu geamul triunghiular în spate', 720, 480),
+      // Poza înaltă întâi: în colaj stă singură pe prima coloană, iar celelalte două ies la fel de înalte
+      photo('21', 'Vârful peretelui de sticlă', 480, 720),
       photo('17', 'Patul de sub acoperiș', 720, 480),
       photo('18', 'Dormitorul, cu balustrada roșie', 720, 576),
-      photo('21', 'Vârful peretelui de sticlă', 480, 720),
+    ],
+  },
+  {
+    id: 'baia',
+    title: 'Baia',
+    photos: [
       photo('22', 'Baia, cu chiuvetă și toaletă', 576, 720),
     ],
   },
   {
+    id: 'gradina',
     title: 'Grădina și împrejurimile',
+    short: 'Grădina',
     photos: [
       photo('24', 'Masa de afară, pe dalele din grădină', 720, 480),
       photo('23', 'Masa de afară, lângă cabană', 480, 720),
@@ -69,6 +92,20 @@ export const GALLERY: GalleryGroup[] = [
   },
 ];
 
+export const PHOTO_COUNT = GALLERY.reduce((n, g) => n + g.photos.length, 0);
+
+/** O poză din cardul cabanei, cu încăperea ei (butonul de sus și ancora din galerie). */
+export interface CardPhoto extends GalleryPhoto {
+  roomId: string;
+  room: string;
+}
+
+/** Pozele importante, pentru cardul cabanei: câteva din fiecare încăpere, în ordinea galeriei. Restul sunt în /galerie. */
+const KEY = ['04', '01', '06', '07', '09', '10', '11', '15', '14', '19', '18', '22', '24', '27'];
+export const CARD_PHOTOS: CardPhoto[] = GALLERY.flatMap(g =>
+  g.photos.filter(p => KEY.some(n => p.src.endsWith(`/${n}.webp`))).map(p => ({ ...p, roomId: g.id, room: g.short ?? g.title })),
+);
+
 /** Forma plăcii din colaj, înălțime pe lățime: pozele în picioare se taie la 4:5, ca să nu iasă coloane prea lungi */
 export const tileRatio = (p: { w: number; h: number }): number => Math.min(p.h / p.w, 1.25);
 
@@ -76,9 +113,9 @@ export const tileRatio = (p: { w: number; h: number }): number => Math.min(p.h /
  * Împarte fotografiile unei încăperi în `lead.length` coloane de colaj cât mai egale ca înălțime. Fiecare coloană
  * păstrează ordinea din listă, iar prima fotografie rămâne sus în stânga. Înălțimile se măsoară în lățimi de coloană:
  * forma plăcii (`tileRatio`), plus `gap` pentru spațiul de sub ea; `lead` e cât pornește fiecare coloană mai jos (ca în CSS).
- * Le încearcă pe toate: la cel mult 8 poze și 4 coloane sunt 16.384 de variante, o singură dată la pornire.
+ * Le încearcă pe toate: la cel mult 7 poze și 3 coloane sunt 729 de variante, o singură dată la pornire.
  */
-export function toColumns<T extends { w: number; h: number }>(photos: T[], lead = [0, 0.2, 0.08, 0.14], gap = 0.08): T[][] {
+export function toColumns<T extends { w: number; h: number }>(photos: T[], lead = [0, 0.2, 0.08], gap = 0.08): T[][] {
   const n = lead.length;
   if (!photos.length) return [];
   let best: T[][] = [];

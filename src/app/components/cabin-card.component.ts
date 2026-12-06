@@ -1,56 +1,55 @@
 import {
   Component, Input, Output, EventEmitter, ViewChild, ElementRef,
-  signal, ChangeDetectionStrategy
+  signal, computed, ChangeDetectionStrategy
 } from '@angular/core';
-import { CabinImage } from '../data/cabins';
+import { RouterLink } from '@angular/router';
+import { CardPhoto, PHOTO_COUNT } from '../data/gallery';
 import { EuroPipe, LeiPipe } from '../pipes/lei.pipe';
 import { TPipe } from '../i18n/i18n';
-import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
+import { settledIndex } from './photo-viewer.component';
 
 @Component({
   selector: 'app-cabin-card',
   standalone: true,
-  imports: [LeiPipe, EuroPipe, TPipe, PhotoViewerComponent],
+  imports: [LeiPipe, EuroPipe, TPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="cabin-card">
 
-      <div class="gallery">
-        <!-- Un clic pe poză o deschide pe tot ecranul; de la tastatură, butonul din colț -->
-        <div class="strip" #strip (scroll)="onScroll()" (click)="openViewer()" tabindex="0" role="group" [attr.aria-label]="('Fotografii' | t) + ': ' + title">
-          @for (img of images; track img.src + $index) {
-            <div class="slide">
-              <img [src]="img.src" [alt]="title + ' – ' + (img.label | t)" loading="lazy" draggable="false" />
-              <span class="slide-label">{{ img.label | t }}</span>
-            </div>
+      <div class="media">
+        <div class="gallery">
+          <!-- Un clic pe poză duce în galerie, la încăperea ei; pozele nu intră în Tab (14 opriri), încăperile de dedesubt da -->
+          <div class="strip" #strip (scroll)="onScroll()" tabindex="0" role="group" [attr.aria-label]="('Fotografii' | t) + ': ' + title">
+            @for (p of photos; track p.src; let first = $first) {
+              <a class="slide" routerLink="/galerie" [fragment]="p.roomId" tabindex="-1" draggable="false">
+                <img [src]="p.thumb" [srcset]="p.thumb + ' 720w, ' + p.src + ' 1600w'" sizes="(min-width: 1240px) 700px, (min-width: 760px) 58vw, 100vw"
+                     [alt]="(p.room | t) + ' – ' + (p.label | t)" [attr.loading]="first ? null : 'lazy'" draggable="false" />
+              </a>
+            }
+          </div>
+
+          <a class="all" routerLink="/galerie">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+            {{ 'Toate cele {0} de fotografii' | t: total }}
+          </a>
+
+          @if (photos.length > 1) {
+            <button type="button" class="nav prev" (click)="go(active() - 1)" [disabled]="active() === 0" [attr.aria-label]="'Imaginea anterioară' | t">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+
+            <button type="button" class="nav next" (click)="go(active() + 1)" [disabled]="active() === photos.length - 1" [attr.aria-label]="'Imaginea următoare' | t">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
           }
         </div>
 
-        <button type="button" class="expand" (click)="openViewer()" [attr.aria-label]="'Vezi fotografiile pe tot ecranul' | t">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
-        </button>
-
-        @if (images.length > 1) {
-          <button type="button" class="nav prev" (click)="go(active() - 1)" [disabled]="active() === 0" [attr.aria-label]="'Imaginea anterioară' | t">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-
-          <button type="button" class="nav next" (click)="go(active() + 1)" [disabled]="active() === images.length - 1" [attr.aria-label]="'Imaginea următoare' | t">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
-
-          <div class="dots">
-            @for (img of images; track img.src + $index) {
-              <button
-                type="button"
-                class="dot"
-                [class.on]="active() === $index"
-                (click)="go($index)"
-                [attr.aria-label]="('Imaginea' | t) + ' ' + ($index + 1)">
-              </button>
-            }
-          </div>
-        }
+        <!-- Încăperile: cea a pozei din față e marcată; un clic sare la prima ei poză -->
+        <div class="rooms" #roomRow role="group" [attr.aria-label]="'Încăperi' | t">
+          @for (r of roomList; track r.id) {
+            <button type="button" [class.on]="room() === r.id" [attr.aria-pressed]="room() === r.id" (click)="go(r.first)">{{ r.name | t }}</button>
+          }
+        </div>
       </div>
 
       <div class="card-details">
@@ -72,7 +71,6 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
       </div>
     </article>
 
-    <app-photo-viewer #viewer [photos]="images" [label]="('Fotografii' | t) + ': ' + title" [altPrefix]="title" (closed)="onViewerClose($event)"></app-photo-viewer>
   `,
   styles: [`
     /* Cardul se așază după lățimea lui, nu a ecranului: lat, galeria stă lângă detalii */
@@ -114,57 +112,37 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
       background: var(--surface-2, #1A1512);
     }
 
+    .slide { display: block; }
     .slide img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
       user-select: none;
-      cursor: zoom-in;
     }
 
-    .expand {
+    /* Ca „Arată toate fotografiile” de pe platformele de cazare: jos în dreapta, peste poză */
+    .all {
       position: absolute;
-      top: 10px;
-      right: 10px;
+      right: 12px;
+      bottom: 12px;
       z-index: 3;
-      width: 36px;
-      height: 36px;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      border: none;
-      border-radius: 50%;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-sm, 6px);
       background: rgba(7, 6, 6, 0.72);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 600;
       color: var(--birch, #F6F2EC);
-      cursor: pointer;
       transition: background-color 0.2s ease;
     }
-    .expand:hover { background: rgba(7, 6, 6, 0.92); }
-    .expand:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
-
-    .slide-label {
-      position: absolute;
-      left: 12px;
-      bottom: 12px;
-      padding: 4px 10px;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--bone, #DCD5CD);
-      background: rgba(7, 6, 6, 0.7);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-radius: 999px;
-      opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-
-    .cabin-card:hover .slide-label { opacity: 1; transform: translateY(0); }
+    .all:hover { background: rgba(7, 6, 6, 0.92); color: var(--birch, #F6F2EC); }
+    .all:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
 
     .nav {
       position: absolute;
@@ -195,42 +173,38 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
     .nav:disabled { opacity: 0 !important; pointer-events: none; }
     .nav:focus-visible { opacity: 1; outline: 2px solid var(--ember-text, #C99464); }
 
-    .dots {
-      position: absolute;
-      bottom: 4px;
-      right: 4px;
+    /* Încăperile, sub poză: text simplu, cea curentă subliniată; 44px înălțime, de atins cu degetul */
+    .rooms {
+      position: relative;
       display: flex;
-      z-index: 3;
+      gap: 4px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--hairline, rgba(255,255,255,0.07));
     }
-
-    /* Butonul are 24x24px (minimul WCAG 2.2), punctul desenat în el rămâne mic */
-    .dot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
+    .rooms::-webkit-scrollbar { display: none; }
+    .rooms button {
+      flex: 0 0 auto;
+      min-height: 44px;
+      min-width: 44px;
       padding: 0;
-      border: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
       background: none;
+      font: inherit;
+      font-size: 13.5px;
+      color: var(--smoke, #9C948C);
       cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
     }
-    .dot::after {
-      content: '';
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: rgba(246, 242, 236, 0.55);
-      transition: background-color 0.25s ease, width 0.25s ease;
-    }
-    .dot.on::after { background: var(--birch, #F6F2EC); width: 14px; border-radius: 3px; }
+    .rooms button:hover { color: var(--bone, #DCD5CD); }
+    .rooms button.on { color: var(--birch, #F6F2EC); border-bottom-color: var(--ember-text, #C99464); }
+    .rooms button:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: -2px; }
 
     /* Pe ecran tactil nu există hover: săgețile se văd mereu, mari cât un deget, iar cardul nu „sare" după atingere */
-    @media (hover: none) {
-      .cabin-card:hover .slide-label { opacity: 0; transform: translateY(4px); }
-    }
     @media (pointer: coarse) {
-      .expand { width: 44px; height: 44px; }
+      .all { min-height: 44px; }
       .nav { width: 44px; height: 44px; opacity: 1; }
       .card-cta { min-height: 44px; }
     }
@@ -316,6 +290,7 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
 
     @container (min-width: 760px) {
       .cabin-card { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+      .rooms { border-bottom: 0; }
       .card-details { padding: 40px 40px 36px; justify-content: center; }
       /* Titlul, specificațiile și prețul stau grupate la mijloc, fără gol între ele */
       .card-footer { margin-top: 16px; }
@@ -327,18 +302,17 @@ import { PhotoViewerComponent, settledIndex } from './photo-viewer.component';
     /* Pe touch, săgețile stau ascunse — swipe-ul e suficient */
     @media (hover: none) {
       .nav { display: none; }
-      .slide-label { opacity: 1; transform: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cabin-card, .nav, .dot, .card-cta, .slide-label { transition: none; }
+      .cabin-card, .nav, .all, .rooms button, .card-cta { transition: none; }
     }
   `]
 })
 export class CabinCardComponent {
   @Input({ required: true }) title!: string;
   @Input({ required: true }) price!: number;
-  @Input({ required: true }) images: CabinImage[] = [];
+  @Input({ required: true }) photos: CardPhoto[] = [];
   @Input({ required: true }) capacity!: string;
   @Input({ required: true }) rooms!: string;
   @Input({ required: true }) beds!: string;
@@ -346,35 +320,45 @@ export class CabinCardComponent {
   @Output() cardClicked = new EventEmitter<string>();
 
   @ViewChild('strip') strip?: ElementRef<HTMLDivElement>;
-  @ViewChild('viewer') viewer?: PhotoViewerComponent;
+  @ViewChild('roomRow') roomRow?: ElementRef<HTMLDivElement>;
 
+  readonly total = PHOTO_COUNT;
   active = signal(0);
+  /** Încăperea pozei din față. */
+  readonly room = computed(() => this.photos[this.active()]?.roomId);
 
-  /** Deschide fotografiile pe tot ecranul, de la cea din card. */
-  openViewer(): void {
-    this.viewer?.open(this.active());
-  }
-
-  /** Esc sau butonul de închidere: cardul rămâne la fotografia la care ai ajuns. */
-  onViewerClose(index: number): void {
-    const el = this.strip?.nativeElement;
-    if (el) el.scrollLeft = index * el.clientWidth;
-    this.active.set(index);
+  /** Încăperile din card, fiecare cu prima ei poză. */
+  get roomList(): { id: string; name: string; first: number }[] {
+    return this.photos.flatMap((p, i) => (i && this.photos[i - 1].roomId === p.roomId ? [] : [{ id: p.roomId, name: p.room, first: i }]));
   }
 
   go(index: number): void {
     const el = this.strip?.nativeElement;
     if (!el) return;
 
-    const clamped = Math.max(0, Math.min(index, this.images.length - 1));
+    const clamped = Math.max(0, Math.min(index, this.photos.length - 1));
     el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
     this.active.set(clamped);
+    this.revealRoom();
   }
 
-  /** Ține punctele sincronizate când utilizatorul dă swipe. */
+  /** Ține încăperea marcată sincronizată când utilizatorul dă swipe. */
   onScroll(): void {
     const index = settledIndex(this.strip?.nativeElement);
-    if (index !== null && index !== this.active()) this.active.set(index);
+    if (index !== null && index !== this.active()) {
+      this.active.set(index);
+      this.revealRoom();
+    }
+  }
+
+  /** Pe telefon rândul cu încăperi nu încape întreg: cea marcată intră la vedere. */
+  private revealRoom(): void {
+    const row = this.roomRow?.nativeElement;
+    const chip = row?.children[this.roomList.findIndex(r => r.id === this.room())] as HTMLElement | undefined;
+    if (!row || !chip) return;
+    if (chip.offsetLeft < row.scrollLeft || chip.offsetLeft + chip.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollTo({ left: chip.offsetLeft - 22, behavior: 'smooth' });
+    }
   }
 
   onCardClick(): void {

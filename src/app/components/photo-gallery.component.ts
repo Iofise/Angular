@@ -3,8 +3,8 @@ import { GALLERY, tileRatio, toColumns } from '../data/gallery';
 import { TPipe } from '../i18n/i18n';
 import { PhotoViewerComponent, ViewerPhoto } from './photo-viewer.component';
 
-/** Încăperile, cu pozele împărțite în coloane: calculate o singură dată, la fel pe server și în browser */
-const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) }));
+/** Încăperile: prima poză mare, restul împărțite în coloane, calculate o singură dată, la fel pe server și în browser */
+const GROUPS = GALLERY.map(g => ({ id: g.id, title: g.title, lead: g.photos[0], columns: toColumns(g.photos.slice(1)) }));
 
 /**
  * Toate fotografiile, pe încăperi, ca un colaj: patru coloane pornite la înălțimi diferite, fiecare poză în forma ei
@@ -17,17 +17,27 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
   imports: [TPipe, PhotoViewerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @for (group of groups; track group.title) {
-      <section class="group">
-        <h3>{{ group.title | t }}</h3>
-        <div class="collage">
-          @for (col of group.columns; track $index) {
-            <div class="col">
-              @for (p of col; track p.src) {
-                <button type="button" class="thumb" [style.aspect-ratio]="1 / ratio(p)" (click)="open(p.src)">
-                  <img [src]="p.thumb" [alt]="p.label | t" loading="lazy" [attr.width]="p.w" [attr.height]="p.h" />
-                  <span class="cap" aria-hidden="true">{{ p.label | t }}</span>
-                </button>
+    @for (group of groups; track group.id; let first = $first) {
+      <section class="group" [id]="group.id" [attr.aria-labelledby]="group.id + '-titlu'">
+        <h2 [id]="group.id + '-titlu'">{{ group.title | t }}</h2>
+        <div class="photos">
+          <!-- Poza mare a încăperii stă dreaptă, în forma ei; cele în picioare nu cresc mai late de 520px -->
+          <button type="button" class="thumb lead" [class.tall]="group.lead.h > group.lead.w" [style.aspect-ratio]="group.lead.w + ' / ' + group.lead.h" (click)="open(group.lead.src)">
+            <img [src]="group.lead.src" [srcset]="group.lead.thumb + ' 720w, ' + group.lead.src + ' 1600w'" sizes="(min-width: 1240px) 900px, 100vw"
+                 [alt]="group.lead.label | t" [attr.loading]="first ? null : 'lazy'" [attr.fetchpriority]="first ? 'high' : null" [attr.width]="group.lead.w" [attr.height]="group.lead.h" />
+            <span class="cap" aria-hidden="true">{{ group.lead.label | t }}</span>
+          </button>
+          @if (group.columns.length) {
+            <div class="collage">
+              @for (col of group.columns; track $index) {
+                <div class="col">
+                  @for (p of col; track p.src) {
+                    <button type="button" class="thumb" [style.aspect-ratio]="1 / ratio(p)" (click)="open(p.src)">
+                      <img [src]="p.thumb" [alt]="p.label | t" loading="lazy" [attr.width]="p.w" [attr.height]="p.h" />
+                      <span class="cap" aria-hidden="true">{{ p.label | t }}</span>
+                    </button>
+                  }
+                </div>
               }
             </div>
           }
@@ -40,29 +50,43 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
   styles: [`
     :host { display: block; }
 
-    .group + .group { margin-top: 96px; }
+    /* Ca turul foto de pe platformele de cazare: numele încăperii în stânga, rămâne la vedere cât derulezi pozele ei */
+    .group {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 0 48px;
+      align-items: start;
+      scroll-margin-top: 88px;
+    }
+    .group + .group { margin-top: 120px; }
 
-    h3 {
-      margin: 0 0 28px;
+    h2 {
+      position: sticky;
+      top: 96px;
+      margin: 0;
       font-family: var(--font-display, Georgia, serif);
-      font-size: 24px;
+      font-size: 28px;
       font-weight: 400;
       letter-spacing: -0.01em;
       color: var(--birch, #F6F2EC);
+      text-wrap: balance;
     }
+
+    .photos { display: grid; gap: 28px; }
+    .lead { --deal: 0deg; }
+    .lead.tall { max-width: 520px; }
 
     /* Coloanele pornesc la înălțimi diferite și se termină împreună: ultima poză din coloanele mai scurte se lungește
        puțin. Treptele sunt în procente din lățimea coloanei, aceleași ca lead din toColumns. */
     .collage {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0 20px;
       align-items: stretch;
     }
     .col { display: flex; flex-direction: column; gap: 20px; }
     .col:nth-child(2) { padding-top: 20%; }
     .col:nth-child(3) { padding-top: 8%; }
-    .col:nth-child(4) { padding-top: 14%; }
     .col > .thumb:last-child { flex-grow: 1; }
 
     .thumb {
@@ -86,8 +110,6 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
     .col:nth-child(2) .thumb:nth-child(even) { --tilt: -0.6deg; --deal: -4deg; }
     .col:nth-child(3) .thumb:nth-child(odd)  { --tilt: -0.5deg; --deal: -4deg; }
     .col:nth-child(3) .thumb:nth-child(even) { --tilt: 1.4deg;  --deal: 6deg; }
-    .col:nth-child(4) .thumb:nth-child(odd)  { --tilt: 1.2deg;  --deal: 5deg; }
-    .col:nth-child(4) .thumb:nth-child(even) { --tilt: -0.9deg; --deal: -5deg; }
 
     .thumb img {
       display: block;
@@ -141,7 +163,6 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
         .col:nth-child(1) { --drift: 14px; }
         .col:nth-child(2) { --drift: 52px; }
         .col:nth-child(3) { --drift: 26px; }
-        .col:nth-child(4) { --drift: 40px; }
         .thumb {
           animation: deal both cubic-bezier(0.2, 0.7, 0.2, 1);
           animation-timeline: view();
@@ -158,9 +179,18 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
     }
 
     /* Pe telefon fiecare încăpere e un rând trecut cu degetul, fiecare poză în forma ei */
+    /* Pe ecrane înguste numele încăperii trece deasupra pozelor */
+    @media (max-width: 900px) {
+      .group { display: block; }
+      h2 { position: static; margin-bottom: 20px; }
+      .group + .group { margin-top: 80px; }
+    }
+
     @media (max-width: 640px) {
-      .group + .group { margin-top: 32px; }
-      h3 { font-size: 20px; margin-bottom: 12px; }
+      .group + .group { margin-top: 48px; }
+      h2 { font-size: 22px; margin-bottom: 14px; }
+      .photos { gap: 4px; }
+      .lead.tall { max-width: none; }
       .collage {
         display: flex;
         gap: 12px;
@@ -174,7 +204,7 @@ const GROUPS = GALLERY.map(g => ({ title: g.title, columns: toColumns(g.photos) 
       }
       .collage::-webkit-scrollbar { display: none; }
       .col { display: contents; }
-      .thumb, .col > .thumb:last-child {
+      .collage .thumb, .col > .thumb:last-child {
         flex: 0 0 auto;
         width: auto;
         height: 220px;

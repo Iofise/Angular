@@ -9,11 +9,6 @@
  * =========================================================
  */
 
-export interface CabinImage {
-  src: string;
-  label: string;
-}
-
 export interface Cabin {
   /** Numele e și cheia sub care se salvează rezervările — schimbă-l cu grijă. */
   name: string;
@@ -24,18 +19,9 @@ export interface Cabin {
   maxGuests: number;
   rooms: string;
   beds: string;
-  images: CabinImage[];
+  /** Poza din sumarele rezervărilor; pozele din card și din galerie sunt în gallery.ts */
+  cover: string;
 }
-
-/** Fotografiile cazării Hai la Munte Bran, folosite cu acordul proprietarului. */
-const PHOTOS: CabinImage[] = [
-  { src: '/images/hlm-exterior-dusk.webp', label: 'Exterior' },
-  { src: '/images/hlm-facade-night.webp',  label: 'Fațada de sticlă' },
-  { src: '/images/hlm-forest-day.webp',    label: 'Între brazi' },
-  { src: '/images/hlm-deck.webp',          label: 'Terasa' },
-  { src: '/images/hlm-living.webp',        label: 'Zona de zi' },
-  { src: '/images/hlm-bedroom.webp',       label: 'Dormitorul' }
-];
 
 /** Ce au în comun cele trei cabane; capacitatea și paturile sunt cele din anunțurile de pe Expedia și Hotels.com. */
 const A_FRAME = {
@@ -44,7 +30,7 @@ const A_FRAME = {
   maxGuests: 3,
   rooms: '1 dormitor',
   beds: 'Pat queen și canapea extensibilă',
-  images: PHOTOS
+  cover: '/images/hlm-exterior-dusk.webp'
 };
 
 /** Ce vede oaspetele: un singur card și un singur rând în calendar, pentru că toate cabanele sunt la fel. */
@@ -75,7 +61,7 @@ export function maxGuestsFor(cabinName: string): number {
 
 /** Prima fotografie a unei unități, pentru sumare și carduri mici. */
 export function coverFor(cabinName: string): string | null {
-  return (cabinName === CABIN_TYPE.name ? CABIN_TYPE : CABIN_BY_NAME[cabinName])?.images[0]?.src ?? null;
+  return (cabinName === CABIN_TYPE.name ? CABIN_TYPE : CABIN_BY_NAME[cabinName])?.cover ?? null;
 }
 
 /** Imaginile generale, folosite pe landing în afara cardurilor. */

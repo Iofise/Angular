@@ -64,42 +64,47 @@ test('după film, săgețile galeriei cabanei primesc clicul (scena nu mai stă 
   await scrollStory(page, 2);
   const card = page.locator('app-cabin-card');
   await card.locator('.nav.next').click();
-  await expect(card.locator('.dot').nth(1)).toHaveClass(/\bon\b/);
+  await expect.poll(() => card.locator('.strip').evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
 
-test('fotografiile cabanei pe tot ecranul: săgeți și taste, Esc închide și cardul rămâne la poza la care ai ajuns', async ({ page }) => {
+test('cardul cabanei: încăperile sar la pozele lor, un clic pe poză duce în galerie la încăpere, iar „Înapoi” revine la card', async ({ page }) => {
   await page.goto('/landing');
   await scrollStory(page, 2);
   const card = page.locator('app-cabin-card');
-  await card.getByRole('button', { name: 'Vezi fotografiile pe tot ecranul' }).click();
+  await expect(card.locator('.rooms button.on')).toHaveText('Exteriorul');
+  await card.getByRole('button', { name: 'Dormitorul' }).click();
+  await expect(card.getByRole('button', { name: 'Dormitorul' })).toHaveAttribute('aria-pressed', 'true');
 
-  const viewer = card.getByRole('dialog');
-  await expect(viewer).toBeVisible();
-  await expect(viewer.locator('.viewer-count')).toHaveText('1 / 6');
-  await page.keyboard.press('ArrowRight');
-  await expect(viewer.locator('.viewer-count')).toHaveText('2 / 6');
-  await viewer.getByRole('button', { name: 'Imaginea următoare' }).click();
-  await expect(viewer.locator('.viewer-count')).toHaveText('3 / 6');
+  // Fără zoom direct: poza din față deschide galeria, la încăperea ei
+  const bed = card.locator('.slide[href="/galerie#dormitorul"]').first();
+  await expect(bed).toBeInViewport();
+  await bed.click();
+  await expect(page).toHaveURL(/\/galerie#dormitorul$/);
+  await expect(page.locator('#dormitorul h2')).toBeInViewport();
 
-  await page.keyboard.press('Escape');
-  await expect(viewer).toBeHidden();
-  await expect(card.locator('.dot').nth(2)).toHaveClass(/\bon\b/);
+  await page.goBack();
+  await expect(page.locator('#preturi')).toBeInViewport();
+  await expect(card.getByRole('link', { name: 'Toate cele 26 de fotografii' })).toHaveAttribute('href', '/galerie');
 });
 
 test('galeria foto: o poză din mijloc se deschide pe tot ecranul la ea, iar săgețile trec mai departe prin toate', async ({ page }) => {
-  await page.goto('/landing');
-  const gallery = page.locator('#galerie');
-  await gallery.getByRole('button', { name: 'Masa, bucătăria și scara roșie spre dormitor' }).click();
+  await page.goto('/galerie');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Galerie foto');
+  await page.getByRole('button', { name: 'Masa, bucătăria și scara roșie spre dormitor' }).click();
 
-  const viewer = gallery.getByRole('dialog');
+  const viewer = page.getByRole('dialog');
   await expect(viewer).toBeVisible();
-  await expect(viewer.locator('.viewer-count')).toHaveText('15 / 26');
+  await expect(viewer.locator('.viewer-count')).toHaveText('14 / 26');
   await page.keyboard.press('ArrowRight');
-  await expect(viewer.locator('.viewer-count')).toHaveText('16 / 26');
-  await expect(viewer.locator('figure').nth(15).locator('img')).toHaveAttribute('src', '/images/gallery/16.webp');
+  await expect(viewer.locator('.viewer-count')).toHaveText('15 / 26');
+  await expect(viewer.locator('figure').nth(14).locator('img')).toHaveAttribute('src', '/images/gallery/14.webp');
 
   await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
+
+  // Încăperile de sus sar la pozele lor
+  await page.locator('.rooms').getByRole('button', { name: 'Baia' }).click();
+  await expect(page.locator('#baia h2')).toBeInViewport();
 });
 
 test('cu reducerea mișcării: o singură poză, fără film, toate legendele la vedere', async ({ page }) => {

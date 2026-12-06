@@ -303,14 +303,16 @@ export class CabinStoryComponent {
         video.addEventListener('loadeddata', () => { video.style.opacity = '1'; seek(); }, { once: true });
         video.src = src;
       };
-      // Filmul (8–16 MB) se descarcă abia la prima derulare: cine nu derulează rămâne doar cu posterul
+      // Filmul (8–16 MB) se descarcă abia la prima derulare și doar cât scena e pe ecran: cine nu derulează rămâne
+      // doar cu posterul, iar un salt direct mai jos (din galerie, la „Înapoi”) nu-l descarcă degeaba
       const load = () => {
+        if (!window.scrollY || host.getBoundingClientRect().bottom <= window.innerHeight + 1) return;
         window.removeEventListener('scroll', load);
         video.preload = 'auto';
         play(portrait.matches ? VIDEO.tall : VIDEO.wide);
       };
-      if (window.scrollY > 0) load();
-      else window.addEventListener('scroll', load, { passive: true });
+      window.addEventListener('scroll', load, { passive: true });
+      load();
       // Telefonul întors: varianta îngustă, întinsă pe un ecran lat, ar ieși mărită și neclară
       const rotate = () => { if (video.src) play(portrait.matches ? VIDEO.tall : VIDEO.wide); };
       portrait.addEventListener('change', rotate);

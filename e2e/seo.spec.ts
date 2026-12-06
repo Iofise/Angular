@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 test('robots.txt, sitemap.xml și noindex pe paginile de cont', async ({ request, baseURL }) => {
   const robots = await (await request.get('/robots.txt')).text();
   expect(robots).toContain(`Sitemap: ${baseURL}/sitemap.xml`);
-  expect(await (await request.get('/sitemap.xml')).text()).toContain(`<loc>${baseURL}/landing</loc>`);
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).toContain(`<loc>${baseURL}/landing</loc>`);
+  expect(sitemap).toContain(`<loc>${baseURL}/galerie</loc>`);
 
   for (const path of ['/login', '/register', '/forgot-password', '/admin', '/client']) {
     expect((await request.get(path)).headers()['x-robots-tag'], path).toContain('noindex');
