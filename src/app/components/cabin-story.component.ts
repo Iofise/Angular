@@ -66,6 +66,8 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
       display: block;
       position: relative;
       z-index: 1;
+      /* Cutia gazdei acoperă începutul secțiunii de dedesubt: doar scena vizibilă primește clicuri */
+      pointer-events: none;
       height: 560vh;
       height: 560svh;
       margin-bottom: -100vh;
@@ -82,6 +84,7 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
       height: 100vh;
       height: 100svh;
       overflow: hidden;
+      pointer-events: auto;
       background: var(--ink);
       clip-path: inset(
         calc(var(--qe, 0) * var(--pill-top))
