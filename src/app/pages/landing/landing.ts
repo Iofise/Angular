@@ -3,7 +3,9 @@ import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { Meta } from '@angular/platform-browser';
 import { RouterModule, Router } from '@angular/router';
 
+import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { CabinCardComponent } from '../../components/cabin-card.component';
+import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABIN_TYPE, SITE_PHOTOS } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
@@ -30,6 +32,7 @@ interface AmenityGroup {
     LangSwitch,
     RouterModule,
     CabinCardComponent,
+    AvailabilityCalendarComponent,
     CabinStoryComponent,
     NzButtonModule,
     NzDropDownModule,
@@ -169,8 +172,21 @@ export class Landing {
     this.activeAmenity.set(index);
   }
 
-  handleCardClick(cabinName: string): void {
-    this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinName } });
+  private reservations = inject(ReservationService);
+  /** Perioada aleasă în calendarul de sub card, cu prețul; contul se cere abia la final. */
+  readonly stay = signal<RangeSelection | null>(null);
+
+  /** „Rezervă” duce întâi la calendar: oaspetele vede zilele libere și prețul înainte de cont. */
+  goToDates(): void {
+    this.doc.getElementById('perioada')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  /** Perioada rămâne în browser prin autentificare sau înregistrare; pagina clientului o preia. */
+  continueBooking(): void {
+    const s = this.stay();
+    if (!s) return;
+    this.reservations.rememberStay(s);
+    void this.router.navigate(['/client']);
   }
 
   /**

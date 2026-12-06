@@ -50,7 +50,7 @@ const LANGS: { code: Lang; short: string; name: string }[] = [
     button:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
     @media (pointer: coarse) { button { min-width: 44px; min-height: 44px; font-size: 14px; } }
     /* În bara de sus a paginii principale: aceeași înălțime ca linkurile de lângă */
-    :host-context(.navbar) button { min-height: 36px; }
+    @media (pointer: fine) { :host-context(.navbar) button { min-height: 36px; } }
   `,
 })
 export class LangSwitch {

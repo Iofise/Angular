@@ -92,11 +92,6 @@ export class Login implements OnInit {
   }
 
   private goToPanel(role: string | undefined): void {
-    const cabinToSelect = this.route.snapshot.queryParams['selectedCabin'];
-    if (cabinToSelect && role === 'client') {
-      this.router.navigate(['/client'], { queryParams: { selectedCabin: cabinToSelect } });
-    } else {
-      this.router.navigate([role === 'admin' ? '/admin' : '/client']);
-    }
+    this.router.navigate([role === 'admin' ? '/admin' : '/client']);
   }
 }

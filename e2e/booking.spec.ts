@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { DatabaseSync } from 'node:sqlite';
 
 import { ADMIN, CLIENT_PASSWORD } from './accounts';
+import { signUpClient } from './helpers';
 
 test.use({ extraHTTPHeaders: { 'X-Forwarded-For': '10.0.0.3' } });
 
@@ -76,4 +77,19 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await expect(adminRow).toContainText(/Cabana [123]/);
   await expect(adminRow.getByRole('link', { name: '0722123456' })).toBeVisible();
   await expect(adminRow).toContainText('Avans achitat');
+});
+
+test('vizitator: vede zilele libere și prețul fără cont, iar după înregistrare perioada e deja aleasă', async ({ page }) => {
+  await page.goto('/landing');
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(9)}`, exact: true }).click();
+  await expect(page.locator('.stay-total')).toContainText('2.000 lei');
+
+  await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await signUpClient(page);
+
+  // Calendarul contului pornește cu aceleași nopți și același total
+  await expect(page.locator('.summary-total')).toContainText('2.000 lei');
+  await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
 });

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, EventEmitter, Input, Output, afterNextRender, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ReservationService } from '../services/reservation';
+import { PendingStay, ReservationService } from '../services/reservation';
 import { CABIN_TYPE, CABINS, Cabin, MIN_NIGHTS } from '../data/cabins';
 import { LeiPipe } from '../pipes/lei.pipe';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -364,6 +364,11 @@ export class AvailabilityCalendarComponent {
 
   @Output() rangeChange = new EventEmitter<RangeSelection | null>();
 
+  /** Perioada aleasă pe pagina principală, înainte de cont; se aplică abia după ce știm zilele ocupate. */
+  @Input() initialStay: PendingStay | null = null;
+  /** Perioada adusă a trecut, e prea scurtă sau între timp s-a ocupat: pagina spune de ce calendarul e gol. */
+  @Output() initialRejected = new EventEmitter<void>();
+
   offset = signal(0);
   /** Pe rândul comun, ultima noapte aleasă cerea o perioadă pe care nicio cabană nu o are liberă de la cap la coadă. */
   noSingleCabin = signal(false);
@@ -376,7 +381,7 @@ export class AvailabilityCalendarComponent {
   constructor() {
     afterNextRender(() => {
       // Perioadele ocupate vin de la server, fără numele clienților
-      void this.reservationService.loadAvailability();
+      void this.reservationService.loadAvailability().then(() => this.applyInitialStay());
 
       const narrow = window.matchMedia('(max-width: 640px)');
       const apply = () => this.span.set(narrow.matches ? DAYS_NARROW : DAYS_WIDE);
@@ -474,6 +479,23 @@ export class AvailabilityCalendarComponent {
       total: cabin.price * nights,
       maxGuests: cabin.maxGuests
     });
+  }
+
+  /** Aceleași reguli ca la două clicuri pe calendar, plus zilele trecute și sejurul minim. */
+  private applyInitialStay(): void {
+    const stay = this.initialStay;
+    if (!stay || this.availabilityFailed()) return;
+    const cabin = this.rows()[0];
+    const last = this.iso(this.addDays(new Date(stay.checkIn), this.nightsBetween(stay.checkIn, stay.checkOut) - 1));
+    if (stay.checkIn < this.todayIso || this.nightsBetween(stay.checkIn, stay.checkOut) < MIN_NIGHTS
+        || this.hasBusyBetween(cabin.name, stay.checkIn, last)) {
+      this.initialRejected.emit();
+      return;
+    }
+    // Sosirea pe al doilea loc din calendar, ca selecția să se vadă
+    this.offset.set(Math.max(0, this.nightsBetween(this.todayIso, stay.checkIn) - 1));
+    this.onCell(cabin, stay.checkIn);
+    this.onCell(cabin, last);
   }
 
   retryAvailability(): void {

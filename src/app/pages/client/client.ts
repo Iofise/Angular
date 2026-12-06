@@ -63,6 +63,8 @@ export class Client implements OnInit {
   activeTab = signal<'rezervare' | 'cont'>('rezervare');
 
   selection = signal<RangeSelection | null>(null);
+  /** Perioada aleasă pe pagina principală înainte de cont: calendarul pornește cu ea. */
+  readonly initialStay = isBrowser ? this.reservationService.takeStay() : null;
   guests = signal(2);
   phone = signal('');
   payChoice = signal<PayChoice>('deposit');
@@ -162,6 +164,10 @@ export class Client implements OnInit {
 
   onPhone(event: Event): void {
     this.phone.set((event.target as HTMLInputElement).value);
+  }
+
+  onStayGone(): void {
+    this.message.warning(tr('Perioada aleasă mai devreme nu mai e liberă. Alege alte nopți.'));
   }
 
   onRangeChange(range: RangeSelection | null): void {

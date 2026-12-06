@@ -25,7 +25,7 @@
         <section class="dashboard-card calendar-card">
           <div class="card-header"><h2>{{ 'Disponibilitate' | t }}</h2></div>
           <div class="card-body">
-            <app-availability-calendar [pooled]="true" (rangeChange)="onRangeChange($event)"></app-availability-calendar>
+            <app-availability-calendar [pooled]="true" [initialStay]="initialStay" (initialRejected)="onStayGone()" (rangeChange)="onRangeChange($event)"></app-availability-calendar>
           </div>
         </section>
 

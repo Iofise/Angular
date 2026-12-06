@@ -45,7 +45,7 @@
       } @else {
         <a routerLink="/login" class="nav-text">{{ 'Autentificare' | t }}</a>
       }
-      <button nz-button nzType="primary" class="nav-cta" (click)="handleCardClick(cabin.name)">{{ 'Rezervă' | t }}</button>
+      <button nz-button nzType="primary" class="nav-cta" (click)="goToDates()">{{ 'Rezervă' | t }}</button>
     </div>
   </nav>
 
@@ -93,8 +93,23 @@
         [rooms]="cabin.rooms"
         [beds]="cabin.beds"
         [description]="cabin.description"
-        (cardClicked)="handleCardClick($event)">
+        (cardClicked)="goToDates()">
       </app-cabin-card>
+
+      <div id="perioada" class="stay-picker">
+        <app-availability-calendar [pooled]="true" (rangeChange)="stay.set($event)"></app-availability-calendar>
+        <div class="stay-bar" aria-live="polite">
+          @if (stay(); as s) {
+            <p class="stay-total">
+              {{ s.nights }} {{ (s.nights === 1 ? 'noapte' : 'nopți') | t }} × {{ s.pricePerNight | lei:true:false }}
+              <strong>{{ s.total | lei }}</strong>
+            </p>
+          } @else {
+            <p class="stay-note">{{ 'Contul îl faci abia la final, după ce alegi perioada.' | t }}</p>
+          }
+          <button nz-button nzType="primary" class="stay-cta" [disabled]="!stay()" (click)="continueBooking()">{{ 'Continuă rezervarea' | t }}</button>
+        </div>
+      </div>
     </div>
   </section>
 

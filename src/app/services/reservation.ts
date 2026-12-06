@@ -7,6 +7,15 @@ import { Result, request } from './request';
 
 export { DEPOSIT_RATE };
 
+/** Perioada aleasă pe pagina principală, înainte de cont. */
+export interface PendingStay {
+  checkIn: string;
+  checkOut: string;
+}
+
+const PENDING_STAY_KEY = 'pendingStay';
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export type ReservationStatus = 'Confirmat' | 'În Așteptare' | 'Anulat';
 export type PaymentStatus = 'Neachitat' | 'Avans achitat' | 'Achitat integral';
 
@@ -66,6 +75,27 @@ export class ReservationService {
   listError = signal('');
   /** Dacă disponibilitatea nu s-a încărcat, calendarul ar arăta totul liber: pagina trebuie să spună asta. */
   availabilityFailed = signal(false);
+
+  /** Perioada aleasă fără cont trece prin înregistrare și confirmarea emailului, care se poate deschide în alt tab. */
+  rememberStay(stay: PendingStay): void {
+    localStorage.setItem(PENDING_STAY_KEY, JSON.stringify({ checkIn: stay.checkIn, checkOut: stay.checkOut }));
+  }
+
+  /**
+   * Perioada păstrată, o singură dată (cheia se șterge la citire). Oricine poate scrie în localStorage, așa că aici se
+   * verifică doar forma; zilele trecute, sejurul minim și zilele ocupate le verifică calendarul, iar la trimitere serverul.
+   */
+  takeStay(): PendingStay | null {
+    const raw = localStorage.getItem(PENDING_STAY_KEY);
+    localStorage.removeItem(PENDING_STAY_KEY);
+    try {
+      const s = JSON.parse(raw ?? 'null') as Partial<PendingStay> | null;
+      const day = (v: unknown): v is string => typeof v === 'string' && ISO_DAY.test(v);
+      return s && day(s.checkIn) && day(s.checkOut) && s.checkIn < s.checkOut ? { checkIn: s.checkIn, checkOut: s.checkOut } : null;
+    } catch {
+      return null;
+    }
+  }
 
   depositFor(total: number): number {
     return Math.round(total * DEPOSIT_RATE);
