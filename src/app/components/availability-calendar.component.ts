@@ -69,7 +69,7 @@ const DAYS_NARROW = 7;
       }
 
       <div class="cal-scroll">
-        <table class="cal-grid" role="table" [attr.aria-label]="('Disponibilitate' | t) + ', ' + rangeLabel()">
+        <table class="cal-grid" [class.is-pooled]="pooled" role="table" [attr.aria-label]="('Disponibilitate' | t) + ', ' + rangeLabel()">
           <thead role="rowgroup">
             <tr role="row">
               <th class="cal-corner" role="columnheader"><span class="sr-only">{{ 'Cabană' | t }}</span></th>
@@ -86,8 +86,18 @@ const DAYS_NARROW = 7;
             @for (cabin of rows(); track cabin.name) {
               <tr role="row">
                 <th class="cal-row-head" role="rowheader">
-                  <span class="row-name">{{ cabin.name }}</span>
-                  <span class="row-meta">{{ cabin.capacity | t }}, {{ cabin.price | lei:true:false }}</span>
+                  @if (pooled) {
+                    <!-- Un singur rând: o cabană A-frame și un brad desenate, numele rămâne pentru cititoarele de ecran -->
+                    <svg class="row-icon" viewBox="0 0 44 30" width="44" height="30" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 27 16.3 0.8M28 27 13.7 0.8M7.6 18h14.8M12.8 27v-5.2h4.4V27"></path>
+                      <path d="M36 9l-5 9h3l-3.5 6h11L38 18h3z" class="fir"></path>
+                      <path d="M36 24v3M1 27h42"></path>
+                    </svg>
+                    <span class="sr-only">{{ cabin.name }}</span>
+                  } @else {
+                    <span class="row-name">{{ cabin.name }}</span>
+                    <span class="row-meta">{{ cabin.capacity | t }}, {{ cabin.price | lei:true:false }}</span>
+                  }
                 </th>
 
                 @for (d of days(); track d.iso) {
@@ -181,11 +191,16 @@ const DAYS_NARROW = 7;
       position: sticky;
       left: 0;
       z-index: 2;
-      background: var(--surface, #191412);
+      /* Aceeași culoare ca suprafața pe care stă calendarul, altfel coloana lipită apare ca o cutie */
+      background: var(--cal-bg, var(--surface, #191412));
       text-align: left;
       min-width: 168px;
       padding: 0 14px 0 0;
     }
+
+    .is-pooled .cal-corner,
+    .is-pooled .cal-row-head { min-width: 64px; padding: 0 12px 0 0; text-align: center; }
+    .row-icon { display: block; margin-inline: auto; color: var(--bone, #DCD5CD); }
 
     .cal-day {
       padding: 0 0 12px 0;
@@ -335,6 +350,8 @@ const DAYS_NARROW = 7;
         padding: 18px 0 6px;
       }
       .row-meta { margin-top: 0; }
+      /* Un singur rând: zilele de deasupra spun destul, iconul ar sta singur pe un rând gol */
+      .is-pooled .cal-row-head { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
       .cal-day, .cal-cell-wrap { min-width: 0; text-align: center; }
       .cal-cell-wrap { padding: 2px 1px; }
       .cell { min-width: 0; height: 44px; }

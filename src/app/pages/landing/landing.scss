@@ -407,6 +407,7 @@ section[id] { scroll-margin-top: 90px; }
 
 /* Calendarul de sub card: zilele libere și prețul, fără cont */
 .stay-picker {
+  --cal-bg: var(--ink);
   margin-top: 32px;
   scroll-margin-top: 96px;
 }
