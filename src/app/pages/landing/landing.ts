@@ -143,14 +143,30 @@ export class Landing {
   /** Cele trei cabane sunt la fel, așa că pagina arată un singur card. */
   readonly cabin = CABIN_TYPE;
 
+  /** Ce se vede în fotografii sau e scris în anunț; restul (șemineu, ciubăr, Starlink…) așteaptă confirmarea proprietarului */
   amenityGroups: AmenityGroup[] = [
     {
-      title: 'Interior',
+      title: 'Zona de zi și bucătăria',
       image: SITE_PHOTOS.interior,
       items: [
         'Bucătărie complet utilată',
         'Espressor, prăjitor, microunde',
-        'Șemineu cu lemne la discreție',
+        'Masă de luat masa, lângă peretele de sticlă',
+        'Canapea extensibilă pentru al treilea oaspete',
+        'Scaun suspendat din macrame',
+        'Televizor pe perete',
+        'Șemineu cu lemne la discreție'
+      ]
+    },
+    {
+      title: 'Dormitorul și baia',
+      image: '/images/gallery/19.webp',
+      items: [
+        'Pat queen sub acoperiș',
+        'Geam triunghiular spre pădure, lângă pat',
+        'Lămpi de perete lângă pat',
+        'Scară de lemn până în dormitor',
+        'Baie cu toaletă, chiuvetă și calorifer pentru prosoape',
         'Lenjerie și prosoape incluse'
       ]
     },
@@ -158,15 +174,17 @@ export class Landing {
       title: 'Exterior',
       image: SITE_PHOTOS.exterior,
       items: [
-        'Ciubăr încălzit (contra cost)',
+        'Balcon cu canapea și măsuță, spre pădure',
         'Grătar și masă afară',
+        'Ciubăr încălzit (contra cost)',
         'Grădină cu poteci pavate',
+        'Lumini pe poteci, seara',
         'Parcare gratuită'
       ]
     },
     {
       title: 'Confort',
-      image: SITE_PHOTOS.comfort,
+      image: '/images/hlm-living.webp',
       items: [
         'Internet Starlink',
         'Self check-in cu cod propriu',
@@ -178,9 +196,9 @@ export class Landing {
       title: 'Prin apropiere',
       image: SITE_PHOTOS.nearby,
       items: [
+        'Pârtia Bran-Zănoaga, aproape de cabane',
         'Castelul Bran – 3 km',
         'Cetatea Râșnov – 15 km',
-        'Pârtia Zănoaga – 9 km',
         'Magazin și restaurant – 2 km'
       ]
     }
