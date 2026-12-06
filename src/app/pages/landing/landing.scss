@@ -400,10 +400,11 @@ section[id] { scroll-margin-top: 90px; }
 .about-section {
   padding: 90px 0;
 
+  /* Poza mică lângă un text lung: rămâne fixată pe ecran cât citești */
   .about-layout {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 48px;
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: 64px;
     align-items: start;
   }
 
@@ -417,7 +418,7 @@ section[id] { scroll-margin-top: 90px; }
 
     img {
       width: 100%;
-      aspect-ratio: 3 / 4;
+      aspect-ratio: 4 / 5;
       object-fit: cover;
       display: block;
       transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -435,6 +436,8 @@ section[id] { scroll-margin-top: 90px; }
   }
 
   .about-text {
+    max-width: 640px;
+
     p {
       font-size: 16px;
       line-height: 1.85;
