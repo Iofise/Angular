@@ -47,7 +47,7 @@ export const EN: Record<string, string> = {
   "Galerie": "Gallery",
   "Galerie foto": "Photo gallery",
   "Dormitorul de sub acoperiș": "The bedroom under the roof",
-  "Toate cele {0} fotografii, pe încăperi. Apasă pe oricare ca s-o vezi pe tot ecranul.": "All {0} photos, room by room. Tap any of them to see it full screen.",
+  "Toate cele {0} de fotografii, pe încăperi. Apasă pe oricare ca s-o vezi pe tot ecranul.": "All {0} photos, room by room. Tap any of them to see it full screen.",
   "Exteriorul": "Outside",
   "Zona de zi și bucătăria": "Living area and kitchen",
   "Dormitorul și baia": "The bedroom and bathroom",
