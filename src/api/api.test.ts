@@ -368,6 +368,100 @@ describe('protecții generale', () => {
   });
 });
 
+describe('rezervare fără cont (oaspete)', () => {
+  let s: Server;
+  let admin: string;
+  const guest = (from: number, extra: Record<string, unknown> = {}) =>
+    s.call('POST', '/bookings', {
+      body: { name: 'Ioana Pop', email: 'ioana@test.ro', phone: '0722 123 456', checkIn: daysFromNow(from), checkOut: daysFromNow(from + 2), guests: 2, ...extra },
+    });
+
+  before(async () => {
+    s = await startServer();
+    admin = await s.login(ADMIN.email, ADMIN.password);
+  });
+  after(() => s.close());
+
+  test('cererea fără cont: prețul și starea le stabilește serverul, linkul pleacă pe email, în bază rămâne doar hash-ul', async () => {
+    const out = await guest(10, { price: 1, status: 'Confirmat', amountPaid: 2000, accessTokenHash: 'x' });
+    assert.equal(out.status, 201, out.text);
+    const { reservation, token } = out.body;
+    assert.equal(reservation.price, 2000);
+    assert.equal(reservation.status, 'În Așteptare');
+    assert.equal(reservation.amountPaid, 0);
+    assert.equal(reservation.clientEmail, 'ioana@test.ro');
+    assert.ok(!('accessTokenHash' in reservation));
+    assert.match(token, /^[\w-]{43}$/);
+
+    const mail = s.mails.filter(m => m.to === 'ioana@test.ro').at(-1);
+    assert.ok(mail?.text.includes(`http://localhost:4200/rezervare/${token}`));
+    assert.ok(s.mails.some(m => m.to === ADMIN.email && m.text.includes('Ioana Pop')));
+
+    const row = s.db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservation.id) as Record<string, unknown>;
+    assert.ok(row['accessTokenHash'] && row['accessTokenHash'] !== token);
+    assert.ok(!Object.values(row).includes(token));
+  });
+
+  test('linkul deschide rezervarea; un token greșit nu deschide nimic, iar lista contului rămâne închisă', async () => {
+    const { token, reservation } = (await guest(20)).body;
+    const seen = await s.call('GET', `/bookings/${token}`);
+    assert.equal(seen.status, 200);
+    assert.equal(seen.body.id, reservation.id);
+    assert.ok(!('accessTokenHash' in seen.body));
+
+    assert.equal((await s.call('GET', '/bookings/gresit')).status, 404);
+    assert.equal((await s.call('GET', `/bookings/${reservation.id}`)).status, 404);
+    assert.equal((await s.call('GET', '/reservations')).status, 401);
+    assert.ok(!(await s.call('GET', '/admin/reservations', { cookie: admin })).text.includes('accessTokenHash'));
+  });
+
+  test('plata prin link: suma o calculează serverul', async () => {
+    const { token } = (await guest(30)).body;
+    const out = await s.call('POST', `/bookings/${token}/pay`, { body: { kind: 'deposit', amount: 1 } });
+    assert.equal(out.status, 200, out.text);
+    assert.equal(out.body.reservation.amountPaid, 600);
+    assert.equal((await s.call('POST', '/bookings/gresit/pay', { body: { kind: 'full' } })).status, 404);
+  });
+
+  test('anularea prin link merge doar cât timp cererea e în așteptare', async () => {
+    const first = (await guest(40)).body;
+    const cancelled = await s.call('DELETE', `/bookings/${first.token}`);
+    assert.equal(cancelled.status, 200);
+    assert.equal(cancelled.body.status, 'Anulat');
+    assert.equal((await s.call('DELETE', `/bookings/${first.token}`)).status, 409);
+
+    const second = (await guest(50)).body;
+    const r = second.reservation;
+    const confirm = await s.call('PUT', `/admin/reservations/${r.id}`, {
+      cookie: admin, body: { clientName: r.clientName, cabinType: r.cabinType, checkIn: r.checkIn, checkOut: r.checkOut, guests: r.guests, price: r.price, status: 'Confirmat' },
+    });
+    assert.equal(confirm.status, 200, confirm.text);
+    assert.equal((await s.call('DELETE', `/bookings/${second.token}`)).status, 409);
+  });
+});
+
+describe('rezervare fără cont: date greșite și zile ocupate', () => {
+  let s: Server;
+  before(async () => { s = await startServer(); });
+  after(() => s.close());
+
+  const guest = (extra: Record<string, unknown> = {}) =>
+    s.call('POST', '/bookings', {
+      body: { name: 'Ioana Pop', email: 'ioana@test.ro', phone: '0722 123 456', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, ...extra },
+    });
+
+  test('fără nume, cu email sau telefon greșit: refuzată', async () => {
+    assert.equal((await guest({ name: '  ' })).status, 400);
+    assert.equal((await guest({ email: 'nu-e-email' })).status, 400);
+    assert.equal((await guest({ phone: '12' })).status, 400);
+  });
+
+  test('trei cereri iau cele trei cabane, a patra e refuzată', async () => {
+    for (let i = 0; i < 3; i++) assert.equal((await guest()).status, 201);
+    assert.equal((await guest()).status, 409);
+  });
+});
+
 describe('telefon și emailuri de stare', () => {
   let s: Server;
   let ana: string;
@@ -541,6 +635,16 @@ describe('plata cu cardul (Stripe)', () => {
     const row = await reservation();
     assert.equal(row.amountPaid, 0);
     assert.equal(row.paymentStatus, 'Neachitat');
+  });
+
+  test('oaspetele fără cont se întoarce de pe Stripe pe pagina rezervării lui', async () => {
+    const booked = await s.call('POST', '/bookings', {
+      body: { name: 'Ioana Pop', email: 'ioana@test.ro', phone: '0722 123 456', checkIn: daysFromNow(30), checkOut: daysFromNow(32), guests: 2 },
+    });
+    const out = await s.call('POST', `/bookings/${booked.body.token}/pay`, { body: { kind: 'full' } });
+    assert.equal(out.status, 200, out.text);
+    assert.equal(sessions.at(-1)!.form.get('success_url'), `http://localhost:4200/rezervare/${booked.body.token}?paid=1`);
+    assert.equal(sessions.at(-1)!.form.get('line_items[0][price_data][unit_amount]'), String(2000 * 100));
   });
 
   test('o eroare Stripe devine 502 fără detalii interne', async () => {

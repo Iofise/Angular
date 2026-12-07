@@ -57,6 +57,9 @@ interface ReservationRow {
   phone: string | null;
 }
 
+/** Tot rândul, fără hash-ul linkului de oaspete: asta pleacă spre browser. */
+const ROW = 'id, clientName, clientEmail, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, paidAt, paymentRef, phone, createdAt';
+
 /** Partea din obiectul „Checkout Session" al Stripe pe care o folosim; tot ce vine din webhook se verifică la folosire. */
 interface StripeSession {
   id?: unknown;
@@ -234,9 +237,12 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
 
   const publicUser = (u: SessionUser) => ({ email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role });
   const userByEmail = (mail: string) => db.prepare('SELECT * FROM users WHERE email = ?').get(mail) as UserRow | undefined;
-  const reservationById = (id: string) => db.prepare('SELECT * FROM reservations WHERE id = ?').get(id) as ReservationRow | undefined;
+  const reservationById = (id: string) => db.prepare(`SELECT ${ROW} FROM reservations WHERE id = ?`).get(id) as ReservationRow | undefined;
   const ownReservation = (id: string, user: SessionUser) =>
-    db.prepare('SELECT * FROM reservations WHERE id = ? AND clientEmail = ?').get(id, user.email) as ReservationRow | undefined;
+    db.prepare(`SELECT ${ROW} FROM reservations WHERE id = ? AND clientEmail = ?`).get(id, user.email) as ReservationRow | undefined;
+  /** Rezervarea unui oaspete fără cont: linkul din email e cheia (în bază stă doar hash-ul lui). */
+  const bookingByToken = (token: string) =>
+    token.length <= 100 ? db.prepare(`SELECT ${ROW} FROM reservations WHERE accessTokenHash = ?`).get(sha256(token)) as ReservationRow | undefined : undefined;
 
   const icalSync = createIcalSync(db, ical ?? { imports: [] }, today);
 
@@ -296,6 +302,23 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     for (const a of admins) notify(a.email, 'Cerere nouă de rezervare', text);
   }
 
+  const whereToSee = (r: ReservationRow): string =>
+    r.clientEmail && userByEmail(r.clientEmail)
+      ? `Rezervările tale: ${appOrigin}/client`
+      : 'Rezervarea o vezi oricând la linkul din emailul în care ți-am confirmat cererea.';
+
+  /** Oaspetele fără cont primește linkul rezervării: singurul drum înapoi la ea. */
+  function sendBookingLink(r: ReservationRow, token: string): void {
+    notify(r.clientEmail as string, 'Am primit cererea ta de rezervare', [
+      `Bună, ${r.clientName}!`, '',
+      'Am primit cererea ta de rezervare.', '',
+      stayLine(r),
+      `Total: ${r.price} lei`, '',
+      `O vezi, o plătești sau o anulezi aici: ${appOrigin}/rezervare/${token}`, '',
+      'Păstrează emailul: linkul e cheia rezervării tale.',
+    ].join('\n'));
+  }
+
   /** Clientul află când rezervarea lui devine „Confirmat" sau „Anulat"; la celelalte stări nu primește nimic. */
   function notifyStatus(r: ReservationRow): void {
     if (!r.clientEmail || (r.status !== 'Confirmat' && r.status !== 'Anulat')) return;
@@ -317,7 +340,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     notify(
       r.clientEmail,
       confirmed ? 'Rezervarea ta este confirmată' : 'Rezervarea ta a fost anulată',
-      [`Bună, ${r.clientName}!`, '', ...lines, '', `Rezervările tale: ${appOrigin}/client`].join('\n'),
+      [`Bună, ${r.clientName}!`, '', ...lines, '', whereToSee(r)].join('\n'),
     );
   }
 
@@ -328,7 +351,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
       `Sumă primită: ${amount} lei. Achitat în total: ${r.amountPaid} lei din ${r.price} lei.`,
     ];
     if (r.clientEmail) {
-      notify(r.clientEmail, 'Am primit plata ta', [`Bună, ${r.clientName}!`, '', 'Am primit plata ta.', '', ...summary, '', `Rezervările tale: ${appOrigin}/client`].join('\n'));
+      notify(r.clientEmail, 'Am primit plata ta', [`Bună, ${r.clientName}!`, '', 'Am primit plata ta.', '', ...summary, '', whereToSee(r)].join('\n'));
     }
     const admins = db.prepare(`SELECT email FROM users WHERE role = 'admin'`).all() as { email: string }[];
     const text = [`Plată primită de la ${r.clientName}.`, '', ...summary, '', `Rezervări: ${appOrigin}/admin`].join('\n');
@@ -571,45 +594,56 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   // REZERVĂRILE CLIENTULUI (doar ale contului din sesiune)
   // ==========================================
   api.get('/reservations', requireUser, (req, res) => {
-    res.json(db.prepare('SELECT * FROM reservations WHERE clientEmail = ? ORDER BY checkIn').all(currentUser(res).email));
+    res.json(db.prepare(`SELECT ${ROW} FROM reservations WHERE clientEmail = ? ORDER BY checkIn`).all(currentUser(res).email));
   });
 
-  api.post('/reservations', requireUser, (req, res) => {
-    const user = currentUser(res);
-    const b = body(req);
+  /**
+   * O cerere nouă, de la un cont sau de la un oaspete fără cont: perioada și oaspeții verificați, prima cabană liberă,
+   * prețul calculat aici. Întoarce rândul creat sau [cod, mesaj].
+   */
+  function createRequest(b: Record<string, unknown>, who: { name: string; email: string }, accessTokenHash: string | null): ReservationRow | [number, string] {
     // Cabanele sunt la fel: oaspetele alege doar perioada, așa că unitatea trimisă de browser nu contează
     const picked = readStay({ ...b, cabinType: CABINS[0].name }, { minNights: MIN_NIGHTS, allowPast: false });
-    if (typeof picked === 'string') return fail(res, 400, picked);
+    if (typeof picked === 'string') return [400, picked];
 
     const phone = normalizePhone(b['phone']);
-    if (!phone) return fail(res, 400, 'Introdu un număr de telefon valid, de exemplu 0722 123 456.');
+    if (!phone) return [400, 'Introdu un număr de telefon valid, de exemplu 0722 123 456.'];
 
     // Prima cabană liberă pe tot sejurul. Căutarea și scrierea rulează fără pauză între ele (SQLite sincron),
     // deci două cereri nu pot lua aceeași cabană în aceeași perioadă
     const cabin = CABINS.find(c => !conflictWith({ ...picked, cabinType: c.name }, ''));
-    if (!cabin) return fail(res, 409, 'Toate cabanele sunt ocupate în perioada aleasă.');
-    const stay = { ...picked, cabinType: cabin.name };
+    if (!cabin) return [409, 'Toate cabanele sunt ocupate în perioada aleasă.'];
 
     const id = randomUUID();
     db.prepare(
-      `INSERT INTO reservations (id, clientName, clientEmail, phone, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'În Așteptare', 'Neachitat', 0, ?)`,
-    ).run(id, `${user.firstName} ${user.lastName}`, user.email, phone, stay.cabinType, stay.checkIn, stay.checkOut,
-      stay.guests, stay.nights * stay.pricePerNight, new Date().toISOString());
+      `INSERT INTO reservations (id, clientName, clientEmail, phone, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, accessTokenHash, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'În Așteptare', 'Neachitat', 0, ?, ?)`,
+    ).run(id, who.name, who.email, phone, cabin.name, picked.checkIn, picked.checkOut,
+      picked.guests, picked.nights * picked.pricePerNight, accessTokenHash, new Date().toISOString());
 
     const created = reservationById(id) as ReservationRow;
     notifyNewRequest(created);
+    return created;
+  }
+
+  api.post('/reservations', requireUser, (req, res) => {
+    const user = currentUser(res);
+    const created = createRequest(body(req), { name: `${user.firstName} ${user.lastName}`, email: user.email }, null);
+    if (Array.isArray(created)) return fail(res, ...created);
     res.status(201).json(created);
   });
 
   /** Clientul își anulează doar cererile neprocesate. Rândul rămâne, ca plățile făcute să nu dispară. */
-  api.delete('/reservations/:id', requireUser, (req, res) => {
-    const r = ownReservation(req.params['id'] as string, currentUser(res));
+  function cancelRequest(res: Response, r: ReservationRow | undefined): void {
     if (!r) return fail(res, 404, 'Rezervarea nu există.');
     if (r.status !== 'În Așteptare') return fail(res, 409, 'Rezervările deja procesate nu pot fi anulate din cont.');
 
     db.prepare(`UPDATE reservations SET status = 'Anulat' WHERE id = ?`).run(r.id);
     res.json(reservationById(r.id));
+  }
+
+  api.delete('/reservations/:id', requireUser, (req, res) => {
+    cancelRequest(res, ownReservation(req.params['id'] as string, currentUser(res)));
   });
 
   /** Pagina știe dacă are ce butoane de plată să arate (public: nu conține nimic secret). */
@@ -622,11 +656,14 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
    * Fără Stripe, doar în dezvoltare, plata se simulează pe loc (suma și starea le decide tot serverul).
    * În producție, fără Stripe, plata online e oprită: altfel oricine ar putea marca o rezervare drept plătită.
    */
-  api.post('/reservations/:id/pay', requireUser, rateLimit(30, 15 * 60_000), async (req, res) => {
+  api.post('/reservations/:id/pay', requireUser, rateLimit(30, 15 * 60_000), (req, res) =>
+    startPayment(req, res, ownReservation(req.params['id'] as string, currentUser(res)), '/client?'),
+  );
+
+  /** `back`: pagina unde se întoarce omul de pe Stripe, gata de `paid=1` / `paid=0`. */
+  async function startPayment(req: Request, res: Response, r: ReservationRow | undefined, back: string): Promise<void> {
     const kind = body(req)['kind'];
     if (kind !== 'deposit' && kind !== 'full') return fail(res, 400, 'Tip de plată necunoscut.');
-
-    const r = ownReservation(req.params['id'] as string, currentUser(res));
     if (!r) return fail(res, 404, 'Rezervarea nu există.');
     if (r.status === 'Anulat') return fail(res, 409, 'Rezervarea este anulată.');
 
@@ -644,8 +681,8 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
           amount,
           productName: `${kind === 'deposit' ? 'Avans' : 'Plată'}: ${stayLine(r)}`,
           customerEmail: r.clientEmail,
-          successUrl: `${appOrigin}/client?paid=1`,
-          cancelUrl: `${appOrigin}/client?paid=0`,
+          successUrl: `${appOrigin}${back}paid=1`,
+          cancelUrl: `${appOrigin}${back}paid=0`,
           locale: wantsEnglish(req) ? 'en' : 'ro',
         });
         res.json({ checkoutUrl });
@@ -671,7 +708,45 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
       reference,
       message: localize(req, kind === 'deposit' ? `Avans de ${amount} lei înregistrat.` : `Plată integrală de ${amount} lei înregistrată.`),
     });
+  }
+
+  // ==========================================
+  // REZERVARE FĂRĂ CONT (linkul din email e cheia)
+  // ==========================================
+  /**
+   * Oricine poate cere o rezervare cu nume, email și telefon. Cererea blochează zilele până o confirmă sau o anulează
+   * adminul, așa că limita pe IP e strânsă. Tokenul se întoarce o singură dată (și pleacă pe email); în bază rămâne hash-ul.
+   */
+  api.post('/bookings', rateLimit(10, 60 * 60_000), (req, res) => {
+    const b = body(req);
+    const name = text(b['name'], 120);
+    const mail = email(b['email']);
+    if (!name || !mail) return fail(res, 400, 'Completează corect numele și adresa de email.');
+
+    const token = newToken();
+    const created = createRequest(b, { name, email: mail }, sha256(token));
+    if (Array.isArray(created)) return fail(res, ...created);
+
+    sendBookingLink(created, token);
+    res.status(201).json({ reservation: created, token });
   });
+
+  // Tokenul are 256 de biți; limita doar ține departe roboții care ar încerca la nesfârșit
+  const tokenParam = (req: Request) => req.params['token'] as string;
+
+  api.get('/bookings/:token', rateLimit(120, 15 * 60_000), (req, res) => {
+    const r = bookingByToken(tokenParam(req));
+    if (!r) return fail(res, 404, 'Rezervarea nu există.');
+    res.json(r);
+  });
+
+  api.delete('/bookings/:token', rateLimit(30, 15 * 60_000), (req, res) => {
+    cancelRequest(res, bookingByToken(tokenParam(req)));
+  });
+
+  api.post('/bookings/:token/pay', rateLimit(30, 15 * 60_000), (req, res) =>
+    startPayment(req, res, bookingByToken(tokenParam(req)), `/rezervare/${encodeURIComponent(tokenParam(req))}?`),
+  );
 
   /** Înregistrează o plată confirmată de Stripe; aceeași sesiune se numără o singură dată. */
   function recordStripePayment(session: StripeSession): void {
@@ -750,7 +825,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   });
 
   admin.get('/reservations', (req, res) => {
-    res.json(db.prepare('SELECT * FROM reservations ORDER BY checkIn').all());
+    res.json(db.prepare(`SELECT ${ROW} FROM reservations ORDER BY checkIn`).all());
   });
 
   admin.post('/reservations', (req, res) => {

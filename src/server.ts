@@ -37,7 +37,9 @@ app.use((req, res, next) => {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   });
   // Conturile, panourile și formularele nu au ce căuta în rezultatele Google
-  if (/^\/(admin|client|login|register|forgot-password)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  if (/^\/(admin|client|login|register|forgot-password|rezervare)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  // Adresa paginii unei rezervări fără cont e cheia ei: nu pleacă spre alte site-uri în antetul Referer
+  if (req.path.startsWith('/rezervare')) res.set('Referrer-Policy', 'no-referrer');
   next();
 });
 

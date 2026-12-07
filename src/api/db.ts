@@ -84,6 +84,9 @@ export function openDb(path: string): Database {
   // Bazele create înainte de câmpul „phone": CREATE TABLE IF NOT EXISTS nu adaugă coloane noi
   const columns = db.prepare('PRAGMA table_info(reservations)').all() as { name: string }[];
   if (!columns.some(c => c.name === 'phone')) db.exec('ALTER TABLE reservations ADD COLUMN phone TEXT');
+  // Rezervările fără cont: hash-ul linkului din email (tokenul însuși nu se păstrează)
+  if (!columns.some(c => c.name === 'accessTokenHash')) db.exec('ALTER TABLE reservations ADD COLUMN accessTokenHash TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS reservations_by_token ON reservations (accessTokenHash)');
 
   return db;
 }
