@@ -46,6 +46,14 @@ describe('PaymentService', () => {
     expect(paid.message).toContain('nu este disponibilă');
   });
 
+  it('pays a booking without an account through its link (token encoded)', async () => {
+    const result = service.payBooking('a/b', 'deposit');
+    const req = http.expectOne('/api/bookings/a%2Fb/pay');
+    expect(req.request.body).toEqual({ kind: 'deposit' });
+    req.flush({ checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_2' });
+    expect((await result).checkoutUrl).toBe('https://checkout.stripe.com/c/pay/cs_test_2');
+  });
+
   it('learns from the server whether online payment is on', async () => {
     expect(service.mode()).toBeNull();
     const loading = service.loadMode();

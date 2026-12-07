@@ -1,17 +1,16 @@
-import { Component, computed, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { ReservationService, Reservation, DEPOSIT_RATE } from '../../services/reservation';
+import { ReservationService, Reservation } from '../../services/reservation';
 import { PaymentService, PaymentKind } from '../../services/payment.service';
 import { AuthService } from '../../services/auth.service';
 import { strongPassword } from '../../validators/password';
-import { normalizePhone } from '../../validators/phone';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
-import { coverFor } from '../../data/cabins';
 import { CONTACT } from '../../data/contact';
 import { I18n, TPipe, tr } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
 import { TopBarComponent } from '../../components/top-bar.component';
+import { StaySummaryComponent, StayChoice } from '../../components/stay-summary.component';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { FocusTrap } from '../../directives/focus-trap';
 
@@ -24,8 +23,6 @@ import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzMessageService } from 'ng-zorro-antd/message';
 
-type PayChoice = 'deposit' | 'full' | 'onsite';
-
 /** Gardă SSR: pe server nu există localStorage (pagina se randează oricum doar în browser). */
 const isBrowser = typeof window !== 'undefined';
 
@@ -37,7 +34,7 @@ const escapeHtml = (value: string | number): string =>
   selector: 'app-client',
   standalone: true,
   imports: [
-    TPipe, LangSwitch, TopBarComponent, ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe, FocusTrap,
+    TPipe, LangSwitch, TopBarComponent, StaySummaryComponent, ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe, FocusTrap,
     NzFormModule, NzInputModule,
     NzButtonModule, NzTableModule, NzTagModule,
     NzPopconfirmModule, NzIconModule
@@ -67,13 +64,8 @@ export class Client implements OnInit {
   selection = signal<RangeSelection | null>(null);
   /** Perioada aleasă pe pagina principală înainte de cont: calendarul pornește cu ea. */
   readonly initialStay = isBrowser ? this.reservationService.takeStay() : null;
-  guests = signal(2);
-  phone = signal('');
-  payChoice = signal<PayChoice>('deposit');
 
   paymentMode = this.paymentService.mode;
-  /** Fără plată online (nici Stripe, nici simulare), singura variantă rămasă e plata la sosire. */
-  isOnsite = computed(() => this.paymentMode() === 'off' || this.payChoice() === 'onsite');
 
   isPayOpen = signal(false);
   isPaying = signal(false);
@@ -81,25 +73,7 @@ export class Client implements OnInit {
   payAmount = signal(0);
   payKind = signal<PaymentKind>('deposit');
 
-  readonly depositPercent = Math.round(DEPOSIT_RATE * 100);
-
   accountForm!: FormGroup;
-
-  selectionImage = computed(() => {
-    const sel = this.selection();
-    return sel ? coverFor(sel.cabin) : null;
-  });
-
-  /** Opțiunile pentru numărul de oaspeți, limitate de capacitatea unității. */
-  guestOptions = computed(() => {
-    const max = this.selection()?.maxGuests ?? 0;
-    return Array.from({ length: max }, (_, i) => i + 1);
-  });
-
-  depositAmount = computed(() => {
-    const sel = this.selection();
-    return sel ? this.reservationService.depositFor(sel.total) : 0;
-  });
 
   /** Serverul trimite doar rezervările contului din sesiune. */
   myReservations = this.reservationService.reservationsSignal;
@@ -164,24 +138,12 @@ export class Client implements OnInit {
     if (this.isPayOpen()) this.closePayment();
   }
 
-  onPhone(event: Event): void {
-    this.phone.set((event.target as HTMLInputElement).value);
-  }
-
   onStayGone(): void {
     this.message.warning(tr('Perioada aleasă mai devreme nu mai poate fi rezervată. Alege alte nopți.'));
   }
 
   onRangeChange(range: RangeSelection | null): void {
     this.selection.set(range);
-    if (range) {
-      // Nu lăsăm un număr de oaspeți mai mare decât capacitatea noii unități
-      this.guests.set(Math.min(this.guests(), range.maxGuests));
-    }
-  }
-
-  formatDate(iso: string): string {
-    return new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'long' }).format(new Date(iso));
   }
 
   remainingFor(res: Reservation): number {
@@ -193,20 +155,10 @@ export class Client implements OnInit {
   // ==========================================
   isBooking = signal(false);
 
-  async submitBooking(): Promise<void> {
+  /** Cardul a verificat deja oaspeții și telefonul. */
+  async submitBooking({ guests, phone, choice }: StayChoice): Promise<void> {
     const sel = this.selection();
     if (!sel || this.isBooking()) return;
-
-    if (this.guests() > sel.maxGuests) {
-      this.message.error(tr('{0} primește maximum {1} oaspeți.', sel.cabin, sel.maxGuests));
-      return;
-    }
-
-    const phone = normalizePhone(this.phone());
-    if (!phone) {
-      this.message.error(tr('Introdu un număr de telefon valid, de exemplu 0722 123 456.'));
-      return;
-    }
 
     if (!this.reservationService.checkAvailability(sel.cabin, sel.checkIn, sel.checkOut)) {
       this.message.error(tr('Toate cabanele sunt ocupate în perioada aleasă.'));
@@ -220,7 +172,7 @@ export class Client implements OnInit {
       cabinType: sel.cabin,
       checkIn: sel.checkIn,
       checkOut: sel.checkOut,
-      guests: this.guests(),
+      guests,
       phone
     });
     this.isBooking.set(false);
@@ -232,7 +184,6 @@ export class Client implements OnInit {
     }
 
     const created = result.data;
-    const choice = this.isOnsite() ? 'onsite' : this.payChoice();
     this.selection.set(null);
 
     if (choice === 'onsite') {

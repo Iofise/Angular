@@ -1,0 +1,160 @@
+/* Rezervarea fără cont: alegerea (/rezervare) și pagina din link (/rezervare/<token>). Titlul vine din ../dashboard.scss */
+
+:host {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.booking-wrapper {
+  padding: 64px 40px 96px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+
+/* Bara de sus: intrarea în cont, ca text */
+.text-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--bone);
+  cursor: pointer;
+  transition: color 0.2s ease;
+  &:hover { color: var(--ember-text); }
+  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 2px; border-radius: 4px; }
+}
+
+/* ---------- /rezervare ---------- */
+.booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  gap: 24px;
+  align-items: start;
+}
+
+.calendar-card { padding: 24px; }
+
+/* ---------- /rezervare/<token> ---------- */
+.lead {
+  max-width: 52ch;
+  margin: -12px 0 28px 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--smoke);
+}
+
+.booking-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.booking-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--r-lg);
+}
+
+.booking-panel { padding: 24px; }
+
+.booking-cabin {
+  margin: 0 0 18px 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--birch);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+  margin: 0 0 18px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hairline-soft);
+
+  dt {
+    margin-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  dd { margin: 0; font-size: 15px; color: var(--bone); }
+}
+
+.money {
+  margin: 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  dt { margin: 0; font-size: 13.5px; color: var(--smoke); }
+  dd { margin: 0; font-size: 13.5px; color: var(--bone); font-variant-numeric: tabular-nums; }
+
+  .money-due {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+
+    dt { color: var(--bone); font-weight: 600; font-size: 14px; }
+    dd { font-family: var(--font-display); font-size: 22px; color: var(--ember-text); }
+  }
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+
+  &:empty { display: none; }
+}
+
+.link-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+
+  p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--smoke); }
+}
+
+@media (max-width: 1024px) {
+  .booking-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 800px) {
+  .booking-grid { grid-template-columns: 1fr; }
+  .booking-photo { aspect-ratio: 16 / 9; }
+}
+
+@media (max-width: 640px) {
+  .booking-wrapper { padding: 40px 16px 64px; }
+  .calendar-card, .booking-panel { padding: 16px 14px; }
+}

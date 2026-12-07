@@ -56,6 +56,15 @@ export interface StayRequest {
   phone?: string | null;
 }
 
+/** Rezervarea fără cont: în plus numele și emailul unde pleacă linkul. */
+export type GuestRequest = StayRequest & { name: string; email: string };
+
+/** Linkul privat al rezervării fără cont: `/rezervare/<token>`. */
+export interface GuestBooking {
+  reservation: Reservation;
+  token: string;
+}
+
 /** Ce poate seta adminul din formular. */
 export type AdminReservation = StayRequest & Pick<Reservation, 'clientName' | 'price' | 'status'>;
 
@@ -176,6 +185,23 @@ export class ReservationService {
 
   cancelReservation(id: string): Promise<Result<Reservation>> {
     return this.save(this.http.delete<Reservation>(`/api/reservations/${encodeURIComponent(id)}`));
+  }
+
+  // ==========================================
+  // FĂRĂ CONT (linkul privat e cheia)
+  // ==========================================
+  async bookAsGuest(stay: GuestRequest): Promise<Result<GuestBooking>> {
+    const res = await request(this.http.post<GuestBooking>('/api/bookings', stay));
+    if (res.success) void this.loadAvailability();
+    return res;
+  }
+
+  getBooking(token: string): Promise<Result<Reservation>> {
+    return request(this.http.get<Reservation>(`/api/bookings/${encodeURIComponent(token)}`));
+  }
+
+  cancelBooking(token: string): Promise<Result<Reservation>> {
+    return request(this.http.delete<Reservation>(`/api/bookings/${encodeURIComponent(token)}`));
   }
 
   // ==========================================

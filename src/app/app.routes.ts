@@ -15,6 +15,17 @@ export const routes: Routes = [
     title: 'Galerie foto | HaiLaMunte Bran',
     loadComponent: () => import('./pages/gallery/gallery').then(m => m.Gallery)
   },
+  // Rezervarea fără cont și pagina ei din linkul privat
+  {
+    path: 'rezervare',
+    title: 'Rezervare | HaiLaMunte Bran',
+    loadComponent: () => import('./pages/booking/checkout').then(m => m.Checkout)
+  },
+  {
+    path: 'rezervare/:token',
+    title: 'Rezervarea ta | HaiLaMunte Bran',
+    loadComponent: () => import('./pages/booking/booking').then(m => m.Booking)
+  },
   {
     path: 'login',
     title: 'Autentificare | HaiLaMunte Bran',

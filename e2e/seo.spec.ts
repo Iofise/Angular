@@ -7,7 +7,7 @@ test('robots.txt, sitemap.xml și noindex pe paginile de cont', async ({ request
   expect(sitemap).toContain(`<loc>${baseURL}/landing</loc>`);
   expect(sitemap).toContain(`<loc>${baseURL}/galerie</loc>`);
 
-  for (const path of ['/login', '/register', '/forgot-password', '/admin', '/client']) {
+  for (const path of ['/login', '/register', '/forgot-password', '/admin', '/client', '/rezervare', '/rezervare/orice']) {
     expect((await request.get(path)).headers()['x-robots-tag'], path).toContain('noindex');
   }
   expect((await request.get('/landing')).headers()['x-robots-tag']).toBeUndefined();

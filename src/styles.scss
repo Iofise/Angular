@@ -74,7 +74,7 @@
   /* Semantice — la fel de desaturate ca accentul */
   --ok:   #7FAE68;
   --warn: #C79049;
-  --stop: #C4675F;
+  --stop: #CC7068; /* ≥ 4.5:1 pe toate suprafețele, și pe rândul de tabel cu hover */
 
   /* Sticlă */
   --glass:        rgba(20, 16, 14, 0.62);
@@ -302,6 +302,9 @@ html:has(dialog.viewer[open]) { overflow: hidden; }
   background: transparent !important;
   color: var(--bone) !important;
 }
+
+/* Întrebarea din confirmări („Anulezi această cerere?"): ng-zorro o colorează separat, negru */
+.ant-popover-message-title { color: var(--bone) !important; }
 
 .ant-select-item,
 .ant-dropdown-menu-item {

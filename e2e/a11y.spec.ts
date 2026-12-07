@@ -58,7 +58,7 @@ for (const [index, device] of DEVICES.entries()) {
     const tap = mobile && device.tap !== false;
 
     test('pagini publice', async ({ page }) => {
-      for (const path of ['/landing', '/galerie', '/login', '/register', '/forgot-password', '/nu-exista']) {
+      for (const path of ['/landing', '/galerie', '/rezervare', '/login', '/register', '/forgot-password', '/nu-exista']) {
         await page.goto(path);
         await audit(page, path);
         if (mobile) {
@@ -91,6 +91,33 @@ for (const [index, device] of DEVICES.entries()) {
       await expect(page.getByRole('dialog')).toBeFocused();
       await audit(page, 'fereastra de plată');
       if (mobile) await assertMobileLayout(page, 'fereastra de plată');
+    });
+
+    test('rezervare fără cont: cardul completat și pagina din link', async ({ page }) => {
+      // Perioada vine ca de pe prima pagină; alte nopți pentru fiecare dispozitiv, ca să nu se ciocnească
+      const from = 60 + index * 5;
+      await page.goto('/landing');
+      await page.evaluate(stay => localStorage.setItem('pendingStay', JSON.stringify(stay)), { checkIn: iso(from), checkOut: iso(from + 2) });
+      await page.goto('/rezervare');
+      await expect(page.locator('.summary-total')).toBeVisible();
+      await audit(page, '/rezervare cu perioada aleasă');
+      if (mobile) {
+        await assertMobileLayout(page, '/rezervare cu perioada aleasă');
+        if (tap) await assertTapTargets(page, '/rezervare cu perioada aleasă');
+      }
+
+      await page.getByLabel('Nume').fill('Ana Oaspete');
+      await page.getByLabel('Email').fill(`a11y-oaspete-${Date.now()}@bookingcabins.test`);
+      await page.getByLabel('Telefon').fill('0722 123 456');
+      await page.getByRole('button', { name: /Plata la sosire/ }).click();
+      await page.getByRole('button', { name: 'Trimite cererea' }).click();
+      await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
+      await expect(page.locator('.booking-panel')).toBeVisible();
+      await audit(page, '/rezervare/<link>');
+      if (mobile) {
+        await assertMobileLayout(page, '/rezervare/<link>');
+        if (tap) await assertTapTargets(page, '/rezervare/<link>');
+      }
     });
 
     test('administrare: rezervări, ocupare, cont, fereastra de rezervare', async ({ page }) => {

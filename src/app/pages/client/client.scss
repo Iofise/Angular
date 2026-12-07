@@ -58,133 +58,6 @@
 
 .calendar-card { margin-bottom: 0; }
 
-.summary-panel { position: sticky; top: 32px; }
-
-.summary-card {
-  @extend %panel;
-  overflow: hidden;
-}
-
-.summary-image {
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-bottom: 1px solid var(--hairline);
-
-  img { width: 100%; height: 100%; object-fit: cover; display: block; }
-}
-
-.summary-body {
-  padding: 22px;
-
-  h4 {
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 500;
-    color: var(--birch);
-    margin: 0 0 18px 0;
-  }
-}
-
-.summary-dates {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin: 0 0 18px 0;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--hairline-soft);
-
-  dt {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 5px;
-  }
-
-  dd {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 16px;
-    color: var(--bone);
-  }
-}
-
-.summary-price {
-  margin: 0 0 20px 0;
-
-  > div {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    padding: 3px 0;
-
-    dt { margin: 0; font-size: 13.5px; color: var(--smoke); }
-    dd { margin: 0; font-size: 13.5px; color: var(--bone); }
-  }
-
-  .summary-total {
-    margin-top: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--hairline);
-
-    dt { color: var(--bone); font-weight: 600; font-size: 14px; }
-    dd {
-      font-family: var(--font-display);
-      font-size: 22px;
-      color: var(--ember-text);
-    }
-  }
-}
-
-.summary-note {
-  margin: 14px 0 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--dim);
-  text-align: center;
-}
-
-.summary-empty {
-  @extend %panel;
-  padding: 24px;
-
-  > p {
-    font-size: 14px;
-    line-height: 1.7;
-    color: var(--smoke);
-    margin: 0 0 18px 0;
-  }
-
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--hairline-soft);
-
-    li {
-      position: relative;
-      padding: 11px 0 11px 18px;
-      font-size: 13px;
-      color: var(--bone);
-      border-bottom: 1px solid var(--hairline-soft);
-
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 18px;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--ember-text);
-      }
-
-      &:last-child { border-bottom: none; }
-    }
-  }
-}
 
 /* =========================================================
    4. ISTORIC
@@ -305,9 +178,6 @@
 
 @media (max-width: 1024px) {
   .booking-layout { grid-template-columns: 1fr; }
-  .summary-panel { position: static; }
-  .summary-card { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
-  .summary-image { aspect-ratio: auto; border-bottom: none; border-right: 1px solid var(--hairline); }
 }
 
 @media (max-width: 900px) {
@@ -317,9 +187,6 @@
 @media (max-width: 640px) {
   .client-wrapper { padding: 40px 16px 64px; }
   .field-row { grid-template-columns: 1fr; gap: 0; }
-  .summary-card { grid-template-columns: 1fr; }
-  .summary-image { aspect-ratio: 16 / 9; border-right: none; border-bottom: 1px solid var(--hairline); }
-  .summary-dates { grid-template-columns: 1fr 1fr; }
 
   .dashboard-card .card-body,
   .dashboard-card:not(.calendar-card):not(.profile-summary-card):not(.account-card) .card-body {
@@ -331,69 +198,6 @@
 /* =========================================================
    8. OPȚIUNI ȘI FEREASTRĂ DE PLATĂ
    ========================================================= */
-.field-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin: 22px 0 12px 0;
-}
-
-.pay-options {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.pay-option {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'name amount'
-    'note amount';
-  gap: 2px 12px;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  padding: 12px 14px;
-  cursor: pointer;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  font-family: var(--font-body);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-
-  &:hover { border-color: var(--hairline-hi); background: var(--surface-3); }
-
-  &.active {
-    border-color: var(--ember);
-    background: var(--ember-dim);
-  }
-
-  .opt-name {
-    grid-area: name;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--birch);
-  }
-
-  .opt-note {
-    grid-area: note;
-    font-size: 12px;
-    color: var(--dim);
-  }
-
-  .opt-amount {
-    grid-area: amount;
-    font-family: var(--font-display);
-    font-size: 16px;
-    color: var(--bone);
-    white-space: nowrap;
-  }
-
-  &.active .opt-amount { color: var(--ember-text); }
-}
 
 .dates-cell { white-space: nowrap; font-size: 13.5px; }
 
@@ -554,44 +358,6 @@
 /* =========================================================
    9. OASPEȚI ȘI REFERINȚA PLĂȚII
    ========================================================= */
-.guest-picker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 4px;
-}
-
-.guest-btn {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-2);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-sm);
-  color: var(--bone);
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-
-  &:hover { border-color: var(--hairline-hi); background: var(--surface-3); }
-
-  &.active {
-    background: var(--ember);
-    border-color: var(--ember);
-    color: var(--on-ember);
-  }
-}
-
-.guest-max {
-  font-size: 12px;
-  color: var(--dim);
-  margin-left: 4px;
-}
 
 .pay-ref {
   font-size: 10.5px;

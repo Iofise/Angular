@@ -246,7 +246,8 @@ export class Landing {
     const s = this.stay();
     if (!s) return;
     this.reservations.rememberStay(s);
-    void this.router.navigate(['/client']);
+    // Fără cont se rezervă direct; cu cont, rezervarea apare în cont
+    void this.router.navigate([this.authService.getCurrentUserEmail() ? '/client' : '/rezervare']);
   }
 
   /**

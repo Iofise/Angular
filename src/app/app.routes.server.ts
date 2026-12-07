@@ -5,6 +5,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'admin', renderMode: RenderMode.Client },
   { path: 'client', renderMode: RenderMode.Client },
   { path: 'forgot-password', renderMode: RenderMode.Client },
+  { path: 'rezervare', renderMode: RenderMode.Client },
+  { path: 'rezervare/:token', renderMode: RenderMode.Client },
   {
     path: '**',
     renderMode: RenderMode.Prerender

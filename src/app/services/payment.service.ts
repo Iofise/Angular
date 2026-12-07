@@ -48,10 +48,17 @@ export class PaymentService {
   }
 
   /** Cere serverului să pornească sau să înregistreze plata. Suma o stabilește serverul, nu pagina. */
-  async pay(reservationId: string, kind: PaymentKind): Promise<PaymentResult> {
-    const res = await request(this.http.post<{ checkoutUrl?: string; reservation?: Reservation; reference?: string; message?: string }>(
-      `/api/reservations/${encodeURIComponent(reservationId)}/pay`, { kind }
-    ));
+  pay(reservationId: string, kind: PaymentKind): Promise<PaymentResult> {
+    return this.start(`/api/reservations/${encodeURIComponent(reservationId)}/pay`, kind);
+  }
+
+  /** Plata rezervării fără cont, prin linkul ei; Stripe o aduce înapoi pe aceeași pagină. */
+  payBooking(token: string, kind: PaymentKind): Promise<PaymentResult> {
+    return this.start(`/api/bookings/${encodeURIComponent(token)}/pay`, kind);
+  }
+
+  private async start(url: string, kind: PaymentKind): Promise<PaymentResult> {
+    const res = await request(this.http.post<{ checkoutUrl?: string; reservation?: Reservation; reference?: string; message?: string }>(url, { kind }));
 
     if (!res.success) return { success: false, reference: '', message: res.message };
     const { checkoutUrl, reservation, reference, message } = res.data;

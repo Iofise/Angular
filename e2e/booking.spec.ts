@@ -79,17 +79,60 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await expect(adminRow).toContainText('Avans achitat');
 });
 
-test('vizitator: vede zilele libere și prețul fără cont, iar după înregistrare perioada e deja aleasă', async ({ page }) => {
+test('vizitator: vede zilele libere și prețul fără cont, iar dacă intră în cont perioada e deja aleasă', async ({ page }) => {
   await page.goto('/landing');
   await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
   await page.getByRole('button', { name: `Cabana A-frame ${iso(9)}`, exact: true }).click();
   await expect(page.locator('.stay-total')).toContainText('2.000 lei');
 
+  // Fără cont rezervarea continuă direct; de acolo se poate intra în cont cu aceeași perioadă
   await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
+  await expect(page).toHaveURL(/\/rezervare$/);
+  await expect(page.locator('.summary-total')).toContainText('2.000 lei');
+  await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page).toHaveURL(/\/login/);
   await signUpClient(page);
 
   // Calendarul contului pornește cu aceleași nopți și același total
   await expect(page.locator('.summary-total')).toContainText('2.000 lei');
   await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveClass(/state-start/);
+});
+
+test('oaspete fără cont: cere, primește linkul, plătește avansul și anulează din link', async ({ page }) => {
+  await page.goto('/landing');
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(11)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(12)}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
+  await expect(page).toHaveURL(/\/rezervare$/);
+
+  // Fără nume, cardul nu trimite nimic și duce cursorul în câmp
+  await page.getByRole('button', { name: /Plata la sosire/ }).click();
+  await page.getByRole('button', { name: 'Trimite cererea' }).click();
+  await expect(page.getByLabel('Nume')).toBeFocused();
+
+  await page.getByLabel('Nume').fill('Ioana Oaspete');
+  await page.getByLabel('Email').fill(`oaspete-${Date.now()}@bookingcabins.test`);
+  await page.getByLabel('Telefon').fill('0722 123 456');
+  await page.getByRole('button', { name: 'Trimite cererea' }).click();
+
+  // Pagina din link: perioada, suma, starea; prețul l-a pus serverul
+  await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
+  const link = page.url();
+  await expect(page.getByText('În Așteptare')).toBeVisible();
+  await expect(page.locator('.money-due')).toContainText('2.000 lei');
+
+  await page.getByRole('button', { name: /Plătește avansul/ }).click();
+  await expect(page.getByText(/Avans de 600 lei înregistrat/)).toBeVisible();
+  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+
+  // Linkul deschis din nou (ca din email) arată aceeași rezervare; un link greșit nu arată nimic
+  await page.goto(link);
+  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+  await page.getByRole('button', { name: 'Anulează cererea' }).click();
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByText('Anulat', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anulează cererea' })).toHaveCount(0);
+
+  await page.goto('/rezervare/link-gresit');
+  await expect(page.getByRole('heading', { name: 'Nu găsim rezervarea' })).toBeVisible();
 });
