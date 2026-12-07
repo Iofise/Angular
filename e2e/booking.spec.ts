@@ -136,3 +136,24 @@ test('oaspete fără cont: cere, primește linkul, plătește avansul și anulea
   await page.goto('/rezervare/link-gresit');
   await expect(page.getByRole('heading', { name: 'Nu găsim rezervarea' })).toBeVisible();
 });
+
+test('oaspete fără cont, varianta implicită: avansul se plătește direct din formular și omul ajunge pe pagina rezervării', async ({ page }) => {
+  await page.goto('/landing');
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(5)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(6)}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
+  await expect(page).toHaveURL(/\/rezervare$/);
+
+  await page.getByLabel('Nume').fill('Mihai Oaspete');
+  await page.getByLabel('Email').fill(`avans-${Date.now()}@bookingcabins.test`);
+  await page.getByLabel('Telefon').fill('0722 123 456');
+  await page.getByRole('button', { name: 'Continuă spre plată' }).click();
+
+  await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
+  await expect(page.getByText(/Avans de 600 lei înregistrat/)).toBeVisible();
+  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+
+  // Înapoi nu mai duce la formularul completat (cererea nu se poate trimite de două ori din greșeală)
+  await page.goBack();
+  await expect(page).toHaveURL(/\/landing/);
+});
