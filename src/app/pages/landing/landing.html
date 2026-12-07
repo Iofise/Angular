@@ -74,10 +74,14 @@
   <!-- ================= CABANE ================= -->
   <section id="preturi" class="showcase">
     <div class="container">
-      <div class="section-head">
+      <div class="section-head cabins-head">
         <div class="section-head-left">
-          <h2>{{ 'Cabanele' | t }}</h2>
+          <h2><span>{{ 'Cabanele' | t }}</span></h2>
         </div>
+        <!-- Creasta munților se desenează cu derularea și se termină într-o cabană A-frame; doar decor -->
+        <svg class="ridge" viewBox="0 0 480 60" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+          <path pathLength="1" d="M0 58 H40 L90 36 L124 44 L190 12 L252 42 L292 28 L346 58 H410 L436 26 L462 58 H480"></path>
+        </svg>
       </div>
 
       <app-cabin-card
@@ -96,10 +100,10 @@
           @if (stay(); as s) {
             <p class="stay-total">
               {{ s.nights }} {{ (s.nights === 1 ? 'noapte' : 'nopți') | t }} × {{ s.pricePerNight | lei:true:false }}
-              <strong>{{ s.total | lei }}</strong>
+              <strong><app-odometer [value]="s.total"></app-odometer> {{ i18n.lang() === 'en' ? 'RON' : 'lei' }} {{ s.total | euro }}</strong>
             </p>
           } @else {
-            <p class="stay-note">{{ 'Contul îl faci abia la final, după ce alegi perioada.' | t }}</p>
+            <p class="stay-note">{{ 'Nu ai nevoie de cont: alegi perioada, apoi lași doar numele și emailul.' | t }}</p>
           }
           <button nz-button nzType="primary" class="stay-cta" [disabled]="!stay()" (click)="continueBooking()">{{ 'Continuă rezervarea' | t }}</button>
         </div>
@@ -118,12 +122,14 @@
 
       <div class="amenities-layout">
 
-        <div class="amenity-list">
+        <div class="amenity-list" [style.--rows]="longestAmenityList">
           @for (group of amenityGroups; track group.title; let i = $index) {
             <div
               class="amenity-row"
               [class.active]="activeAmenity() === i"
               [attr.aria-expanded]="activeAmenity() === i"
+              (mouseenter)="hoverAmenity(i)"
+              (mouseleave)="leaveAmenity()"
               (focusin)="setAmenity(i)"
               (click)="setAmenity(i)"
               tabindex="0"

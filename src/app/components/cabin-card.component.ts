@@ -52,8 +52,8 @@ let lastIndex = 0;
 
         <!-- Încăperile: cea a pozei din față e marcată; un clic sare la prima ei poză -->
         <div class="rooms" #roomRow role="group" [attr.aria-label]="'Încăperi' | t">
-          @for (r of roomList; track r.id) {
-            <button type="button" [class.on]="room() === r.id" [attr.aria-pressed]="room() === r.id" (click)="go(r.first)">{{ r.name | t }}</button>
+          @for (r of roomList; track r.id; let i = $index) {
+            <button type="button" [style.--i]="i" [class.on]="room() === r.id" [attr.aria-pressed]="room() === r.id" (click)="go(r.first)">{{ r.name | t }}</button>
           }
         </div>
       </div>
@@ -118,7 +118,7 @@ let lastIndex = 0;
       background: var(--surface-2, #1A1512);
     }
 
-    .slide { display: block; }
+    .slide { display: block; overflow: hidden; }
     .slide img {
       width: 100%;
       height: 100%;
@@ -310,6 +310,68 @@ let lastIndex = 0;
 
     @media (prefers-reduced-motion: reduce) {
       .cabin-card, .nav, .all, .rooms button, .card-cta { transition: none; }
+    }
+
+    /* La derulare, cardul se deschide ca din crestătura de la finalul filmului: marginile se desfac până la forma lui,
+       pozele alunecă în ramele lor, încăperile și specificațiile intră pe rând. Doar transformări, fără estompări;
+       fără suport sau cu mișcare redusă sau pe telefon, totul stă la locul lui. */
+    /* Declarația animation nu stă prima în regulă: build-ul minifică înainte ca Angular să-i dea numelui cheii prefixul componentei,
+       iar la prima declarație din regulă îl ratează (animația nu pornește în producție). De aceea câte un --ease înainte. */
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+        :host { view-timeline: --card block; }
+        .media { view-timeline: --media block; }
+
+        .cabin-card {
+          --ease: cubic-bezier(0.3, 0, 0.2, 1);
+          animation: open var(--ease) backwards;
+          animation-timeline: --card;
+          animation-range: entry 0% entry 100%;
+        }
+
+        .slide img {
+          scale: 1.14;
+          animation: pan linear both;
+          animation-timeline: --media;
+          animation-range: cover 0% cover 100%;
+        }
+
+        .rooms button {
+          --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+          animation: chip var(--ease) backwards;
+          animation-timeline: --card;
+          animation-range: entry calc(35% + var(--i) * 5%) entry calc(75% + var(--i) * 4%);
+        }
+        .rooms button:nth-child(odd) { --tilt: -4deg; }
+        .rooms button:nth-child(even) { --tilt: 4deg; }
+
+        .card-details h3,
+        .cabin-specs div,
+        .card-footer {
+          --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+          animation: slide-in var(--ease) backwards;
+          animation-timeline: --card;
+        }
+        .card-details h3 { animation-range: entry 30% entry 80%; }
+        .cabin-specs div:nth-child(1) { animation-range: entry 40% entry 88%; }
+        .cabin-specs div:nth-child(2) { animation-range: entry 48% entry 94%; }
+        .cabin-specs div:nth-child(3) { animation-range: entry 56% entry 100%; }
+        .card-footer { animation-range: entry 62% entry 100%; }
+      }
+    }
+    @keyframes open {
+      from { clip-path: inset(9% 8% round 40px); scale: 0.96; }
+      to { clip-path: inset(0 round 12px); scale: 1; }
+    }
+    @keyframes pan {
+      from { translate: 0 -5%; }
+      to { translate: 0 5%; }
+    }
+    @keyframes chip {
+      from { scale: 0.6; rotate: var(--tilt, 0deg); }
+    }
+    @keyframes slide-in {
+      from { translate: 36px 0; }
     }
   `]
 })

@@ -9,7 +9,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 export async function audit(page: Page, label: string) {
   await page.waitForLoadState('networkidle');
   // Animațiile de intrare schimbă transparența: contrastul se măsoară după ce s-au oprit
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => undefined))));
+  // Cele legate de derulare nu se termină niciodată (le conduce poziția paginii), deci nu le așteptăm
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.timeline instanceof DocumentTimeline).map(a => a.finished.catch(() => undefined))));
   const { violations: found } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   // Containerul de notificări al ng-zorro (cdk-overlay) stă în afara oricărui reper; e o bibliotecă, nu pagina noastră
   const violations = found

@@ -223,6 +223,66 @@ section[id] { scroll-margin-top: 90px; }
 
 }
 
+/* Titlul secțiunii: sub linie, creasta munților se termină într-o cabană A-frame */
+.cabins-head {
+  position: relative;
+
+  h2 { overflow: hidden; padding-bottom: 0.06em; }
+  h2 span { display: inline-block; }
+
+  .ridge {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    width: min(100%, 480px);
+    height: 60px;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--ember-text);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+}
+@media (max-width: 760px) {
+  .cabins-head .ridge { display: none; }
+}
+
+/* La derulare (doar cu suport, fără mișcare redusă și nu pe telefon): titlul urcă din mască, creasta se desenează,
+   calendarul se ridică din plan înclinat. Doar transformări și linie desenată, fără estompări. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+    .cabins-head {
+      view-timeline: --head block;
+
+      h2 span {
+        // `animation` nu stă prima în regulă: vezi nota din cabin-card (Angular ratează numele cheii după minificare)
+        --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+        animation: lift var(--ease) backwards;
+        animation-timeline: --head;
+        animation-range: entry 10% entry 90%;
+      }
+      .ridge path {
+        stroke-dasharray: 1;
+        animation: draw linear both;
+        animation-timeline: --head;
+        animation-range: entry 30% cover 40%;
+      }
+    }
+
+    .stay-picker {
+      transform-origin: 50% 0;
+      animation: tilt-up cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes lift { from { translate: 0 110%; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tilt-up { from { transform: perspective(1000px) rotateX(10deg) translateY(48px) scale(0.97); } }
+
 /* =========================================================
    5. DOTĂRI INTERACTIVE
    Imaginea se supune înălțimii listei — nu invers.
@@ -294,6 +354,7 @@ section[id] { scroll-margin-top: 90px; }
     position: relative;
     padding: 6px 0 6px 20px;
     font-size: 14.5px;
+    line-height: 22px;
     color: var(--bone);
 
     &::before {
@@ -308,6 +369,11 @@ section[id] { scroll-margin-top: 90px; }
       background: var(--dim);
     }
   }
+}
+
+/* Cu mouse-ul, grupul deschis ține loc cât cel mai lung: rândurile nu mai sar când se schimbă grupul */
+@media (hover: hover) {
+  .row-items { min-height: calc(var(--rows) * 34px); }
 }
 
 @keyframes unfold {

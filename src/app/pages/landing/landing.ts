@@ -5,13 +5,14 @@ import { RouterModule, Router } from '@angular/router';
 
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
 import { CabinCardComponent } from '../../components/cabin-card.component';
+import { OdometerComponent } from '../../components/odometer.component';
 import { ReservationService } from '../../services/reservation';
 import { CabinStoryComponent } from '../../components/cabin-story.component';
 import { CABIN_TYPE, DEPOSIT_RATE, SITE_PHOTOS } from '../../data/cabins';
 import { CONTACT, SOCIAL } from '../../data/contact';
 import { CARD_PHOTOS } from '../../data/gallery';
 import { PaymentService } from '../../services/payment.service';
-import { LeiPipe } from '../../pipes/lei.pipe';
+import { EuroPipe, LeiPipe } from '../../pipes/lei.pipe';
 import { I18n, TPipe } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -35,13 +36,15 @@ interface AmenityGroup {
     LangSwitch,
     RouterModule,
     CabinCardComponent,
+    OdometerComponent,
     AvailabilityCalendarComponent,
     CabinStoryComponent,
     NzButtonModule,
     NzDropDownModule,
     NzIconModule,
     NzMenuModule,
-    LeiPipe
+    LeiPipe,
+    EuroPipe
   ],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
@@ -205,6 +208,20 @@ export class Landing {
 
   setAmenity(index: number): void {
     this.activeAmenity.set(index);
+  }
+
+  /** Cea mai lungă listă de dotări: fiecare grup deschis ocupă cât ea, ca rândurile să nu sară sub cursor. */
+  readonly longestAmenityList = Math.max(...this.amenityGroups.map(g => g.items.length));
+  private amenityHover?: ReturnType<typeof setTimeout>;
+
+  /** Cursorul care trece în grabă peste rânduri nu le deschide: abia când se oprește. */
+  hoverAmenity(index: number): void {
+    clearTimeout(this.amenityHover);
+    this.amenityHover = setTimeout(() => this.setAmenity(index), 90);
+  }
+
+  leaveAmenity(): void {
+    clearTimeout(this.amenityHover);
   }
 
   private reservations = inject(ReservationService);
