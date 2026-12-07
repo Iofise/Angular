@@ -24,12 +24,13 @@ let lastIndex = 0;
 
       <div class="media">
         <div class="gallery">
-          <!-- Un clic pe poză duce în galerie, la încăperea ei; pozele nu intră în Tab (14 opriri), încăperile de dedesubt da -->
+          <!-- Un clic pe poză duce în galerie, la încăperea ei; pozele nu intră în Tab (14 opriri), încăperile de dedesubt da.
+               loading e atribut static, nu legătură: o legătură ajunge după src, iar pozele ar porni din prima, deși cardul e mult sub ecran -->
           <div class="strip" #strip (scroll)="onScroll()" tabindex="0" role="group" [attr.aria-label]="('Fotografii' | t) + ': ' + title">
-            @for (p of photos; track p.src; let first = $first) {
+            @for (p of photos; track p.src) {
               <a class="slide" routerLink="/galerie" [fragment]="p.roomId" tabindex="-1" draggable="false">
                 <img [src]="p.thumb" [srcset]="p.thumb + ' 720w, ' + p.src + ' 1600w'" sizes="(min-width: 1240px) 700px, (min-width: 760px) 58vw, 100vw"
-                     [alt]="(p.room | t) + ' – ' + (p.label | t)" [attr.loading]="first ? null : 'lazy'" draggable="false" />
+                     [alt]="(p.room | t) + ' – ' + (p.label | t)" loading="lazy" draggable="false" />
               </a>
             }
           </div>

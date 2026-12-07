@@ -59,6 +59,27 @@ test('derularea derulează filmul și schimbă legenda', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('după ce scena a trecut de tot, derularea înapoi o pornește iar de unde trebuie', async ({ page }) => {
+  await page.goto('/landing');
+  await scrollStory(page, 2);
+  // Mult sub scenă: aici derularea nu mai trece prin ea
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await scrollStory(page, 0.45);
+  await expect(story(page).locator('.steps li.on h2')).toHaveText('Intri singur, la ora ta');
+  await expect.poll(() => played(page)).toBeCloseTo(0.45, 1);
+});
+
+test('pozele cardului cabanei se descarcă abia când ajungi lângă ele, nu la încărcarea paginii', async ({ page }) => {
+  await page.goto('/landing');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const loaded = (page: Page) => page.locator('app-cabin-card .slide img').evaluateAll(imgs =>
+    imgs.filter(img => (img as HTMLImageElement).naturalWidth > 0).length);
+  expect(await loaded(page)).toBe(0);
+
+  await scrollStory(page, 2);
+  await expect.poll(() => loaded(page)).toBeGreaterThan(0);
+});
+
 test('după film, săgețile galeriei cabanei primesc clicul (scena nu mai stă peste ele)', async ({ page }) => {
   await page.goto('/landing');
   await scrollStory(page, 2);

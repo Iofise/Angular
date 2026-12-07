@@ -295,9 +295,12 @@ export class CabinStoryComponent {
       const rotate = () => { if (video.src) play(portrait.matches ? VIDEO.tall : VIDEO.wide); };
       portrait.addEventListener('change', rotate);
 
+      // După film și strângere scena nu mai are nimic de schimbat: restul paginii nu mai trece prin ea la fiecare derulare
+      let finished = false;
       const render = () => {
         raf = 0;
         const box = host.getBoundingClientRect();
+        if (finished && box.bottom < 0) return;
         const screen = stage.offsetHeight;
         // Cât stă scena fixată: filmul, apoi SHRINK ecrane în care se strânge
         const film = box.height - (1 + SHRINK) * screen;
@@ -310,6 +313,7 @@ export class CabinStoryComponent {
         this.intro.set(p < INTRO_END);
         this.step.set(q > 0 ? -1 : this.steps.findIndex(s => p >= s.from && p < s.to));
         this.done.set(q >= FADE_END);
+        finished = p === 1 && q === 1;
         target = p;
         seek();
       };

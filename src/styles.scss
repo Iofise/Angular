@@ -82,7 +82,6 @@
   --glass-blur:   20px;
 
   /* Umbre */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 18px 36px -22px rgba(0, 0, 0, 0.9);
   --shadow-lg: 0 32px 64px -28px rgba(0, 0, 0, 0.95);
 
@@ -94,16 +93,6 @@
   /* Tipografie */
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Figtree', system-ui, sans-serif;
-
-  /* Aliasuri vechi */
-  --accent-fire: var(--ember-text);
-  --accent-red: var(--stop);
-  --text-cream: var(--bone);
-  --text-muted: var(--smoke);
-  --bg-darkest: var(--ink);
-  --bg-card: var(--surface);
-  --bg-hover: var(--surface-2);
-  --border-cozy: var(--hairline);
 }
 
 /* =========================================================
@@ -174,16 +163,6 @@ img, svg, video, iframe, canvas {
   body { font-size: 15.5px; }
   .ant-btn { min-height: 38px; }
   .ant-btn-sm { min-height: 32px; }
-}
-
-.eyebrow {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin: 0 0 14px 0;
 }
 
 /* =========================================================
@@ -715,7 +694,7 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
   .ant-checkbox + span { padding-block: 12px; }
 
   /* Linkurile izolate (nu cele din mijlocul unui text) devin ținte de 44px, fără să schimbe aspectul paginii */
-  .back-link, .brand-link, .visual-brand, .auth-form-wrap a, .form-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+  .back-link, .visual-brand, .auth-form-wrap a, .form-actions a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 /* Comutatorul de limbă din colțul paginilor de cont */

@@ -4,6 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import compression from 'compression';
 import express from 'express';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,6 +26,9 @@ const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 app.disable('x-powered-by');
+
+// CSS-ul, JS-ul și HTML-ul pleacă comprimate (brotli sau gzip); pozele și filmul sunt deja comprimate și trec neatinse
+app.use(compression());
 
 // În spatele unui proxy (nginx, Render etc.), rate limiting-ul are nevoie de IP-ul real al vizitatorului
 const trustProxy = process.env['TRUST_PROXY'];
