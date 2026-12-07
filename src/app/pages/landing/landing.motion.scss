@@ -14,7 +14,7 @@
       view-timeline: --head block;
       border-bottom-color: transparent;
 
-      h2 span { @include scrub(lift, --head, cover 12% cover 42%); }
+      h2 span { @include scrub(lift, --head, cover 8% cover 50%); }
 
       &::after {
         content: '';
@@ -23,44 +23,44 @@
         height: 1px;
         background: var(--hairline);
         transform-origin: 0 50%;
-        @include scrub(sweep, --head, cover 18% cover 55%, linear);
+        @include scrub(sweep, --head, cover 12% cover 58%, linear);
       }
     }
     .cabins-head .ridge path {
       stroke-dasharray: 1;
       animation: draw linear both;
       animation-timeline: --head;
-      animation-range: cover 25% cover 65%;
+      animation-range: cover 14% cover 74%;
     }
 
     .stay-picker {
       transform-origin: 50% 0;
       animation: tilt-up cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
       animation-timeline: view();
-      animation-range: entry 10% entry 70%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }
 @keyframes lift { from { translate: 0 110%; } }
 @keyframes sweep { from { scale: 0 1; } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes tilt-up { from { transform: perspective(1000px) rotateX(16deg) translateY(84px) scale(0.94); } }
+@keyframes tilt-up { from { transform: perspective(1000px) rotateX(20deg) translateY(110px) scale(0.93); } }
 /* Cadrul se deschide din crestătură, ca cardul cabanei */
 @keyframes open-frame {
-  from { clip-path: inset(14% 12% round 56px); scale: 0.92; translate: 0 48px; }
+  from { clip-path: inset(14% 12% round 56px); scale: 0.9; translate: 0 64px; }
   to { clip-path: inset(0 round var(--r-lg)); scale: 1; translate: 0 0; }
 }
 @keyframes glide { from { translate: 0 -7%; } to { translate: 0 7%; } }
-@keyframes deal-in { from { translate: 0 44px; scale: 0.92; rotate: 2deg; } }
-@keyframes slide-r { from { translate: 48px 0; } }
-@keyframes slide-l { from { translate: -40px 0; } }
+@keyframes deal-in { from { translate: 0 60px; scale: 0.9; rotate: 2.5deg; } }
+@keyframes slide-r { from { translate: 72px 0; } }
+@keyframes slide-l { from { translate: -64px 0; } }
 
 /* La derulare: fotografia dotărilor se deschide din crestătură și alunecă în ramă, regulile se așază pe rând */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
     .amenity-visual {
       view-timeline: --vis block;
-      @include scrub(open-frame, --vis, entry 8% entry 100%, cubic-bezier(0.3, 0, 0.2, 1));
+      @include scrub(open-frame, --vis, entry 0% entry 100%, cubic-bezier(0.3, 0, 0.2, 1));
 
       img {
         scale: 1.16;
@@ -70,12 +70,14 @@
       }
     }
 
+    .amenity-row { @include scrub(slide-l, view(), cover 4% cover 34%); }
+
     .rules {
       view-timeline: --rules block;
       transform-origin: 50% 0;
-      @include scrub(tilt-up, --rules, entry 0% entry 70%);
+      @include scrub(tilt-up, --rules, entry 0% entry 100%);
     }
-    .rules-grid > div { @include scrub(deal-in, --rules, entry calc(35% + var(--i) * 7%) entry calc(75% + var(--i) * 5%)); }
+    .rules-grid > div { @include scrub(deal-in, --rules, entry calc(10% + var(--i) * 9%) entry calc(60% + var(--i) * 8%)); }
     @for $i from 1 through 6 {
       .rules-grid > div:nth-child(#{$i}) { --i: #{$i - 1}; }
     }
@@ -85,8 +87,8 @@
 /* Rândurile intră din dreapta pe măsură ce ajung în ecran, fiecare după poziția ei; coloana de ajutor din stânga */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
-    .faq details { @include scrub(slide-r, view(), cover 8% cover 38%); }
-    .faq-help { @include scrub(slide-l, view(), entry 10% entry 100%); }
+    .faq details { @include scrub(slide-r, view(), cover 4% cover 46%); }
+    .faq-help { @include scrub(slide-l, view(), entry 0% entry 100%); }
   }
 }
 
@@ -112,10 +114,10 @@
    fotografiile își schimbă locurile, legenda se schimbă odată cu ele, linia de jos arată cât a trecut, al doilea paragraf se desface.
    Pe ecran scund sau îngust, fără suport sau cu mișcare redusă rămâne varianta de mai sus, fără scenă fixată. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 901px) and (min-height: 720px) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 901px) and (min-height: 740px) {
     .about-section {
       padding: 0;
-      height: 240vh;
+      height: 300vh;
       view-timeline: --stage block;
 
       .about-stage {
@@ -130,8 +132,8 @@
       .about-stage .container { width: 100%; }
       .section-head { margin-bottom: 24px; }
       /* Titlul e în scena fixată: cronologia lui proprie ar rula pe toată înălțimea secțiunii, deci îl legăm de intrarea secțiunii */
-      .section-head h2 span { animation-timeline: --stage; animation-range: cover 6% cover 26%; }
-      .section-head::after { animation-timeline: --stage; animation-range: cover 12% cover 29%; }
+      .section-head h2 span { animation-timeline: --stage; animation-range: cover 4% cover 21%; }
+      .section-head::after { animation-timeline: --stage; animation-range: cover 8% cover 24%; }
 
       .fan-card { width: 58%; }
       .fan-card:nth-child(n) {
@@ -161,7 +163,28 @@
         }
       }
 
-      .about-text .more { @include scrub(wipe, --stage, contain 8% contain 30%, cubic-bezier(0.2, 0.7, 0.2, 1), both); }
+      /* Textul de lângă poze: un paragraf pentru fiecare, schimbat odată cu poza din față, ca legendele */
+      .about-text p { font-size: 15.5px; line-height: 1.7; }
+      .about-text p.lead { font-size: 20px; margin-bottom: 18px; }
+      .chapters {
+        display: grid;
+        overflow: hidden;
+        margin-bottom: 18px;
+
+        p { grid-area: 1 / 1; margin: 0; }
+        p:nth-child(1) { @include scrub(cap-a, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+        p:nth-child(2) { @include scrub(cap-b, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+        p:nth-child(3) { @include scrub(cap-c, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+      }
+      .about-text .more { margin-bottom: 18px; @include scrub(wipe, --stage, contain 4% contain 24%, cubic-bezier(0.2, 0.7, 0.2, 1), both); }
+
+      /* Cele două cadre apropiate se așază pe rând, după ce scena s-a fixat */
+      .about-details {
+        margin-top: 0;
+        figure { @include scrub(deal-in, --stage, contain calc(var(--i) * 7%) contain calc(16% + var(--i) * 7%), cubic-bezier(0.2, 0.7, 0.2, 1), both); }
+        figure:nth-child(1) { --i: 0; }
+        figure:nth-child(2) { --i: 1; }
+      }
     }
   }
 }
@@ -180,22 +203,22 @@
   @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
     .contact-item {
       view-timeline: --ci block;
-      @include scrub(slide-r, view(), cover 6% cover 36%);
+      @include scrub(slide-r, view(), cover 4% cover 46%);
 
       dt svg :is(path, circle, rect) {
         stroke-dasharray: 1;
         animation: draw linear both;
         animation-timeline: --ci;
-        animation-range: cover 12% cover 46%;
+        animation-range: cover 8% cover 62%;
       }
     }
-    .map-panel { @include scrub(open-frame, view(), entry 5% entry 100%, cubic-bezier(0.3, 0, 0.2, 1)); }
+    .map-panel { @include scrub(open-frame, view(), entry 0% entry 100%, cubic-bezier(0.3, 0, 0.2, 1)); }
 
     footer {
       view-timeline: --foot block;
 
-      .footer-brand { display: inline-block; @include scrub(slide-l, --foot, entry 10% entry 80%); }
-      .footer-nav button { @include scrub(deal-in, --foot, entry calc(20% + var(--i) * 8%) entry calc(75% + var(--i) * 5%)); }
+      .footer-brand { display: inline-block; @include scrub(slide-l, --foot, entry 0% entry 100%); }
+      .footer-nav button { @include scrub(deal-in, --foot, entry calc(0% + var(--i) * 10%) entry calc(60% + var(--i) * 8%)); }
       @for $i from 1 through 5 {
         .footer-nav button:nth-child(#{$i}) { --i: #{$i - 1}; }
       }

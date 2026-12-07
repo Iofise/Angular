@@ -23,6 +23,11 @@ interface DayCell {
   monthStart: boolean;
 }
 
+interface MonthCell { iso: string; day: number; }
+interface Month { key: string; title: string; weeks: (MonthCell | null)[][]; }
+
+let calendarCount = 0;
+
 const DAYS_WIDE = 14;
 /** Pe telefon încap 7 zile cu celule de 44px, fără derulare pe orizontală. */
 const DAYS_NARROW = 7;
@@ -35,31 +40,29 @@ const DAYS_NARROW = 7;
   template: `
     <div class="cal">
 
-      <header class="cal-head">
-        <div class="cal-head-text">
-          <p class="cal-range">{{ rangeLabel() }}</p>
-          <p class="cal-hint" aria-live="polite">
-            @if (noSingleCabin()) {
-              {{ 'Nicio cabană nu e liberă pe toată perioada; alege alte nopți.' | t }}
-            } @else if (!selection()) {
-              {{ 'Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.' | t: minNights }}
-            } @else if (!selection()?.end) {
-              {{ 'Acum alege ultima noapte din același rând.' | t }}
-            } @else {
-              {{ 'Apasă pe altă noapte ca să reiei selecția.' | t }}
-            }
-          </p>
-        </div>
+      @if (pooled) {
+        <!-- Clientul vede un calendar de luni: titlul lunii, zilele săptămânii, zilele în rânduri de câte șapte -->
+        <p class="cal-lead" aria-live="polite">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17 M8 3v4 M16 3v4"></path></svg>
+          <span>{{ hint() | t: minNights }}</span>
+        </p>
+      } @else {
+        <header class="cal-head">
+          <div class="cal-head-text">
+            <p class="cal-range">{{ rangeLabel() }}</p>
+            <p class="cal-hint" aria-live="polite">{{ hint() | t: minNights }}</p>
+          </div>
 
-        <div class="cal-nav">
-          <button type="button" (click)="shift(-span())" [disabled]="offset() === 0" [attr.aria-label]="'Perioada anterioară' | t">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <button type="button" (click)="shift(span())" [attr.aria-label]="'Perioada următoare' | t">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
-        </div>
-      </header>
+          <div class="cal-nav">
+            <button type="button" (click)="shift(-span())" [disabled]="offset() === 0" [attr.aria-label]="'Perioada anterioară' | t">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" (click)="shift(span())" [attr.aria-label]="'Perioada următoare' | t">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </header>
+      }
 
       @if (availabilityFailed()) {
         <div class="load-error" role="alert">
@@ -68,55 +71,115 @@ const DAYS_NARROW = 7;
         </div>
       }
 
-      <div class="cal-scroll">
-        <table class="cal-grid" [class.is-pooled]="pooled" role="table" [attr.aria-label]="('Disponibilitate' | t) + ', ' + rangeLabel()">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th class="cal-corner" role="columnheader"><span class="sr-only">{{ 'Cabană' | t }}</span></th>
-              @for (d of days(); track d.iso) {
-                <th class="cal-day" role="columnheader" [class.is-weekend]="d.weekend" [class.is-month-start]="d.monthStart">
-                  <span class="dow">{{ d.dow }}</span>
-                  <span class="num">{{ d.dayNum }}</span>
-                </th>
-              }
-            </tr>
-          </thead>
-
-          <tbody role="rowgroup">
-            @for (cabin of rows(); track cabin.name) {
-              <tr role="row">
-                <th class="cal-row-head" role="rowheader">
-                  @if (pooled) {
-                    <!-- Un singur rând: zilele spun destul, numele rămâne doar pentru cititoarele de ecran -->
-                    <span class="sr-only">{{ cabin.name }}</span>
-                  } @else {
-                    <span class="row-name">{{ cabin.name }}</span>
-                    <span class="row-meta">{{ cabin.capacity | t }}, {{ cabin.price | lei:true:false }}</span>
-                  }
-                </th>
-
-                @for (d of days(); track d.iso) {
-                  <td class="cal-cell-wrap" role="cell" [class.is-month-start]="d.monthStart">
-                    <button
-                      type="button"
-                      class="cell"
-                      [class]="'cell state-' + state(cabin.name, d.iso)"
-                      [disabled]="state(cabin.name, d.iso) === 'busy' || state(cabin.name, d.iso) === 'past'"
-                      [attr.aria-label]="cabin.name + ' ' + d.iso"
-                      (click)="onCell(cabin, d.iso)">
+      @if (pooled) {
+        <div class="cal-months" (mouseleave)="hover.set(null)">
+          @for (m of months(); track m.key; let first = $first; let last = $last) {
+            <div class="month">
+              <div class="month-head">
+                <span class="month-side">
+                  @if (first) {
+                    <button type="button" class="month-nav" (click)="shiftMonths(-1)" [disabled]="monthOffset() === 0" [attr.aria-label]="'Luna anterioară' | t">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                     </button>
-                  </td>
+                  }
+                </span>
+                <p class="month-title" [id]="uid + m.key">{{ m.title }}</p>
+                <span class="month-side">
+                  @if (last) {
+                    <button type="button" class="month-nav" (click)="shiftMonths(1)" [attr.aria-label]="'Luna următoare' | t">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                  }
+                </span>
+              </div>
+
+              <table [attr.aria-labelledby]="uid + m.key">
+                <thead>
+                  <tr>
+                    @for (w of weekdays(); track $index) {
+                      <th scope="col" [attr.abbr]="w.long"><span aria-hidden="true">{{ w.short }}</span><span class="sr-only">{{ w.long }}</span></th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (week of m.weeks; track $index) {
+                    <tr>
+                      @for (c of week; track $index) {
+                        <td>
+                          @if (c) {
+                            @let st = state(cabinName, c.iso);
+                            <button
+                              type="button"
+                              [class]="'cell state-' + st"
+                              [class.is-today]="c.iso === todayIso"
+                              [class.is-preview]="inPreview(c.iso)"
+                              [disabled]="st === 'busy' || st === 'past'"
+                              [attr.aria-label]="cabinName + ' ' + c.iso"
+                              [attr.aria-pressed]="st === 'free' || st === 'busy' || st === 'past' ? null : true"
+                              [attr.aria-current]="c.iso === todayIso ? 'date' : null"
+                              [attr.data-day]="c.day"
+                              (click)="onCell(rows()[0], c.iso)"
+                              (mouseenter)="hover.set(c.iso)"
+                              (focus)="hover.set(c.iso)"></button>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="cal-scroll">
+          <table class="cal-grid" role="table" [attr.aria-label]="('Disponibilitate' | t) + ', ' + rangeLabel()">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th class="cal-corner" role="columnheader"><span class="sr-only">{{ 'Cabană' | t }}</span></th>
+                @for (d of days(); track d.iso) {
+                  <th class="cal-day" role="columnheader" [class.is-weekend]="d.weekend" [class.is-month-start]="d.monthStart">
+                    <span class="dow">{{ d.dow }}</span>
+                    <span class="num">{{ d.dayNum }}</span>
+                  </th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
 
-      <footer class="cal-legend">
+            <tbody role="rowgroup">
+              @for (cabin of rows(); track cabin.name) {
+                <tr role="row">
+                  <th class="cal-row-head" role="rowheader">
+                    <span class="row-name">{{ cabin.name }}</span>
+                    <span class="row-meta">{{ cabin.capacity | t }}, {{ cabin.price | lei:true:false }}</span>
+                  </th>
+
+                  @for (d of days(); track d.iso) {
+                    <td class="cal-cell-wrap" role="cell" [class.is-month-start]="d.monthStart">
+                      <button
+                        type="button"
+                        class="cell"
+                        [class]="'cell state-' + state(cabin.name, d.iso)"
+                        [disabled]="state(cabin.name, d.iso) === 'busy' || state(cabin.name, d.iso) === 'past'"
+                        [attr.aria-label]="cabin.name + ' ' + d.iso"
+                        (click)="onCell(cabin, d.iso)">
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <footer class="cal-legend" [class.is-months]="pooled">
         <span><i class="key key-free"></i> {{ 'Liber' | t }}</span>
         <span><i class="key key-busy"></i> {{ 'Ocupat' | t }}</span>
         <span><i class="key key-sel"></i> {{ 'Selectat' | t }}</span>
+        @if (pooled) {
+          <span><i class="key key-today"></i> {{ 'Azi' | t }}</span>
+        }
       </footer>
 
     </div>
@@ -192,10 +255,6 @@ const DAYS_NARROW = 7;
       min-width: 168px;
       padding: 0 14px 0 0;
     }
-
-    /* Un singur rând: fără coloana cu numele, calendarul rămâne doar zilele */
-    .is-pooled .cal-corner,
-    .is-pooled .cal-row-head { position: absolute; width: 1px; min-width: 0; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
     .cal-day {
       padding: 0 0 12px 0;
@@ -325,6 +384,163 @@ const DAYS_NARROW = 7;
     }
     .key-sel { background: var(--ember, #A0602F); }
 
+    /* ---- Calendarul clientului: luni, ca pe hârtie ---- */
+    .cal-lead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 22px 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--smoke, #9C948C);
+    }
+    .cal-lead svg { flex: none; color: var(--ember-text, #C99464); }
+
+    .cal-months {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 420px));
+      justify-content: center;
+      column-gap: clamp(32px, 6vw, 80px);
+    }
+
+    .month { --ease: cubic-bezier(0.2, 0.7, 0.2, 1); animation: month-in 0.45s var(--ease) backwards; }
+    @keyframes month-in { from { opacity: 0; translate: 0 10px; } }
+
+    .month-head {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .month-side { display: flex; }
+    .month-side:last-child { justify-content: flex-end; }
+    .month-title {
+      margin: 0;
+      text-align: center;
+      font-family: var(--font-display, Georgia, serif);
+      font-size: 21px;
+      letter-spacing: -0.01em;
+      color: var(--birch, #F6F2EC);
+    }
+    .month-nav {
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid var(--hairline-hi, rgba(255,255,255,0.12));
+      border-radius: 50%;
+      background: transparent;
+      color: var(--bone, #DCD5CD);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, scale 0.15s ease;
+    }
+    .month-nav:hover:not(:disabled) { background: var(--surface-2, #201A17); color: var(--birch, #F6F2EC); }
+    .month-nav:active:not(:disabled) { scale: 0.94; }
+    .month-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+    .month-nav:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 2px; }
+
+    .month table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .month th {
+      padding: 12px 0 8px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim, #948C84);
+    }
+    .month th:nth-child(n+6) { color: var(--ember-text, #C99464); }
+    .month td { padding: 2px 0; text-align: center; }
+
+    .month .cell {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--bone, #DCD5CD);
+      font: inherit;
+      font-size: 14.5px;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, scale 0.12s ease;
+    }
+    .month .cell.state-free:hover { background: var(--surface-2, #201A17); box-shadow: inset 0 0 0 1px var(--hairline-hi, rgba(255,255,255,0.12)); }
+    .month .cell:active:not(:disabled) { scale: 0.94; }
+
+    .month .cell.state-past { background: transparent; opacity: 0.32; cursor: default; }
+    .month .cell.state-busy {
+      background: transparent;
+      color: var(--dim, #948C84);
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+      cursor: not-allowed;
+    }
+
+    /* Cifra se desenează din atribut: numele butonului e data întreagă („Cabana A-frame 2026-12-01”), iar un text vizibil
+       care nu se află în nume ar încălca regula „eticheta conține textul vizibil” */
+    .month .cell::before { content: attr(data-day); }
+
+    /* Azi: un punct sub cifră */
+    .month .cell.is-today::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      border-radius: 50%;
+      background: var(--ember-text, #C99464);
+    }
+
+    /* Perioada aleasă: o bandă continuă între prima și ultima noapte, cu capetele pline */
+    .month .cell.state-mid,
+    .month .cell.is-preview:not(.state-start):not(.state-end) {
+      background: var(--ember-dim, rgba(160,96,47,0.14));
+      border-radius: 0;
+      color: var(--birch, #F6F2EC);
+    }
+    .month .cell.state-start,
+    .month .cell.state-end {
+      background: var(--ember, #A0602F);
+      color: #fff;
+      font-weight: 600;
+    }
+    .month .cell.state-start { border-radius: 10px 0 0 10px; }
+    .month .cell.state-end { border-radius: 0 10px 10px 0; }
+    .month .cell.state-only {
+      background: var(--ember-dim, rgba(160,96,47,0.14));
+      box-shadow: inset 0 0 0 1px var(--ember, #A0602F);
+      color: var(--birch, #F6F2EC);
+    }
+    /* La capătul unui rând banda se rotunjește, ca să nu pară tăiată */
+    .month td:first-child .state-mid, .month td:first-child .is-preview { border-radius: 10px 0 0 10px; }
+    .month td:last-child .state-mid, .month td:last-child .is-preview { border-radius: 0 10px 10px 0; }
+    .month td:first-child .state-end, .month td:last-child .state-start { border-radius: 10px; }
+    .month .cell.state-free.is-preview:hover { border-radius: 0 10px 10px 0; box-shadow: inset 0 0 0 1px var(--ember, #A0602F); }
+    .month .cell.state-start.is-today::after, .month .cell.state-end.is-today::after { background: #fff; }
+    .month .cell:focus-visible { outline: 2px solid var(--ember-text, #C99464); outline-offset: 1px; z-index: 1; }
+
+    .cal-legend.is-months { justify-content: center; margin-top: 18px; }
+    .cal-legend.is-months .key-free { background: transparent; }
+    .cal-legend.is-months .key-busy {
+      background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--dim, #948C84) 50%, transparent calc(50% + 0.5px));
+    }
+    .key-today { position: relative; background: transparent; }
+    .key-today::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--ember-text, #C99464); }
+
+    @media (max-width: 640px) {
+      .cal-months { grid-template-columns: minmax(0, 1fr); }
+      .month:nth-child(n+2) { display: none; }
+      .month-nav { width: 44px; height: 44px; }
+    }
+
     @media (max-width: 640px) {
       .cal-head { flex-direction: column; }
 
@@ -355,7 +571,8 @@ const DAYS_NARROW = 7;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cell, .cal-nav button { transition: none; }
+      .cell, .cal-nav button, .month-nav { transition: none; }
+      .month { animation: none; }
     }
   `]
 })
@@ -364,8 +581,15 @@ export class AvailabilityCalendarComponent {
   private i18n = inject(I18n);
   readonly availabilityFailed = this.reservationService.availabilityFailed;
 
-  /** Câte zile arată calendarul: 14 pe ecran lat, 7 pe telefon. */
+  /** Câte zile arată tabelul adminului: 14 pe ecran lat, 7 pe telefon. */
   readonly span = signal(DAYS_WIDE);
+  /** Câte luni arată calendarul clientului: două pe ecran lat, una pe telefon. */
+  readonly monthCount = signal(2);
+  readonly monthOffset = signal(0);
+  /** Ziua peste care e cursorul: cât timp aștepți ultima noapte, banda se întinde până la ea. */
+  readonly hover = signal<string | null>(null);
+  /** Prefix pentru id-urile titlurilor de lună, unic pe pagină. */
+  readonly uid = `cal${++calendarCount}-`;
   readonly minNights = MIN_NIGHTS;
 
   /** Clientul vede un singur rând pentru cabanele la fel (ocupat doar când sunt toate ocupate); adminul vede fiecare cabană. */
@@ -394,13 +618,17 @@ export class AvailabilityCalendarComponent {
       void this.reservationService.loadAvailability().then(() => this.applyInitialStay());
 
       const narrow = window.matchMedia('(max-width: 640px)');
-      const apply = () => this.span.set(narrow.matches ? DAYS_NARROW : DAYS_WIDE);
+      const apply = () => {
+        this.span.set(narrow.matches ? DAYS_NARROW : DAYS_WIDE);
+        this.monthCount.set(narrow.matches ? 1 : 2);
+      };
       apply();
       narrow.addEventListener('change', apply);
       this.destroyRef.onDestroy(() => narrow.removeEventListener('change', apply));
     });
   }
-  private todayIso = this.iso(this.today);
+  readonly todayIso = this.iso(this.today);
+  get cabinName(): string { return this.rows()[0].name; }
 
   days = computed<DayCell[]>(() => {
     const out: DayCell[] = [];
@@ -417,6 +645,53 @@ export class AvailabilityCalendarComponent {
     }
     return out;
   });
+
+  /** Ce îi spune calendarul oaspetelui acum */
+  hint = computed(() =>
+    this.noSingleCabin() ? 'Nicio cabană nu e liberă pe toată perioada; alege alte nopți.'
+    : !this.selection() ? 'Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.'
+    : !this.selection()?.end ? 'Acum alege ultima noapte din același rând.'
+    : 'Apasă pe altă noapte ca să reiei selecția.');
+
+  /** Zilele săptămânii, de luni, în limba paginii */
+  weekdays = computed(() => {
+    const fmt = (style: 'short' | 'long', d: Date) => new Intl.DateTimeFormat(this.i18n.locale(), { weekday: style }).format(d);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(2024, 0, 1 + i); // 1 ianuarie 2024 e luni
+      const short = fmt('short', d).replace('.', '');
+      return { short: short.charAt(0).toUpperCase() + short.charAt(1), long: fmt('long', d) };
+    });
+  });
+
+  months = computed<Month[]>(() => {
+    const title = new Intl.DateTimeFormat(this.i18n.locale(), { month: 'long', year: 'numeric' });
+    return Array.from({ length: this.monthCount() }, (_, i) => {
+      const first = new Date(this.today.getFullYear(), this.today.getMonth() + this.monthOffset() + i, 1);
+      const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+      const cells: (MonthCell | null)[] = Array.from({ length: (first.getDay() + 6) % 7 }, () => null);
+      for (let day = 1; day <= days; day++) cells.push({ iso: this.iso(new Date(first.getFullYear(), first.getMonth(), day)), day });
+      while (cells.length % 7) cells.push(null);
+      const text = title.format(first);
+      return {
+        key: this.iso(first),
+        title: text.charAt(0).toUpperCase() + text.slice(1),
+        weeks: Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7)),
+      };
+    });
+  });
+
+  /** Ultima noapte spre care se întinde cursorul, doar dacă perioada până la ea e liberă */
+  private previewEnd = computed(() => {
+    const sel = this.selection();
+    const h = this.hover();
+    return sel && !sel.end && h && h > sel.start && !this.hasBusyBetween(sel.cabin, sel.start, h) ? h : null;
+  });
+
+  inPreview(iso: string): boolean {
+    const sel = this.selection();
+    const end = this.previewEnd();
+    return !!sel && !!end && iso > sel.start && iso <= end;
+  }
 
   rangeLabel = computed(() => {
     const list = this.days();
@@ -502,8 +777,10 @@ export class AvailabilityCalendarComponent {
       this.initialRejected.emit();
       return;
     }
-    // Sosirea pe al doilea loc din calendar, ca selecția să se vadă
+    // Sosirea pe al doilea loc din calendar, ca selecția să se vadă; la luni, luna sosirii vine prima
     this.offset.set(Math.max(0, this.nightsBetween(this.todayIso, stay.checkIn) - 1));
+    const arrival = new Date(stay.checkIn);
+    this.monthOffset.set(Math.max(0, (arrival.getFullYear() - this.today.getFullYear()) * 12 + arrival.getMonth() - this.today.getMonth()));
     this.onCell(cabin, stay.checkIn);
     this.onCell(cabin, last);
   }
@@ -514,6 +791,10 @@ export class AvailabilityCalendarComponent {
 
   shift(by: number): void {
     this.offset.update(v => Math.max(0, v + by));
+  }
+
+  shiftMonths(by: number): void {
+    this.monthOffset.update(v => Math.max(0, v + by));
   }
 
   reset(): void {
