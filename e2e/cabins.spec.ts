@@ -112,10 +112,10 @@ test('perioada aleasă: totalul rămâne text citibil, iar cifrele sunt doar dec
   await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
   await page.getByRole('button', { name: `Cabana A-frame ${iso(10)}`, exact: true }).click();
   const total = page.locator('.stay-total');
-  await expect(total).toContainText('3.000 lei');
+  await expect(total).toContainText('2.394 lei');
   // Coloanele cu cifre nu se citesc cu cititorul de ecran
   expect(await total.locator('app-odometer .odo').getAttribute('aria-hidden')).toBe('true');
-  await expect(total.locator('app-odometer .sr-only')).toHaveText('3.000');
+  await expect(total.locator('app-odometer .sr-only')).toHaveText('2.394');
 });
 
 test('dotări: un grup se deschide când cursorul se oprește pe el, și la clic sau tastatură', async ({ page }) => {

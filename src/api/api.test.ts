@@ -167,7 +167,7 @@ describe('rezervarea altui client', () => {
 
   test('serverul ignoră prețul, emailul, starea și plata trimise de browser', () => {
     assert.match(anaReservation.id, UUID);
-    assert.equal(anaReservation.price, 2 * 1000);
+    assert.equal(anaReservation.price, 2 * 798);
     assert.equal(anaReservation.clientEmail, 'ana@test.ro');
     assert.equal(anaReservation.status, 'În Așteptare');
     assert.equal((anaReservation as unknown as { amountPaid: number }).amountPaid, 0);
@@ -223,11 +223,11 @@ describe('rezervarea altui client', () => {
   test('plata: suma o calculează serverul și nu se poate plăti de două ori', async () => {
     const deposit = await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'deposit', amount: 1 } });
     assert.equal(deposit.status, 200, deposit.text);
-    assert.equal(deposit.body.reservation.amountPaid, Math.round(2000 * 0.3));
+    assert.equal(deposit.body.reservation.amountPaid, Math.round(1596 * 0.3));
     assert.equal((await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'deposit' } })).status, 409);
 
     const full = await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'full' } });
-    assert.equal(full.body.reservation.amountPaid, 2000);
+    assert.equal(full.body.reservation.amountPaid, 1596);
     assert.equal(full.body.reservation.paymentStatus, 'Achitat integral');
     assert.equal((await s.call('POST', `/reservations/${anaReservation.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 409);
   });
@@ -386,7 +386,7 @@ describe('rezervare fără cont (oaspete)', () => {
     const out = await guest(10, { price: 1, status: 'Confirmat', amountPaid: 2000, accessTokenHash: 'x' });
     assert.equal(out.status, 201, out.text);
     const { reservation, token } = out.body;
-    assert.equal(reservation.price, 2000);
+    assert.equal(reservation.price, 1596);
     assert.equal(reservation.status, 'În Așteptare');
     assert.equal(reservation.amountPaid, 0);
     assert.equal(reservation.clientEmail, 'ioana-10@test.ro');
@@ -421,7 +421,7 @@ describe('rezervare fără cont (oaspete)', () => {
     const { token } = (await guest(30)).body;
     const out = await s.call('POST', `/bookings/${token}/pay`, { body: { kind: 'deposit', amount: 1 } });
     assert.equal(out.status, 200, out.text);
-    assert.equal(out.body.reservation.amountPaid, 600);
+    assert.equal(out.body.reservation.amountPaid, 479);
     assert.equal((await s.call('POST', '/bookings/gresit/pay', { body: { kind: 'full' } })).status, 404);
   });
 
@@ -681,7 +681,7 @@ describe('plata cu cardul (Stripe)', () => {
   before(async () => {
     s = await startServer({ simulatePayments: false, stripe: { secretKey: 'sk_test_x', webhookSecret: SECRET, fetch: fakeFetch } });
     ana = await s.signUp('Ana', 'ana@test.ro');
-    res = (await s.book(ana, 10, 2)).body; // 2000 lei
+    res = (await s.book(ana, 10, 2)).body; // 1596 lei
   });
   after(() => s.close());
 
@@ -694,7 +694,7 @@ describe('plata cu cardul (Stripe)', () => {
     const sent = sessions.at(-1)!;
     assert.equal(sent.url, 'https://api.stripe.com/v1/checkout/sessions');
     assert.equal(sent.headers['Authorization'], 'Bearer sk_test_x');
-    assert.equal(sent.form.get('line_items[0][price_data][unit_amount]'), String(600 * 100));
+    assert.equal(sent.form.get('line_items[0][price_data][unit_amount]'), String(479 * 100));
     assert.equal(sent.form.get('line_items[0][price_data][currency]'), 'ron');
     assert.equal(sent.form.get('metadata[reservationId]'), res.id);
     assert.equal(sent.form.get('success_url'), 'http://localhost:4200/client?paid=1');
@@ -712,7 +712,7 @@ describe('plata cu cardul (Stripe)', () => {
     const out = await s.call('POST', `/bookings/${booked.body.token}/pay`, { body: { kind: 'full' } });
     assert.equal(out.status, 200, out.text);
     assert.equal(sessions.at(-1)!.form.get('success_url'), `http://localhost:4200/rezervare/${booked.body.token}?paid=1`);
-    assert.equal(sessions.at(-1)!.form.get('line_items[0][price_data][unit_amount]'), String(2000 * 100));
+    assert.equal(sessions.at(-1)!.form.get('line_items[0][price_data][unit_amount]'), String(1596 * 100));
 
     // Pagina de plată expiră cu puțin peste 30 de minute, iar cererea își ține zilele cel puțin cât ține pagina
     const expires = Number(sessions.at(-1)!.form.get('expires_at'));
@@ -737,7 +737,7 @@ describe('plata cu cardul (Stripe)', () => {
   });
 
   test('webhook cu semnătură lipsă, greșită, veche sau pe alt corp e refuzat', async () => {
-    const payload = event('checkout.session.completed', paidSession('cs_a', 600));
+    const payload = event('checkout.session.completed', paidSession('cs_a', 479));
     assert.equal((await webhook(payload)).status, 400);
     assert.equal((await webhook(payload, sign(payload, 'whsec_altul'))).status, 400);
     assert.equal((await webhook(payload, sign(payload, SECRET, Math.floor(Date.now() / 1000) - 3600))).status, 400);
@@ -747,14 +747,14 @@ describe('plata cu cardul (Stripe)', () => {
   });
 
   test('plata confirmată se înregistrează o singură dată, chiar dacă webhook-ul vine de mai multe ori', async () => {
-    const payload = event('checkout.session.completed', paidSession('cs_dep', 600));
+    const payload = event('checkout.session.completed', paidSession('cs_dep', 479));
     assert.equal((await webhook(payload, sign(payload))).status, 200);
     assert.equal((await webhook(payload, sign(payload))).status, 200);
-    const later = event('checkout.session.async_payment_succeeded', paidSession('cs_dep', 600));
+    const later = event('checkout.session.async_payment_succeeded', paidSession('cs_dep', 479));
     assert.equal((await webhook(later, sign(later))).status, 200);
 
     const row = await reservation();
-    assert.equal(row.amountPaid, 600);
+    assert.equal(row.amountPaid, 479);
     assert.equal(row.paymentStatus, 'Avans achitat');
     assert.match(row.paymentRef, /^AV-[0-9A-F]{10}$/);
     assert.equal(s.mails.filter(m => m.subject === 'Am primit plata ta' && m.to === 'ana@test.ro').length, 1);
@@ -775,11 +775,11 @@ describe('plata cu cardul (Stripe)', () => {
     const other = event('charge.refunded', paidSession('cs_other', 500));
     assert.equal((await webhook(other, sign(other))).status, 200);
     mock.restoreAll();
-    assert.equal((await reservation()).amountPaid, 600);
+    assert.equal((await reservation()).amountPaid, 479);
   });
 
   test('restul plătit ulterior închide rezervarea, iar o plată în plus nu depășește totalul', async () => {
-    const rest = event('checkout.session.completed', paidSession('cs_rest', 1400, { metadata: { reservationId: res.id, kind: 'full' } }));
+    const rest = event('checkout.session.completed', paidSession('cs_rest', 1117, { metadata: { reservationId: res.id, kind: 'full' } }));
     assert.equal((await webhook(rest, sign(rest))).status, 200);
     assert.equal((await reservation()).paymentStatus, 'Achitat integral');
 
@@ -787,7 +787,7 @@ describe('plata cu cardul (Stripe)', () => {
     const extra = event('checkout.session.completed', paidSession('cs_extra', 100));
     assert.equal((await webhook(extra, sign(extra))).status, 200);
     mock.restoreAll();
-    assert.equal((await reservation()).amountPaid, 2000);
+    assert.equal((await reservation()).amountPaid, 1596);
     assert.equal((await s.call('POST', `/reservations/${res.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 409);
   });
 });

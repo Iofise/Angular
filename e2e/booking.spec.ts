@@ -83,18 +83,18 @@ test('vizitator: vede zilele libere și prețul fără cont, iar dacă intră î
   await page.goto('/landing');
   await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
   await page.getByRole('button', { name: `Cabana A-frame ${iso(9)}`, exact: true }).click();
-  await expect(page.locator('.stay-total')).toContainText('2.000 lei');
+  await expect(page.locator('.stay-total')).toContainText('1.596 lei');
 
   // Fără cont rezervarea continuă direct; de acolo se poate intra în cont cu aceeași perioadă
   await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
   await expect(page).toHaveURL(/\/rezervare$/);
-  await expect(page.locator('.summary-total')).toContainText('2.000 lei');
+  await expect(page.locator('.summary-total')).toContainText('1.596 lei');
   await page.getByRole('button', { name: 'Intră în cont' }).click();
   await expect(page).toHaveURL(/\/login/);
   await signUpClient(page);
 
   // Calendarul contului pornește cu aceleași nopți și același total
-  await expect(page.locator('.summary-total')).toContainText('2.000 lei');
+  await expect(page.locator('.summary-total')).toContainText('1.596 lei');
   await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveClass(/state-start/);
 });
 
@@ -121,15 +121,15 @@ test('oaspete fără cont: cere, primește linkul, plătește avansul și anulea
   await expect(page.getByText('În Așteptare')).toBeVisible();
   // Fără avans, cererea își ține zilele o oră și pagina spune până la ce oră
   await expect(page.getByText(/își ține zilele până la \d{2}:\d{2}/)).toBeVisible();
-  await expect(page.locator('.money-due')).toContainText('2.000 lei');
+  await expect(page.locator('.money-due')).toContainText('1.596 lei');
 
   await page.getByRole('button', { name: /Plătește avansul/ }).click();
-  await expect(page.getByText(/Avans de 600 lei înregistrat/)).toBeVisible();
-  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+  await expect(page.getByText(/Avans de 479 lei înregistrat/)).toBeVisible();
+  await expect(page.locator('.money-due')).toContainText('1.117 lei');
 
   // Linkul deschis din nou (ca din email) arată aceeași rezervare; un link greșit nu arată nimic
   await page.goto(link);
-  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+  await expect(page.locator('.money-due')).toContainText('1.117 lei');
   await page.getByRole('button', { name: 'Anulează cererea' }).click();
   await page.getByRole('button', { name: 'OK' }).click();
   await expect(page.getByText('Anulat', { exact: true })).toBeVisible();
@@ -152,8 +152,8 @@ test('oaspete fără cont, varianta implicită: avansul se plătește direct din
   await page.getByRole('button', { name: 'Continuă spre plată' }).click();
 
   await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
-  await expect(page.getByText(/Avans de 600 lei înregistrat/)).toBeVisible();
-  await expect(page.locator('.money-due')).toContainText('1.400 lei');
+  await expect(page.getByText(/Avans de 479 lei înregistrat/)).toBeVisible();
+  await expect(page.locator('.money-due')).toContainText('1.117 lei');
 
   // Înapoi nu mai duce la formularul completat (cererea nu se poate trimite de două ori din greșeală)
   await page.goBack();

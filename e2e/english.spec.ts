@@ -20,7 +20,7 @@ test('landing în engleză: limba, prețurile în euro, alegerea se păstrează 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Three cabins at the edge of the forest, in the Carpathians');
-  await expect(page.locator('.hero-facts')).toContainText('1,000 RON (≈ €200)');
+  await expect(page.locator('.hero-facts')).toContainText('798 RON (≈ €160)');
   await expect(page.locator('app-cabin-card').first()).toContainText('Book');
   await audit(page, 'landing EN');
 
