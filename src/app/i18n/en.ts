@@ -272,6 +272,7 @@ export const EN: Record<string, string> = {
   "Autentifică-te ca să continui.": "Sign in to continue.",
   "Nu ai acces la această secțiune.": "You do not have access to this section.",
   "Completează corect numele și adresa de email.": "Fill in your name and email address correctly.",
+  "De pe această adresă s-au trimis deja trei cereri azi. Le găsești la linkurile din email sau ne poți contacta.": "Three requests have already been sent from this address today. You will find them at the links in your email, or you can contact us.",
   "Acest email este deja asociat unui cont.": "This email is already linked to an account.",
   "Linkul de confirmare a expirat sau a fost deja folosit.": "The confirmation link has expired or was already used.",
   "Email sau parolă incorectă.": "Incorrect email or password.",

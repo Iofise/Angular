@@ -239,7 +239,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   const userByEmail = (mail: string) => db.prepare('SELECT * FROM users WHERE email = ?').get(mail) as UserRow | undefined;
   const reservationById = (id: string) => db.prepare(`SELECT ${ROW} FROM reservations WHERE id = ?`).get(id) as ReservationRow | undefined;
   const ownReservation = (id: string, user: SessionUser) =>
-    db.prepare(`SELECT ${ROW} FROM reservations WHERE id = ? AND clientEmail = ?`).get(id, user.email) as ReservationRow | undefined;
+    db.prepare(`SELECT ${ROW} FROM reservations WHERE id = ? AND clientEmail = ? AND accessTokenHash IS NULL`).get(id, user.email) as ReservationRow | undefined;
   /** Rezervarea unui oaspete fără cont: linkul din email e cheia (în bază stă doar hash-ul lui). */
   const bookingByToken = (token: string) =>
     token.length <= 100 ? db.prepare(`SELECT ${ROW} FROM reservations WHERE accessTokenHash = ?`).get(sha256(token)) as ReservationRow | undefined : undefined;
@@ -302,15 +302,19 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     for (const a of admins) notify(a.email, 'Cerere nouă de rezervare', text);
   }
 
+  const isGuestBooking = (id: string) => !!db.prepare('SELECT 1 FROM reservations WHERE id = ? AND accessTokenHash IS NOT NULL').get(id);
   const whereToSee = (r: ReservationRow): string =>
-    r.clientEmail && userByEmail(r.clientEmail)
+    r.clientEmail && !isGuestBooking(r.id) && userByEmail(r.clientEmail)
       ? `Rezervările tale: ${appOrigin}/client`
       : 'Rezervarea o vezi oricând la linkul din emailul în care ți-am confirmat cererea.';
 
-  /** Oaspetele fără cont primește linkul rezervării: singurul drum înapoi la ea. */
+  /**
+   * Oaspetele fără cont primește linkul rezervării: singurul drum înapoi la ea.
+   * Adresa nu e verificată, deci emailul nu conține nimic scris de vizitator (numele ar putea fi un mesaj pentru altcineva).
+   */
   function sendBookingLink(r: ReservationRow, token: string): void {
     notify(r.clientEmail as string, 'Am primit cererea ta de rezervare', [
-      `Bună, ${r.clientName}!`, '',
+      'Bună!', '',
       'Am primit cererea ta de rezervare.', '',
       stayLine(r),
       `Total: ${r.price} lei`, '',
@@ -594,7 +598,8 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   // REZERVĂRILE CLIENTULUI (doar ale contului din sesiune)
   // ==========================================
   api.get('/reservations', requireUser, (req, res) => {
-    res.json(db.prepare(`SELECT ${ROW} FROM reservations WHERE clientEmail = ? ORDER BY checkIn`).all(currentUser(res).email));
+    // Cererile fără cont nu intră în cont: oricine poate scrie orice adresă în formularul de oaspete
+    res.json(db.prepare(`SELECT ${ROW} FROM reservations WHERE clientEmail = ? AND accessTokenHash IS NULL ORDER BY checkIn`).all(currentUser(res).email));
   });
 
   /**
@@ -722,6 +727,10 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     const name = text(b['name'], 120);
     const mail = email(b['email']);
     if (!name || !mail) return fail(res, 400, 'Completează corect numele și adresa de email.');
+    // Câte emailuri primește o adresă străină dacă cineva o scrie în formular, oricâte IP-uri ar folosi
+    const sentToday = db.prepare('SELECT COUNT(*) AS n FROM reservations WHERE clientEmail = ? AND accessTokenHash IS NOT NULL AND createdAt > ?')
+      .get(mail, new Date(Date.now() - DAY).toISOString()) as { n: number };
+    if (sentToday.n >= 3) return fail(res, 429, 'De pe această adresă s-au trimis deja trei cereri azi. Le găsești la linkurile din email sau ne poți contacta.');
 
     const token = newToken();
     const created = createRequest(b, { name, email: mail }, sha256(token));

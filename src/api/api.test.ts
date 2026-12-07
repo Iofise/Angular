@@ -373,7 +373,7 @@ describe('rezervare fără cont (oaspete)', () => {
   let admin: string;
   const guest = (from: number, extra: Record<string, unknown> = {}) =>
     s.call('POST', '/bookings', {
-      body: { name: 'Ioana Pop', email: 'ioana@test.ro', phone: '0722 123 456', checkIn: daysFromNow(from), checkOut: daysFromNow(from + 2), guests: 2, ...extra },
+      body: { name: 'Ioana Pop', email: `ioana-${from}@test.ro`, phone: '0722 123 456', checkIn: daysFromNow(from), checkOut: daysFromNow(from + 2), guests: 2, ...extra },
     });
 
   before(async () => {
@@ -389,12 +389,14 @@ describe('rezervare fără cont (oaspete)', () => {
     assert.equal(reservation.price, 2000);
     assert.equal(reservation.status, 'În Așteptare');
     assert.equal(reservation.amountPaid, 0);
-    assert.equal(reservation.clientEmail, 'ioana@test.ro');
+    assert.equal(reservation.clientEmail, 'ioana-10@test.ro');
     assert.ok(!('accessTokenHash' in reservation));
     assert.match(token, /^[\w-]{43}$/);
 
-    const mail = s.mails.filter(m => m.to === 'ioana@test.ro').at(-1);
+    const mail = s.mails.filter(m => m.to === 'ioana-10@test.ro').at(-1);
     assert.ok(mail?.text.includes(`http://localhost:4200/rezervare/${token}`));
+    // Adresa nu e verificată: emailul nu poartă textul scris de vizitator
+    assert.ok(!mail?.text.includes('Ioana Pop'));
     assert.ok(s.mails.some(m => m.to === ADMIN.email && m.text.includes('Ioana Pop')));
 
     const row = s.db.prepare('SELECT * FROM reservations WHERE id = ?').get(reservation.id) as Record<string, unknown>;
@@ -438,6 +440,20 @@ describe('rezervare fără cont (oaspete)', () => {
     assert.equal(confirm.status, 200, confirm.text);
     assert.equal((await s.call('DELETE', `/bookings/${second.token}`)).status, 409);
   });
+
+  test('o cerere fără cont pe adresa unui cont nu apare în cont și nu se anulează de acolo', async () => {
+    const ana = await s.signUp('Ana', 'ana-oaspete@test.ro');
+    const { reservation } = (await guest(60, { email: 'ana-oaspete@test.ro' })).body;
+    assert.deepEqual((await s.call('GET', '/reservations', { cookie: ana })).body, []);
+    assert.equal((await s.call('DELETE', `/reservations/${reservation.id}`, { cookie: ana })).status, 404);
+    assert.equal((await s.call('POST', `/reservations/${reservation.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 404);
+  });
+
+  test('o adresă primește cel mult trei cereri pe zi, oricâte IP-uri le trimit', async () => {
+    for (const from of [70, 80, 90]) assert.equal((await guest(from, { email: 'victima@test.ro' })).status, 201);
+    assert.equal((await guest(100, { email: 'victima@test.ro' })).status, 429);
+    assert.equal(s.mails.filter(m => m.to === 'victima@test.ro').length, 3);
+  });
 });
 
 describe('rezervare fără cont: date greșite și zile ocupate', () => {
@@ -445,9 +461,10 @@ describe('rezervare fără cont: date greșite și zile ocupate', () => {
   before(async () => { s = await startServer(); });
   after(() => s.close());
 
+  let n = 0;
   const guest = (extra: Record<string, unknown> = {}) =>
     s.call('POST', '/bookings', {
-      body: { name: 'Ioana Pop', email: 'ioana@test.ro', phone: '0722 123 456', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, ...extra },
+      body: { name: 'Ioana Pop', email: `ioana-${n++}@test.ro`, phone: '0722 123 456', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, ...extra },
     });
 
   test('fără nume, cu email sau telefon greșit: refuzată', async () => {
