@@ -6,6 +6,7 @@ import { RouterModule, ActivatedRoute } from '@angular/router';
 import { ReservationService, Reservation } from '../../services/reservation';
 import { AuthService } from '../../services/auth.service';
 import { AvailabilityCalendarComponent, RangeSelection } from '../../components/availability-calendar.component';
+import { TopBarComponent } from '../../components/top-bar.component';
 import { CABINS, maxGuestsFor } from '../../data/cabins';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { FocusTrap } from '../../directives/focus-trap';
@@ -38,13 +39,13 @@ interface IcalInfo {
   standalone: true,
   imports: [
     CommonModule, FormsModule, ReactiveFormsModule, RouterModule,
-    AvailabilityCalendarComponent, LeiPipe, FocusTrap,
+    AvailabilityCalendarComponent, TopBarComponent, LeiPipe, FocusTrap,
     NzTableModule, NzButtonModule, NzInputModule,
     NzIconModule, NzPopconfirmModule, NzTagModule,
     NzFormModule, NzSelectModule, NzInputNumberModule
   ],
   templateUrl: './admin.html',
-  styleUrl: './admin.scss',
+  styleUrls: ['../dashboard.scss', './admin.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Admin implements OnInit, OnDestroy {
@@ -59,7 +60,6 @@ export class Admin implements OnInit, OnDestroy {
   // Garda a încărcat deja contul de la server
   currentUserEmail = this.authService.getCurrentUserEmail();
   currentUserName = this.authService.getCurrentUserName() || 'Administrator Platformă';
-  firstName = this.authService.user()?.firstName ?? 'Administrator';
 
   /** Unitățile vin din sursa unică — și pentru select, și pentru prețuri. */
   readonly cabins = CABINS;
@@ -214,7 +214,6 @@ export class Admin implements OnInit, OnDestroy {
     }
 
     this.currentUserName = this.authService.getCurrentUserName();
-    this.firstName = this.authService.user()?.firstName ?? firstName;
     this.accountForm.patchValue({ password: '', currentPassword: '' });
     this.message.success(result.message);
   }

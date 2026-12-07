@@ -21,7 +21,7 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
     NzInputModule, NzFormModule, NzCardModule, NzCheckboxModule
   ],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrls: ['../auth.scss', './login.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush // <-- Adăugat pentru performanță
 })
 export class Login implements OnInit {

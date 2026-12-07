@@ -2,29 +2,17 @@
 
   <aside class="auth-visual">
     <a routerLink="/landing" class="visual-brand"><img src="/images/hlm-logo.svg" alt="Hai la Munte" width="57" height="44" /></a>
-
-    <div class="visual-caption">
-      <p class="visual-line">{{ 'Rezervi în doi pași și îți vezi istoricul oricând.' | t }}</p>
-
-      <ul class="visual-list">
-        <li>{{ 'Disponibilitate verificată pe loc' | t }}</li>
-        <li>{{ 'Anulare gratuită cât timp cererea e în așteptare' | t }}</li>
-        <li>{{ 'Fără comision de rezervare' | t }}</li>
-      </ul>
-    </div>
   </aside>
 
   <main class="auth-panel">
     <app-lang-switch class="auth-lang"></app-lang-switch>
+    @let backLabel = 'Înapoi la site' | t;
+    <a routerLink="/landing" class="back-link" [attr.aria-label]="backLabel" [attr.title]="backLabel">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+    </a>
     <div class="auth-form-wrap">
 
-      <a routerLink="/landing" class="back-link">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        {{ 'Înapoi la site' | t }}
-      </a>
-
       <h1>{{ 'Creează-ți contul' | t }}</h1>
-      <p class="auth-sub">{{ 'Îți ia mai puțin de un minut. Ai nevoie de el doar ca să confirmăm rezervarea.' | t }}</p>
 
       <form nz-form [formGroup]="registerForm" nzLayout="vertical" (ngSubmit)="submitForm()">
 
@@ -75,7 +63,7 @@
           </nz-form-control>
         </nz-form-item>
 
-        <button nz-button nzType="primary" nzBlock [nzLoading]="isLoading()" class="register-form-button">
+        <button nz-button nzType="primary" nzBlock [nzLoading]="isLoading()" class="submit-btn">
           {{ 'Creează contul' | t }}
         </button>
 

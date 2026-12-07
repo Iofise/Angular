@@ -1,0 +1,163 @@
+/* =========================================================
+   Paginile de cont (autentificare, cont nou, parolă uitată): o fotografie mare și formularul.
+   Fiecare pagină își alege fotografia cu --photo; aici e restul, comun.
+   ========================================================= */
+
+:host { display: block; }
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* Fotografia, fără text peste ea; singura mișcare a paginii: la intrare se așază din puțin mai aproape */
+.auth-visual {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 40px;
+  background: var(--void);
+  border-right: 1px solid var(--hairline);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--photo) center / cover no-repeat;
+    animation: settle 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Doar cât să se citească sigla */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(7, 6, 6, 0.55), transparent 28%);
+  }
+
+  > * { position: relative; z-index: 1; }
+}
+
+/* Sigla, nu text: linkul strâns pe conturul ei, ca zona de clic să nu se întindă pe tot panoul */
+.visual-brand { display: inline-block; }
+.visual-brand img { display: block; }
+
+.auth-panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 96px 40px 64px;
+  background: var(--ink);
+}
+
+.auth-form-wrap {
+  width: 100%;
+  max-width: 380px;
+  animation: rise 0.6s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  h1 {
+    font-size: clamp(30px, 3vw, 38px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin: 0 0 32px 0;
+    text-wrap: balance;
+  }
+
+  .auth-sub {
+    color: var(--smoke);
+    font-size: 14.5px;
+    line-height: 1.6;
+    margin: -18px 0 28px 0;
+
+    strong { color: var(--bone); font-weight: 600; }
+  }
+}
+
+/* Înapoi: doar săgeata, sus în stânga, în oglindă cu limba din dreapta */
+.back-link {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--smoke);
+  transition: color 0.2s ease, background-color 0.2s ease;
+
+  &:hover { color: var(--birch); background: rgba(255, 255, 255, 0.06); }
+  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 2px; }
+}
+
+@keyframes settle {
+  from { transform: scale(1.08); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+input.ant-input { height: 44px; }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field-help,
+.password-hint {
+  color: var(--dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 6px 0 0 0;
+}
+.password-hint { color: var(--stop); }
+
+.submit-btn {
+  height: 46px !important;
+  font-size: 15px !important;
+  margin-top: 4px;
+}
+
+.auth-switch {
+  margin: 28px 0 0 0;
+  font-size: 14px;
+  color: var(--smoke);
+  text-align: center;
+
+  a {
+    color: var(--ember-text);
+    font-weight: 600;
+    transition: color 0.2s ease;
+    &:hover { color: var(--birch); }
+  }
+}
+
+/* Pe ecrane înguste fotografia devine o bandă deasupra formularului */
+@media (max-width: 1024px) {
+  .auth-shell { grid-template-columns: minmax(0, 1fr); }
+
+  .auth-visual {
+    min-height: 200px;
+    padding: 24px;
+    border-right: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .auth-panel { padding: 80px 24px 64px; }
+}
+
+@media (max-width: 560px) {
+  .auth-visual { min-height: 140px; padding: 20px; }
+  .auth-panel { padding-top: 72px; }
+  .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-visual::before, .auth-form-wrap { animation: none; }
+}

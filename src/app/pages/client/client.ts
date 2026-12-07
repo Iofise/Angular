@@ -11,6 +11,7 @@ import { coverFor } from '../../data/cabins';
 import { CONTACT } from '../../data/contact';
 import { I18n, TPipe, tr } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
+import { TopBarComponent } from '../../components/top-bar.component';
 import { LeiPipe } from '../../pipes/lei.pipe';
 import { FocusTrap } from '../../directives/focus-trap';
 
@@ -36,13 +37,13 @@ const escapeHtml = (value: string | number): string =>
   selector: 'app-client',
   standalone: true,
   imports: [
-    TPipe, LangSwitch, ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe, FocusTrap,
+    TPipe, LangSwitch, TopBarComponent, ReactiveFormsModule, RouterModule, AvailabilityCalendarComponent, LeiPipe, FocusTrap,
     NzFormModule, NzInputModule,
     NzButtonModule, NzTableModule, NzTagModule,
     NzPopconfirmModule, NzIconModule
   ],
   templateUrl: './client.html',
-  styleUrl: './client.scss',
+  styleUrls: ['../dashboard.scss', './client.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Client implements OnInit {

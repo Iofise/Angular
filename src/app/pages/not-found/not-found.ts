@@ -12,14 +12,7 @@ import { TPipe } from '../../i18n/i18n';
     <main class="nf-wrap">
       <div class="nf-inner">
         <h1>{{ 'Pagina nu există' | t }}</h1>
-        <p class="nf-text">
-          {{ 'Adresa pe care ai deschis-o nu duce nicăieri. Se poate să fi fost mutată sau linkul să fie greșit.' | t }}
-        </p>
-
-        <div class="nf-actions">
-          <button nz-button nzType="primary" nzSize="large" routerLink="/landing">{{ 'Înapoi la site' | t }}</button>
-          <button nz-button nzType="default" nzSize="large" routerLink="/client">{{ 'Contul meu' | t }}</button>
-        </div>
+        <a nz-button nzType="primary" nzSize="large" routerLink="/landing">{{ 'Înapoi la site' | t }}</a>
       </div>
     </main>
   `,
@@ -47,33 +40,20 @@ import { TPipe } from '../../i18n/i18n';
 
     @keyframes rise {
       from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
     }
 
     h1 {
       font-family: var(--font-display, Georgia, serif);
-      font-size: clamp(28px, 5vw, 38px);
+      font-size: clamp(32px, 5vw, 48px);
       font-weight: 400;
+      letter-spacing: -0.02em;
       color: var(--birch, #F6F2EC);
-      margin: 0 0 14px 0;
+      margin: 0 0 32px 0;
+      text-wrap: balance;
     }
 
-    .nf-text {
-      font-size: 15.5px;
-      line-height: 1.7;
-      color: var(--smoke, #9C948C);
-      margin: 0 0 30px 0;
-    }
-
-    .nf-actions {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 420px) {
-      .nf-actions { flex-direction: column; }
+    @media (prefers-reduced-motion: reduce) {
+      .nf-inner { animation: none; }
     }
   `]
 })
