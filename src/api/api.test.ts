@@ -12,7 +12,7 @@ import { createHmac } from 'node:crypto';
 import { after, before, describe, mock, test } from 'node:test';
 import express from 'express';
 
-import { type ApiOptions, createApi, ensureAdmin } from './api';
+import { type ApiOptions, createApi, ensureAdmin, mailbox } from './api';
 import { openDb } from './db';
 import { buildFeed, parseIcal } from './ical';
 import { createMailer } from './mail';
@@ -449,10 +449,14 @@ describe('rezervare fără cont (oaspete)', () => {
     assert.equal((await s.call('POST', `/reservations/${reservation.id}/pay`, { cookie: ana, body: { kind: 'full' } })).status, 404);
   });
 
-  test('o adresă primește cel mult trei cereri pe zi, oricâte IP-uri le trimit', async () => {
-    for (const from of [70, 80, 90]) assert.equal((await guest(from, { email: 'victima@test.ro' })).status, 201);
-    assert.equal((await guest(100, { email: 'victima@test.ro' })).status, 429);
-    assert.equal(s.mails.filter(m => m.to === 'victima@test.ro').length, 3);
+  test('o cutie poștală primește cel mult trei cereri pe zi, și cu +etichetă sau puncte la Gmail', async () => {
+    const sent = ['victima@test.ro', 'Victima+a@test.ro', 'victima+b@test.ro'];
+    for (const [i, email] of sent.entries()) assert.equal((await guest(70 + i * 10, { email })).status, 201);
+    assert.equal((await guest(100, { email: 'victima+c@test.ro' })).status, 429);
+    assert.equal(s.mails.filter(m => m.to.startsWith('victima')).length, 3);
+
+    assert.equal(mailbox('v.ict.ima+x@googlemail.com'), 'victima@gmail.com');
+    assert.equal(mailbox('v.ima+x@test.ro'), 'v.ima@test.ro');
   });
 });
 

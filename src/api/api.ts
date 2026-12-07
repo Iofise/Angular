@@ -128,6 +128,15 @@ function email(value: unknown): string | null {
   return v && EMAIL_RE.test(v) ? v : null;
 }
 
+/** Cutia poștală în care ajunge adresa (deja cu litere mici): fără „+etichetă” și, la Gmail, fără puncte. */
+export function mailbox(addr: string): string {
+  const at = addr.lastIndexOf('@');
+  const domain = addr.slice(at + 1);
+  const gmail = domain === 'gmail.com' || domain === 'googlemail.com';
+  const local = addr.slice(0, at).split('+')[0];
+  return gmail ? `${local.replaceAll('.', '')}@gmail.com` : `${local}@${domain}`;
+}
+
 function isoDate(value: unknown): string | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00Z`);
@@ -728,9 +737,9 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     const mail = email(b['email']);
     if (!name || !mail) return fail(res, 400, 'Completează corect numele și adresa de email.');
     // Câte emailuri primește o adresă străină dacă cineva o scrie în formular, oricâte IP-uri ar folosi
-    const sentToday = db.prepare('SELECT COUNT(*) AS n FROM reservations WHERE clientEmail = ? AND accessTokenHash IS NOT NULL AND createdAt > ?')
-      .get(mail, new Date(Date.now() - DAY).toISOString()) as { n: number };
-    if (sentToday.n >= 3) return fail(res, 429, 'De pe această adresă s-au trimis deja trei cereri azi. Le găsești la linkurile din email sau ne poți contacta.');
+    const today = db.prepare('SELECT clientEmail FROM reservations WHERE accessTokenHash IS NOT NULL AND createdAt > ?')
+      .all(new Date(Date.now() - DAY).toISOString()) as { clientEmail: string }[];
+    if (today.filter(r => mailbox(r.clientEmail) === mailbox(mail)).length >= 3) return fail(res, 429, 'De pe această adresă s-au trimis deja trei cereri azi. Le găsești la linkurile din email sau ne poți contacta.');
 
     const token = newToken();
     const created = createRequest(b, { name, email: mail }, sha256(token));
