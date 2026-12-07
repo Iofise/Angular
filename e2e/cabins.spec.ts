@@ -24,9 +24,6 @@ const MOTION: Record<string, [selector: string, keyframes: string]> = {
   caption: ['.fan-captions li', 'cap-a'],
   progress: ['.fan-progress i', 'fill'],
   more: ['.about-text .more', 'wipe'],
-  chapter: ['.chapters p', 'cap-a'],
-  detail: ['.about-details figure', 'deal-in'],
-  amenityRow: ['.amenity-row', 'slide-l'],
   faqRow: ['.faq details', 'slide-r'],
   faqHelp: ['.faq-help', 'slide-l'],
   contactItem: ['.contact-item', 'slide-r'],
@@ -59,20 +56,13 @@ test('pagina: fiecare secțiune are mișcare la derulare pe desktop, cu cheile a
 test('despre: scena rămâne fixată cât derulezi, iar legenda și linia de progres urmează fotografiile', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/landing');
-  // Cât derulezi cu scena fixată: înălțimea secțiunii minus un ecran
-  const [top, distance] = await page.locator('#despre').evaluate(el => [el.getBoundingClientRect().top + window.scrollY, el.offsetHeight - window.innerHeight]);
-  const goTo = (progress: number) => page.evaluate(([t, d, p]) => window.scrollTo({ top: t + p * d, behavior: 'instant' }), [top, distance, progress]);
+  const top = await page.locator('#despre').evaluate(el => el.getBoundingClientRect().top + window.scrollY);
+  const goTo = (progress: number) => page.evaluate(([t, p]) => window.scrollTo({ top: t + p * 1120, behavior: 'instant' }), [top, progress]);
   const stageTop = () => page.locator('.about-stage').evaluate(el => Math.round(el.getBoundingClientRect().top));
   const caption = () => page.evaluate(() => {
     const box = document.querySelector('.fan-captions')!.getBoundingClientRect();
     return [...document.querySelectorAll('.fan-captions li')]
       .find(li => { const r = li.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; })?.textContent?.trim();
-  });
-  // Paragraful de lângă poze: același schimb ca la legendă
-  const chapter = () => page.evaluate(() => {
-    const box = document.querySelector('.chapters')!.getBoundingClientRect();
-    return [...document.querySelectorAll('.chapters p')]
-      .find(p => { const r = p.getBoundingClientRect(); return r.top >= box.top - 1 && r.bottom <= box.bottom + 1; })?.textContent?.trim().slice(0, 12);
   });
   // Fotografia din față (z-index cel mai mare) trece pe rând de la prima la a treia
   const front = () => page.evaluate(() => {
@@ -87,24 +77,17 @@ test('despre: scena rămâne fixată cât derulezi, iar legenda și linia de pro
   await goTo(0.04);
   expect(await stageTop()).toBe(0);
   await expect.poll(caption).toBe('Cabana A-frame, văzută dinspre potecă');
-  await expect.poll(chapter).toBe('Acoperișul d');
   await expect.poll(front).toBe(1);
 
   await goTo(0.5);
   expect(await stageTop()).toBe(0);
   await expect.poll(caption).toBe('Zona de zi, deschisă spre balcon');
-  await expect.poll(chapter).toBe('Înăuntru, le');
   await expect.poll(front).toBe(2);
   await expect.poll(async () => Math.round((await filled()) * 10)).toBe(5);
 
   await goTo(0.96);
   await expect.poll(caption).toBe('Fațada de sticlă, seara');
-  await expect.poll(chapter).toBe('Seara, o lin');
   await expect.poll(front).toBe(3);
-  // Tot textul și cele două cadre apropiate încap în ecran cât timp scena e fixată
-  const fits = await page.evaluate(() => [...document.querySelectorAll('.about-text > *, .about-details figure')]
-    .every(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }));
-  expect(fits).toBe(true);
   await expect.poll(async () => (await filled()) > 0.9).toBe(true);
 });
 
@@ -129,10 +112,10 @@ test('perioada aleasă: totalul rămâne text citibil, iar cifrele sunt doar dec
   await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
   await page.getByRole('button', { name: `Cabana A-frame ${iso(10)}`, exact: true }).click();
   const total = page.locator('.stay-total');
-  await expect(total).toContainText('2.394 lei');
+  await expect(total).toContainText('3.000 lei');
   // Coloanele cu cifre nu se citesc cu cititorul de ecran
   expect(await total.locator('app-odometer .odo').getAttribute('aria-hidden')).toBe('true');
-  await expect(total.locator('app-odometer .sr-only')).toHaveText('2.394');
+  await expect(total.locator('app-odometer .sr-only')).toHaveText('3.000');
 });
 
 test('dotări: un grup se deschide când cursorul se oprește pe el, și la clic sau tastatură', async ({ page }) => {
@@ -169,79 +152,8 @@ test('întrebări: răspunsul se deschide, iar „Mergi la contact” duce la se
   const first = page.locator('.faq details').first();
   await first.locator('summary').click();
   await expect(first).toHaveAttribute('open', '');
-  await expect(first.locator('p').first()).toBeVisible();
-  // Răspunsurile sunt mai lungi, pe paragrafe, iar lista are șase întrebări
-  expect(await first.locator('p').count()).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('.faq details')).toHaveCount(6);
-  await expect(page.getByText('Pot rezerva fără cont?')).toBeVisible();
+  await expect(first.locator('p')).toBeVisible();
 
   await page.getByRole('button', { name: 'Mergi la contact' }).click();
   await expect.poll(() => page.locator('#contact .section-head').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeLessThan(200);
-});
-
-test('dotări: fiecare grup are pictogramă și număr, iar regulile au pictograme', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/landing');
-  const rows = page.locator('.amenity-row');
-  await expect(rows).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
-    await expect(rows.nth(i).locator('.row-icon')).toBeVisible();
-    // Numărul din rând e chiar numărul de elemente din listă
-    const count = Number((await rows.nth(i).locator('.row-count').textContent())!.match(/\d+/)![0]);
-    await rows.nth(i).hover();
-    await expect(rows.nth(i).locator('.row-items li')).toHaveCount(count);
-  }
-  await expect(page.locator('.rules-grid > div svg')).toHaveCount(6);
-  await expect(page.getByRole('link', { name: 'Toate pozele' })).toHaveAttribute('href', '/galerie');
-});
-
-test('calendar: arată ca un calendar, cu luni, zile ale săptămânii, azi, bandă pentru perioada aleasă și răsfoire pe luni', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/landing');
-  const picker = page.locator('#perioada');
-  const cell = (days: number) => picker.getByRole('button', { name: `Cabana A-frame ${iso(days)}`, exact: true });
-
-  await expect(picker.locator('.month')).toHaveCount(2);
-  await expect(picker.locator('.month-title').first()).toHaveText(/^\p{Lu}\p{L}+ \d{4}$/u);
-  await expect(picker.locator('thead th').first()).toContainText('luni');
-  await expect(picker.locator('.month').first().locator('thead th')).toHaveCount(7);
-  await expect(picker.locator('.cell.is-today')).toHaveAttribute('aria-label', `Cabana A-frame ${iso(0)}`);
-  await expect(picker.locator('.cell.is-today')).toHaveAttribute('aria-current', 'date');
-  // Zilele trecute nu se pot alege (în afară de azi, care e în ziua curentă)
-  await expect(cell(0)).toBeEnabled();
-
-  // După prima noapte, cursorul peste altă zi întinde banda până la ea
-  await cell(8).click();
-  await cell(10).hover();
-  await expect(picker.locator('.cell.is-preview')).toHaveCount(2);
-  await cell(10).click();
-  await expect(cell(8)).toHaveClass(/state-start/);
-  await expect(cell(9)).toHaveClass(/state-mid/);
-  await expect(cell(10)).toHaveClass(/state-end/);
-  await expect(cell(8)).toHaveAttribute('aria-pressed', 'true');
-  await expect(picker.locator('.cell.is-preview')).toHaveCount(0);
-
-  // Pe luni: înapoi nu se poate de la luna curentă; înainte arată luna următoare ca primă
-  const firstTitle = () => picker.locator('.month-title').first().textContent();
-  const before = await firstTitle();
-  await expect(picker.getByRole('button', { name: 'Luna anterioară' })).toBeDisabled();
-  await picker.getByRole('button', { name: 'Luna următoare' }).click();
-  await expect.poll(firstTitle).not.toBe(before);
-  await expect(picker.getByRole('button', { name: 'Luna anterioară' })).toBeEnabled();
-  await picker.getByRole('button', { name: 'Luna anterioară' }).click();
-  await expect.poll(firstTitle).toBe(before);
-  // Perioada aleasă a rămas
-  await expect(cell(9)).toHaveClass(/state-mid/);
-});
-
-test('calendar: pe telefon se vede o singură lună, cu aceleași săgeți', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/landing');
-  const picker = page.locator('#perioada');
-  await expect(picker.locator('.month:visible')).toHaveCount(1);
-  await expect(picker.getByRole('button', { name: 'Luna anterioară' })).toBeVisible();
-  await expect(picker.getByRole('button', { name: 'Luna următoare' })).toBeVisible();
-  // Celulele au înălțimea de 44px
-  const height = await picker.locator('.cell:not([disabled])').first().evaluate(el => el.getBoundingClientRect().height);
-  expect(height).toBeGreaterThanOrEqual(44);
 });

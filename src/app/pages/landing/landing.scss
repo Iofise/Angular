@@ -297,19 +297,6 @@ section[id] { scroll-margin-top: 90px; }
     transition: color 0.25s ease;
   }
 
-  .row-icon {
-    flex: none;
-    color: var(--dim);
-    transition: color 0.25s ease, scale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .row-count {
-    font-size: 12.5px;
-    letter-spacing: 0.02em;
-    font-variant-numeric: tabular-nums;
-    color: var(--dim);
-  }
-
   .row-arrow {
     color: var(--dim);
     opacity: 0;
@@ -318,13 +305,11 @@ section[id] { scroll-margin-top: 90px; }
   }
 
   &:hover h3 { color: var(--bone); }
-  &:hover .row-icon { color: var(--bone); }
 
   &.active {
     padding-left: 14px;
 
     h3 { color: var(--birch); }
-    .row-icon { color: var(--ember-text); scale: 1.1; }
     .row-arrow { opacity: 1; transform: translateX(0); color: var(--ember-text); }
   }
 
@@ -333,7 +318,7 @@ section[id] { scroll-margin-top: 90px; }
 
 .row-items {
   list-style: none;
-  margin: 12px 0 2px 40px;
+  margin: 12px 0 2px 0;
   padding: 0;
   animation: unfold 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -385,79 +370,26 @@ section[id] { scroll-margin-top: 90px; }
   border: 1px solid var(--hairline);
   background: var(--surface-2);
 
-  /* Poza nouă se dezvăluie de jos în sus peste cea veche, care rămâne dedesubt până se termină (de aici întârzierea la ascundere) */
   img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    z-index: 1;
-    clip-path: inset(100% 0 0 0);
-    transform: scale(1.06);
-    transition: clip-path 0s linear 0.9s, transform 0s linear 0.9s;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 0.5s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  img.on {
-    z-index: 2;
-    clip-path: inset(0);
-    transform: scale(1);
-    transition: clip-path 0.9s cubic-bezier(0.7, 0, 0.2, 1), transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
-  }
+  img.on { opacity: 1; transform: scale(1); }
 
   &::after {
     content: '';
     position: absolute;
     inset: 0;
-    z-index: 3;
     background: linear-gradient(to top, rgba(10, 8, 7, 0.6), transparent 38%);
     pointer-events: none;
   }
-}
-
-/* Jos, în poză: drumul spre galerie și câte un reper pentru fiecare grup */
-.visual-foot {
-  position: absolute;
-  inset: auto 16px 16px 16px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.visual-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--hairline-hi);
-  background: rgba(16, 12, 10, 0.5);
-  backdrop-filter: blur(10px);
-  color: var(--birch);
-  font-size: 14px;
-  text-decoration: none;
-  transition: background-color 0.25s ease;
-
-  svg { transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-  &:hover { background: rgba(16, 12, 10, 0.75); svg { translate: 4px 0; } }
-  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 3px; }
-}
-.visual-ticks {
-  display: flex;
-  gap: 6px;
-
-  i {
-    width: 14px;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.35);
-    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease;
-  }
-  i.on { width: 30px; background: var(--birch); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .amenity-visual img, .amenity-visual img.on, .visual-ticks i, .visual-link svg { transition: none; }
 }
 
 /* Reguli de cazare */
@@ -476,17 +408,12 @@ section[id] { scroll-margin-top: 90px; }
   margin: 0;
 
   dt {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dim);
-    margin-bottom: 8px;
-
-    svg { flex: none; color: var(--smoke); }
+    margin-bottom: 5px;
   }
 
   dd { margin: 0; font-size: 14.5px; color: var(--bone); }
@@ -576,26 +503,6 @@ section[id] { scroll-margin-top: 90px; }
       line-height: 1.85;
       color: var(--bone);
       margin: 0 0 20px 0;
-    }
-
-    /* Două cadre apropiate: materialele așa cum se văd de aproape */
-    .about-details {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      margin-top: 6px;
-
-      figure { margin: 0; }
-      img {
-        display: block;
-        width: 100%;
-        height: clamp(120px, 18vh, 176px);
-        object-fit: cover;
-        border-radius: var(--r-lg);
-        border: 1px solid var(--hairline-hi);
-      }
-      figure:nth-child(2) img { object-position: 50% 32%; }
-      figcaption { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--smoke); }
     }
 
     /* Primul paragraf, puțin mai mare — intrarea în text */
@@ -702,16 +609,14 @@ section[id] { scroll-margin-top: 90px; }
   details[open]::details-content { block-size: auto; }
 
   p {
-    margin: 0 0 12px;
+    margin: 0 0 22px;
     max-width: 72ch;
     font-size: 15.5px;
     line-height: 1.75;
     color: var(--bone);
   }
-  p:last-child { margin-bottom: 24px; }
-  /* Răspunsul urcă puțin când se deschide, paragraf după paragraf */
+  /* Răspunsul urcă puțin când se deschide */
   details[open] p { animation: answer 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-  details[open] p:nth-of-type(2) { animation-delay: 0.1s; }
 }
 @keyframes answer { from { opacity: 0; translate: 0 12px; } }
 @media (prefers-reduced-motion: reduce) {

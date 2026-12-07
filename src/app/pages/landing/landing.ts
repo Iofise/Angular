@@ -25,24 +25,7 @@ interface AmenityGroup {
   title: string;
   items: string[];
   image: string;
-  /** Conturul iconului (viewBox 24), desenat cu linie, ca restul pictogramelor din pagină */
-  icon: string;
 }
-
-/** Pictograme cu linie, câte un singur `d`, pentru grupurile de dotări și pentru regulile de cazare */
-const ICON = {
-  living: 'M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3 M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z M6 18v2 M18 18v2',
-  bed: 'M3 19V6 M3 15h18v4 M21 19v-5a3 3 0 0 0-3-3h-7v4 M6.2 10.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0',
-  tree: 'M12 3l5.5 8h-3.5l4.5 6.5h-13l4.5-6.5h-3.5z M12 17.5V21',
-  key: 'M8 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M11 12.2L20 4 M16.5 7.5l3 3',
-  pin: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z',
-  checkIn: 'M14 4h5v16h-5 M4 12h10 M10 8l4 4-4 4',
-  checkOut: 'M10 4H5v16h5 M20 12H10 M16 8l4 4-4 4',
-  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
-  paw: 'M12 20c-3 0-5-1.6-5-3.6 0-2 2.2-3.4 5-3.4s5 1.4 5 3.4c0 2-2 3.6-5 3.6z M5.5 10a1.3 1.8 0 1 0 2.6 0a1.3 1.8 0 1 0-2.6 0 M9.8 6.5a1.3 1.8 0 1 0 2.6 0a1.3 1.8 0 1 0-2.6 0 M13.8 6.5a1.3 1.8 0 1 0 2.6 0a1.3 1.8 0 1 0-2.6 0 M17.4 10a1.3 1.8 0 1 0 2.6 0a1.3 1.8 0 1 0-2.6 0',
-  smoke: 'M3 16h13v3H3z M19 16v3 M22 16v3 M17 4c0 2 2 2.5 2 5',
-  undo: 'M3 12a9 9 0 1 0 3-6.7 M3 4v5h5',
-};
 
 
 @Component({
@@ -144,20 +127,6 @@ export class Landing {
     { src: '/images/hlm-living.webp', caption: 'Zona de zi, deschisă spre balcon' },
     { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
   ];
-  /**
-   * Câte un paragraf pentru fiecare fotografie din evantai: cu scena fixată se schimbă odată cu poza din față, altfel stau unul sub altul.
-   * Scrise doar din ce se vede în fotografii sau e în anunț; proprietarul le confirmă sau le corectează.
-   */
-  readonly aboutChapters = [
-    'Acoperișul din șindrilă neagră coboară până aproape de poteca pavată, iar fațada e îmbrăcată tot în șindrilă de lemn. În grădină, treptele sunt din lemn vechi, așezat între pietre mari.',
-    'Înăuntru, lemnul rămâne la vedere: scândurile acoperișului, grinzile, scara spre dormitor. Colțul de zi are o canapea extensibilă, un scaun suspendat și un perete de sticlă care se deschide spre balcon.',
-    'Seara, o linie de lumină de pe marginea fațadei desenează cabana pe cer, iar prin sticlă se vede lumina dinăuntru. Din pat, geamul triunghiular arată pădurea.',
-  ];
-  /** Două cadre apropiate, sub text: materialele așa cum se văd de aproape */
-  readonly aboutDetails = [
-    { src: '/images/gallery/26-sm.webp', w: 720, h: 480, caption: 'Trepte din lemn vechi, între pietre' },
-    { src: '/images/gallery/21-sm.webp', w: 480, h: 720, caption: 'Vârful peretelui de sticlă' },
-  ];
   /** Pozele importante din fiecare încăpere; toate sunt în /galerie. */
   readonly cardPhotos = CARD_PHOTOS;
   readonly contact = CONTACT;
@@ -178,7 +147,6 @@ export class Landing {
   amenityGroups: AmenityGroup[] = [
     {
       title: 'Zona de zi și bucătăria',
-      icon: ICON.living,
       image: SITE_PHOTOS.interior,
       items: [
         'Bucătărie complet utilată',
@@ -192,7 +160,6 @@ export class Landing {
     },
     {
       title: 'Dormitorul și baia',
-      icon: ICON.bed,
       image: '/images/gallery/19.webp',
       items: [
         'Pat queen sub acoperiș',
@@ -205,7 +172,6 @@ export class Landing {
     },
     {
       title: 'Exterior',
-      icon: ICON.tree,
       image: SITE_PHOTOS.exterior,
       items: [
         'Balcon cu canapea și măsuță, spre pădure',
@@ -218,7 +184,6 @@ export class Landing {
     },
     {
       title: 'Confort',
-      icon: ICON.key,
       image: '/images/hlm-living.webp',
       items: [
         'Internet Starlink',
@@ -230,7 +195,6 @@ export class Landing {
     },
     {
       title: 'Prin apropiere',
-      icon: ICON.pin,
       image: SITE_PHOTOS.nearby,
       items: [
         'Pârtia Bran-Zănoaga, aproape de cabane',
@@ -240,16 +204,6 @@ export class Landing {
         'Magazin și restaurant – 2 km'
       ]
     }
-  ];
-
-  /** Regulile casei, într-un rând, sub dotări */
-  readonly rules = [
-    { label: 'Check-in', value: 'de la 15:00', icon: ICON.checkIn },
-    { label: 'Check-out', value: 'până la 11:00', icon: ICON.checkOut },
-    { label: 'Sejur minim', value: '2 nopți', icon: ICON.moon },
-    { label: 'Animale', value: 'acceptate, fără taxă', icon: ICON.paw },
-    { label: 'Fumat', value: 'doar în exterior', icon: ICON.smoke },
-    { label: 'Anulare', value: 'gratuită până la confirmare', icon: ICON.undo },
   ];
 
   setAmenity(index: number): void {
@@ -277,57 +231,25 @@ export class Landing {
   private payments = inject(PaymentService);
   readonly depositPercent = Math.round(DEPOSIT_RATE * 100);
 
-  /**
-   * Doar ce face site-ul sau scrie deja pe pagină; {0} e procentul avansului.
-   * Fiecare răspuns e o listă de paragrafe scurte. Orele și regulile din rândul de sub dotări nu se repetă aici.
-   */
+  /** Doar ce face site-ul sau scrie deja pe pagină; {0} e procentul avansului. */
   readonly faq = computed(() => [
-    {
-      q: 'Pot rezerva fără cont?',
-      a: [
-        'Da. Alegi perioada în calendar, apoi lași numele și datele de contact. Nu trebuie să-ți faci cont și nu ai de ales nicio parolă.',
-        'Rezervarea are pagina ei, la un link privat pe care îl primești și pe email: de acolo plătești avansul sau anulezi cererea. Un cont îți trebuie doar dacă vrei să-ți vezi rezervările într-un singur loc.',
-      ],
-    },
-    {
-      q: 'De ce nu pot alege anumite zile?',
-      a: [
-        'Zilele trecute și cele ocupate nu se pot alege. Cele trei cabane sunt la fel, așa că o noapte e liberă cât timp cel puțin una dintre ele e liberă.',
-        'Sejurul se petrece însă într-o singură cabană, de la început până la sfârșit. Dacă nicio cabană nu e liberă pe toată perioada, calendarul îți spune și alegi alte nopți.',
-      ],
-    },
     {
       q: 'Cum plătesc?',
       a: (this.payments.mode() ?? 'off') === 'off'
-        ? [
-            'Plătești la sosire. Nu ți se cere niciun card ca să trimiți cererea.',
-            'Totalul îl vezi în calendar, înainte să lași vreun nume, și nu se schimbă după aceea.',
-          ]
-        : [
-            'La final alegi: un avans de {0}% cu cardul, toată suma online sau plata la sosire.',
-            'Cardul se plătește pe pagina securizată a procesatorului de plăți, iar noi nu vedem datele cardului. Totalul îl vezi în calendar, înainte să lași vreun nume, și nu se schimbă după aceea.',
-          ],
+        ? 'Plătești la sosire. Nu ți se cere niciun card ca să trimiți cererea.'
+        : 'La final alegi: un avans de {0}% cu cardul, toată suma online sau plata la sosire.',
     },
     {
       q: 'Când e confirmată rezervarea?',
-      a: [
-        'Cererea rămâne „În așteptare” până o confirmăm noi. Cât timp e în așteptare o poți anula gratuit, din pagina ei sau din cont.',
-        'O cerere făcută fără cont, fără avans plătit și neconfirmată, își ține zilele o oră și apoi expiră, iar zilele se eliberează din nou. După confirmare, anularea nu se mai face de acolo: ne scrii sau ne suni.',
-      ],
+      a: 'Cererea apare în contul tău ca „În așteptare” până o confirmăm. Până atunci o poți anula gratuit, din același loc.',
     },
     {
       q: 'Putem veni mai mulți?',
-      a: [
-        'Da. Fiecare cabană primește până la 3 persoane: doi în patul queen, al treilea pe canapeaua extensibilă din zona de zi.',
-        'Pentru un grup mai mare se pot rezerva toate trei cabanele pe aceleași nopți, câte o cerere pentru fiecare.',
-      ],
+      a: 'Da. Fiecare cabană primește până la 3 persoane, iar pentru aceleași nopți se pot rezerva toate trei, câte o cerere pentru fiecare cabană.',
     },
     {
       q: 'Cum intru în cabană?',
-      a: [
-        'Primești codul de acces cu o zi înainte și intri singur, din ora de check-in. Nu există recepție, așa că nu aștepți pe nimeni.',
-        'Parcarea e gratuită, iar pentru mașina electrică există o stație de încărcare.',
-      ],
+      a: 'Primești codul de acces cu o zi înainte și intri singur. Nu există recepție, așa că nu aștepți pe nimeni.',
     },
   ]);
 

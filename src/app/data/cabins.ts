@@ -25,7 +25,7 @@ export interface Cabin {
 
 /** Ce au în comun cele trei cabane; capacitatea și paturile sunt cele din anunțurile de pe Expedia și Hotels.com. */
 const A_FRAME = {
-  price: 798,
+  price: 1000,
   capacity: '3 persoane',
   maxGuests: 3,
   rooms: '1 dormitor',
