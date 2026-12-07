@@ -120,7 +120,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         <ul>
           <li>{{ 'Sejur minim: 2 nopți' | t }}</li>
           <li>{{ 'Avans' | t }} {{ depositPercent }}{{ '% sau plată integrală' | t }}</li>
-          <li>{{ 'Check-in de la 15:00, check-out până la 11:00' | t }}</li>
+          <li>{{ 'Check-in de la 13:00, check-out până la 11:00' | t }}</li>
         </ul>
       </div>
     }

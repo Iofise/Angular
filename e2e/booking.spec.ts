@@ -38,8 +38,8 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
   await expect(page).toHaveURL(/\/client$/);
 
   // Rezervare: două nopți în calendar, telefon, plata la sosire
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(3)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(4)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(3)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(4)}`, exact: true }).click();
   await page.getByLabel('Telefon').fill('0722 123 456');
   await page.getByRole('button', { name: /Plata la sosire/ }).click();
   await page.getByRole('button', { name: 'Trimite cererea' }).click();
@@ -81,8 +81,8 @@ test('client: înregistrare, rezervare cu telefon, avans; admin: vede rezervarea
 
 test('vizitator: vede zilele libere și prețul fără cont, iar dacă intră în cont perioada e deja aleasă', async ({ page }) => {
   await page.goto('/landing');
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(9)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(8)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(9)}`, exact: true }).click();
   await expect(page.locator('.stay-total')).toContainText('1.596 lei');
 
   // Fără cont rezervarea continuă direct; de acolo se poate intra în cont cu aceeași perioadă
@@ -95,13 +95,13 @@ test('vizitator: vede zilele libere și prețul fără cont, iar dacă intră î
 
   // Calendarul contului pornește cu aceleași nopți și același total
   await expect(page.locator('.summary-total')).toContainText('1.596 lei');
-  await expect(page.getByRole('button', { name: `Cabana A-frame ${iso(8)}`, exact: true })).toHaveClass(/state-start/);
+  await expect(page.getByRole('button', { name: `Cabana ${iso(8)}`, exact: true })).toHaveClass(/state-start/);
 });
 
 test('oaspete fără cont: cere, primește linkul, plătește avansul și anulează din link', async ({ page }) => {
   await page.goto('/landing');
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(11)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(12)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(11)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(12)}`, exact: true }).click();
   await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
   await expect(page).toHaveURL(/\/rezervare$/);
 
@@ -141,8 +141,8 @@ test('oaspete fără cont: cere, primește linkul, plătește avansul și anulea
 
 test('oaspete fără cont, varianta implicită: avansul se plătește direct din formular și omul ajunge pe pagina rezervării', async ({ page }) => {
   await page.goto('/landing');
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(5)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(6)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(5)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(6)}`, exact: true }).click();
   await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
   await expect(page).toHaveURL(/\/rezervare$/);
 
@@ -162,8 +162,8 @@ test('oaspete fără cont, varianta implicită: avansul se plătește direct din
 
 test('oaspete fără cont: după o oră fără avans cererea expiră, iar pagina ei o arată și duce la o cerere nouă', async ({ page }) => {
   await page.goto('/landing');
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(12)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana A-frame ${iso(13)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(12)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(13)}`, exact: true }).click();
   await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
   await page.getByLabel('Nume').fill('Elena Oaspete');
   await page.getByLabel('Email').fill(`expira-${Date.now()}@bookingcabins.test`);

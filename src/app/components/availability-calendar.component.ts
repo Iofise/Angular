@@ -483,7 +483,7 @@ const DAYS_NARROW = 7;
       cursor: not-allowed;
     }
 
-    /* Cifra se desenează din atribut: numele butonului e data întreagă („Cabana A-frame 2026-12-01”), iar un text vizibil
+    /* Cifra se desenează din atribut: numele butonului e data întreagă („Cabana 2026-12-01”), iar un text vizibil
        care nu se află în nume ar încălca regula „eticheta conține textul vizibil” */
     .month .cell::before { content: attr(data-day); }
 

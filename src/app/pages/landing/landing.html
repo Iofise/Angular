@@ -64,7 +64,7 @@
 
       <dl class="hero-facts">
         <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ 'până la 4 persoane' | t }}</dd></div>
-        <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
+        <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 13:00' | t }}</dd></div>
         <div><dt>{{ 'Preț / noapte' | t }}</dt><dd>{{ cabin.price | lei }}</dd></div>
       </dl>
     </div>
@@ -138,7 +138,6 @@
               <div class="row-top">
                 <svg class="row-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path [attr.d]="group.icon"></path></svg>
                 <h3>{{ group.title | t }}</h3>
-                <span class="row-count">{{ '{0} dotări' | t: group.items.length }}</span>
                 <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </div>
 
@@ -161,14 +160,6 @@
               [class.on]="activeAmenity() === i"
               loading="lazy" />
           }
-          <div class="visual-foot">
-            <a class="visual-link" routerLink="/galerie">
-              {{ 'Toate pozele' | t }}
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-            </a>
-            <!-- Numele grupului deschis; doar decor, lista din stânga îl spune deja -->
-            <span class="visual-name" aria-hidden="true">{{ amenityGroups[activeAmenity()].title | t }}</span>
-          </div>
         </div>
 
       </div>
@@ -228,13 +219,10 @@
                 <div class="chapter">
                   <h3>{{ chapter.title | t }}</h3>
                   <p>{{ chapter.text | t }}</p>
+                  <p>{{ chapter.note | t }}</p>
                 </div>
               }
             </div>
-
-            <p class="more">
-              {{ 'Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
-            </p>
           </div>
         </div>
       </div>

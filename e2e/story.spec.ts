@@ -95,6 +95,12 @@ test('cardul cabanei: încăperile sar la pozele lor, un clic pe poză duce în 
   await expect(card.locator('.rooms button.on')).toHaveText('Exteriorul');
   await card.getByRole('button', { name: 'Dormitorul' }).click();
   await expect(card.getByRole('button', { name: 'Dormitorul' })).toHaveAttribute('aria-pressed', 'true');
+  // Saltul între încăperi are mișcare, ca pasul cu săgeata: poza nouă intră animată (WAAPI), nu apare brusc
+  const arrived = await card.locator('.strip').evaluate(el => {
+    const img = el.children[Math.round(el.scrollLeft / el.getBoundingClientRect().width)].querySelector('img')!;
+    return img.getAnimations().filter(a => !(a instanceof CSSAnimation)).length;
+  });
+  expect(arrived).toBeGreaterThan(0);
 
   // Fără zoom direct: poza din față deschide galeria, la încăperea ei
   const bed = card.locator('.slide[href="/galerie#dormitorul"]').first();

@@ -348,7 +348,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
           'Rezervarea ta a fost confirmată.', '',
           stayLine(r),
           `Total: ${r.price} lei, achitat: ${r.amountPaid} lei, rest de plată: ${Math.max(0, r.price - r.amountPaid)} lei.`, '',
-          'Check-in de la 15:00, check-out până la 11:00.',
+          'Check-in de la 13:00, check-out până la 11:00.',
         ]
       : [
           'Rezervarea ta a fost anulată.', '',

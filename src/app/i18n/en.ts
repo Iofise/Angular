@@ -1,7 +1,7 @@
 /**
  * Traducerile în engleză. Cheia e textul românesc exact, așa cum apare în șabloane (`{{ 'text' | t }}`), în cod (`tr('text')`)
  * și în mesajele serverului; `{0}`, `{1}` sunt locurile valorilor. Ce lipsește aici rămâne în română și se anunță în consolă.
- * Numele cabanelor (Cabana A-frame, Cabana 1, 2, 3) sunt nume proprii și nu se traduc.
+ * Numele cabanelor (Cabana, Cabana 1, 2, 3) sunt nume proprii și nu se traduc.
  */
 export const EN: Record<string, string> = {
   // Pagina de prezentare
@@ -20,7 +20,7 @@ export const EN: Record<string, string> = {
   "Vezi cabanele": "See the cabins",
   "Cazare": "Sleeps",
   "Check-in": "Check-in",
-  "de la 15:00": "from 15:00",
+  "de la 13:00": "from 13:00",
   "Preț / noapte": "Price / night",
   "Dotări și facilități": "Amenities and facilities",
   "Check-out": "Check-out",
@@ -34,7 +34,7 @@ export const EN: Record<string, string> = {
   "Anulare": "Cancellation",
   "gratuită până la confirmare": "free until confirmed",
   "De ce arată locul așa": "Why the place looks the way it does",
-  "Cabana A-frame, văzută dinspre potecă": "The A-frame cabin, seen from the trail",
+  "Cabana, văzută dinspre potecă": "The cabin, seen from the trail",
   "Grădina dintre cabane, în lumina de seară": "The garden between the cabins, in the evening light",
   "Zona de zi, deschisă spre balcon": "The living area, open to the balcony",
   "Balconul, lângă peretele de sticlă": "The balcony, beside the glass wall",
@@ -75,7 +75,9 @@ export const EN: Record<string, string> = {
   "Trepte din lemn vechi, între pietre": "Old wooden steps among the stones",
   "Priveliștea din apropiere": "The view nearby",
   "Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.": "We bought the land in 2019, after two years of looking for a place where the forest starts right at the door.",
-  "Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.": "The materials are few and chosen for the long term. The idea was to make the barrier between the warm interior and the forest outside as thin as possible, not to have the interior compete with the landscape.",
+  "Materialele sunt puține și alese pe termen lung.": "The materials are few and chosen for the long term.",
+  "Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire.": "The idea was to keep the barrier between the warm interior and the forest outside as thin as possible.",
+  "Interiorul nu concurează cu peisajul, ci îl lasă să intre.": "The interior does not compete with the landscape, it lets it in.",
   "Cum ne găsești": "How to find us",
   "Adresă": "Address",
   "Bran, Județul Brașov": "Bran, Brașov County",
@@ -211,7 +213,7 @@ export const EN: Record<string, string> = {
   "Apasă pe o noapte liberă din calendar, apoi pe ultima noapte a sejurului.": "Tap a free night in the calendar, then the last night of your stay.",
   "Sejur minim: 2 nopți": "Minimum stay: 2 nights",
   "% sau plată integrală": "% or the full payment",
-  "Check-in de la 15:00, check-out până la 11:00": "Check-in from 15:00, check-out until 11:00",
+  "Check-in de la 13:00, check-out până la 11:00": "Check-in from 13:00, check-out until 11:00",
   "Istoric rezervări": "Booking history",
   "Perioada": "Dates",
   "Plată": "Payment",
@@ -371,6 +373,4 @@ export const EN: Record<string, string> = {
   "Acoperișul din șindrilă neagră coboară până aproape de poteca pavată, iar fațada e îmbrăcată tot în șindrilă de lemn. În grădină, treptele sunt din lemn vechi, așezat între pietre mari, iar potecile au lumini care se aprind seara.": "The black shingle roof comes down almost to the paved path, and the front is clad in wooden shingle too. In the garden the steps are old timber set between large stones, and the paths have lights that come on in the evening.",
   "Scândurile acoperișului, grinzile și scara spre dormitor rămân la vedere. Colțul de zi are o canapea extensibilă, un scaun suspendat și masa lângă peretele de sticlă, care se deschide spre balcon.": "The roof boards, the beams and the stairs up to the bedroom stay in view. The living corner has a sofa bed, a hanging chair and the table by the glass wall, which opens onto the balcony.",
   "O linie de lumină de pe marginea fațadei desenează cabana pe cer, iar prin sticlă se vede lumina dinăuntru. Din pat, geamul triunghiular arată pădurea, iar lămpile de perete de lângă pat dau o lumină caldă.": "A line of light along the edge of the front draws the cabin against the sky, and the light inside shows through the glass. From the bed, the triangular window looks onto the forest, and the wall lamps beside the bed give a warm light.",
-  "{0} dotări": "{0} features",
-  "Toate pozele": "All photos",
 };

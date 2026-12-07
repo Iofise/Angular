@@ -7,7 +7,7 @@ import { PaymentService } from '../services/payment.service';
 import { testProviders } from '../test-utils';
 
 describe('StaySummaryComponent', () => {
-  const stay: RangeSelection = { cabin: 'Cabana A-frame', checkIn: '2030-01-10', checkOut: '2030-01-12', nights: 2, pricePerNight: 1000, total: 2000, maxGuests: 3 };
+  const stay: RangeSelection = { cabin: 'Cabana', checkIn: '2030-01-10', checkOut: '2030-01-12', nights: 2, pricePerNight: 1000, total: 2000, maxGuests: 3 };
 
   function setup(askContact: boolean) {
     // Mesajele de eroare (ng-zorro) au animații

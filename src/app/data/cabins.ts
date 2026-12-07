@@ -34,7 +34,7 @@ const A_FRAME = {
 };
 
 /** Ce vede oaspetele: un singur card și un singur rând în calendar, pentru că toate cabanele sunt la fel. */
-export const CABIN_TYPE: Omit<Cabin, 'slug'> = { name: 'Cabana A-frame', ...A_FRAME };
+export const CABIN_TYPE: Omit<Cabin, 'slug'> = { name: 'Cabana', ...A_FRAME };
 
 /** Cabanele care se rezervă: oaspetele alege doar perioada, iar rezervarea o primește prima liberă pe tot sejurul. */
 export const CABINS: Cabin[] = [1, 2, 3].map(n => ({ name: `Cabana ${n}`, slug: `cabana-${n}`, ...A_FRAME }));

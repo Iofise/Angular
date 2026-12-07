@@ -140,7 +140,7 @@ export class Landing {
 
   /** Evantaiul din „De ce arată locul așa”: afară, înăuntru, seara */
   readonly aboutPhotos = [
-    { src: SITE_PHOTOS.architecture, caption: 'Cabana A-frame, văzută dinspre potecă' },
+    { src: SITE_PHOTOS.architecture, caption: 'Cabana, văzută dinspre potecă' },
     { src: '/images/hlm-living.webp', caption: 'Zona de zi, deschisă spre balcon' },
     { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
   ];
@@ -152,14 +152,17 @@ export class Landing {
     {
       title: 'Afară, la poteca din grădină',
       text: 'Acoperișul din șindrilă neagră coboară până aproape de poteca pavată, iar fațada e îmbrăcată tot în șindrilă de lemn. În grădină, treptele sunt din lemn vechi, așezat între pietre mari, iar potecile au lumini care se aprind seara.',
+      note: 'Materialele sunt puține și alese pe termen lung.',
     },
     {
       title: 'Înăuntru, lemnul la vedere',
       text: 'Scândurile acoperișului, grinzile și scara spre dormitor rămân la vedere. Colțul de zi are o canapea extensibilă, un scaun suspendat și masa lângă peretele de sticlă, care se deschide spre balcon.',
+      note: 'Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire.',
     },
     {
       title: 'Seara, lumina de pe fațadă',
       text: 'O linie de lumină de pe marginea fațadei desenează cabana pe cer, iar prin sticlă se vede lumina dinăuntru. Din pat, geamul triunghiular arată pădurea, iar lămpile de perete de lângă pat dau o lumină caldă.',
+      note: 'Interiorul nu concurează cu peisajul, ci îl lasă să intre.',
     },
   ];
   /** Pozele importante din fiecare încăpere; toate sunt în /galerie. */
@@ -248,7 +251,7 @@ export class Landing {
 
   /** Regulile casei, într-un rând, sub dotări */
   readonly rules = [
-    { label: 'Check-in', value: 'de la 15:00', icon: ICON.checkIn },
+    { label: 'Check-in', value: 'de la 13:00', icon: ICON.checkIn },
     { label: 'Check-out', value: 'până la 11:00', icon: ICON.checkOut },
     { label: 'Sejur minim', value: '2 nopți', icon: ICON.moon },
     { label: 'Animale', value: 'acceptate, fără taxă', icon: ICON.paw },

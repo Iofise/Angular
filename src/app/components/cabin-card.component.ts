@@ -414,9 +414,16 @@ export class CabinCardComponent {
     if (!el) return;
 
     const clamped = Math.max(0, Math.min(index, this.photos.length - 1));
-    // Un pas cu săgeata alunecă; saltul la altă încăpere e direct, fără să treacă prin toate pozele dintre ele
-    const behavior = Math.abs(clamped - this.active()) > 1 ? 'auto' : 'smooth';
-    el.scrollTo({ left: clamped * el.getBoundingClientRect().width, behavior });
+    const from = this.active();
+    // Un pas cu săgeata alunecă; saltul la altă încăpere nu trece prin pozele dintre ele: ajunge direct, iar poza nouă intră dinspre latura ei
+    const jump = Math.abs(clamped - from) > 1;
+    el.scrollTo({ left: clamped * el.getBoundingClientRect().width, behavior: jump ? 'auto' : 'smooth' });
+    if (jump && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Pe poză, nu pe slide: un slide mutat ar muta și punctul lui de oprire din derulare; `transform` nu se bate cu `translate` din `pan`
+      el.children[clamped]?.querySelector('img')?.animate(
+        [{ transform: `translateX(${clamped > from ? 56 : -56}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    }
     this.active.set(clamped);
     lastIndex = clamped;
     this.revealRoom();
