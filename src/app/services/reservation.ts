@@ -37,6 +37,8 @@ export interface Reservation {
   amountPaid: number;
   paidAt?: string | null;
   paymentRef?: string | null;
+  /** Doar la cererile fără cont: până când își ține zilele fără avans sau confirmare. */
+  holdUntil?: string | null;
 }
 
 /** O perioadă ocupată, fără date despre client: tot ce vede calendarul public. */

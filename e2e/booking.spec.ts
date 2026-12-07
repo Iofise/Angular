@@ -119,6 +119,8 @@ test('oaspete fără cont: cere, primește linkul, plătește avansul și anulea
   await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
   const link = page.url();
   await expect(page.getByText('În Așteptare')).toBeVisible();
+  // Fără avans, cererea își ține zilele o oră și pagina spune până la ce oră
+  await expect(page.getByText(/își ține zilele până la \d{2}:\d{2}/)).toBeVisible();
   await expect(page.locator('.money-due')).toContainText('2.000 lei');
 
   await page.getByRole('button', { name: /Plătește avansul/ }).click();
@@ -156,4 +158,28 @@ test('oaspete fără cont, varianta implicită: avansul se plătește direct din
   // Înapoi nu mai duce la formularul completat (cererea nu se poate trimite de două ori din greșeală)
   await page.goBack();
   await expect(page).toHaveURL(/\/landing/);
+});
+
+test('oaspete fără cont: după o oră fără avans cererea expiră, iar pagina ei o arată și duce la o cerere nouă', async ({ page }) => {
+  await page.goto('/landing');
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(12)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana A-frame ${iso(13)}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Continuă rezervarea' }).click();
+  await page.getByLabel('Nume').fill('Elena Oaspete');
+  await page.getByLabel('Email').fill(`expira-${Date.now()}@bookingcabins.test`);
+  await page.getByLabel('Telefon').fill('0722 123 456');
+  await page.getByRole('button', { name: /Plata la sosire/ }).click();
+  await page.getByRole('button', { name: 'Trimite cererea' }).click();
+  await expect(page).toHaveURL(/\/rezervare\/[\w-]{43}$/);
+
+  // A trecut ora: același lucru ca după 60 de minute, prin baza de test
+  const db = new DatabaseSync(process.env['E2E_DB']!);
+  db.prepare('UPDATE reservations SET holdUntil = ? WHERE clientName = ?').run(new Date(Date.now() - 1000).toISOString(), 'Elena Oaspete');
+  db.close();
+
+  await page.reload();
+  await expect(page.getByText(/Cererea a expirat/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Anulează cererea' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Cerere nouă' }).click();
+  await expect(page).toHaveURL(/\/rezervare$/);
 });

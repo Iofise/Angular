@@ -460,6 +460,53 @@ describe('rezervare fără cont (oaspete)', () => {
   });
 });
 
+describe('rezervare fără cont: expirarea după o oră', () => {
+  let s: Server;
+  let admin: string;
+  const guest = (extra: Record<string, unknown> = {}) =>
+    s.call('POST', '/bookings', {
+      body: { name: 'Ioana Pop', phone: '0722 123 456', checkIn: daysFromNow(10), checkOut: daysFromNow(12), guests: 2, ...extra },
+    });
+
+  before(async () => {
+    s = await startServer();
+    admin = await s.login(ADMIN.email, ADMIN.password);
+  });
+  after(() => s.close());
+
+  test('după o oră fără avans cererea expiră și zilele se eliberează; cu avans plătit sau confirmată, nu', async () => {
+    const expire = (id: string) => s.db.prepare('UPDATE reservations SET holdUntil = ? WHERE id = ?').run(new Date(Date.now() - 1000).toISOString(), id);
+
+    // Un sejur ținut de trei cereri: a patra nu are loc
+    const held = await Promise.all([0, 1, 2].map(i => guest({ email: `tinut-${i}@test.ro` })));
+    assert.ok(held.every(h => h.status === 201));
+    const first = held[0].body;
+    assert.ok(Math.abs(Date.parse(first.reservation.holdUntil) - (Date.now() + 3600_000)) < 60_000);
+    assert.equal((await guest({ email: 'tinut-3@test.ro' })).status, 409);
+
+    // Cererea 1 are avans plătit, cererea 2 e confirmată de admin, cererea 0 rămâne neplătită
+    const [, paid, confirmed] = held.map(h => h.body);
+    assert.equal((await s.call('POST', `/bookings/${paid.token}/pay`, { body: { kind: 'deposit' } })).status, 200);
+    const r = confirmed.reservation;
+    const confirm = await s.call('PUT', `/admin/reservations/${r.id}`, {
+      cookie: admin, body: { clientName: r.clientName, cabinType: r.cabinType, checkIn: r.checkIn, checkOut: r.checkOut, guests: r.guests, price: r.price, status: 'Confirmat' },
+    });
+    assert.equal(confirm.status, 200, confirm.text);
+
+    for (const h of held) expire(h.body.reservation.id);
+
+    // Doar cea neplătită și neconfirmată s-a anulat
+    assert.equal((await s.call('GET', `/bookings/${first.token}`)).body.status, 'Anulat');
+    assert.equal((await s.call('GET', `/bookings/${paid.token}`)).body.status, 'În Așteptare');
+    assert.equal((await s.call('GET', `/bookings/${confirmed.token}`)).body.status, 'Confirmat');
+
+    // O plată nu se mai poate porni pe cererea expirată, iar zilele ei s-au eliberat
+    assert.equal((await s.call('POST', `/bookings/${first.token}/pay`, { body: { kind: 'full' } })).status, 409);
+    assert.equal((await guest({ email: 'tinut-4@test.ro' })).status, 201);
+  });
+
+});
+
 describe('rezervare fără cont: date greșite și zile ocupate', () => {
   let s: Server;
   before(async () => { s = await startServer(); });
@@ -666,6 +713,17 @@ describe('plata cu cardul (Stripe)', () => {
     assert.equal(out.status, 200, out.text);
     assert.equal(sessions.at(-1)!.form.get('success_url'), `http://localhost:4200/rezervare/${booked.body.token}?paid=1`);
     assert.equal(sessions.at(-1)!.form.get('line_items[0][price_data][unit_amount]'), String(2000 * 100));
+
+    // Pagina de plată expiră cu puțin peste 30 de minute, iar cererea își ține zilele cel puțin cât ține pagina
+    const expires = Number(sessions.at(-1)!.form.get('expires_at'));
+    assert.ok(Math.abs(expires - (Date.now() / 1000 + 31 * 60)) < 60);
+    const row = s.db.prepare('SELECT holdUntil FROM reservations WHERE id = ?').get(booked.body.reservation.id) as { holdUntil: string };
+    assert.ok(Date.parse(row.holdUntil) >= expires * 1000);
+  });
+
+  test('rezervarea din cont nu are expirare: sesiunea Stripe rămâne cu durata implicită', async () => {
+    await s.call('POST', `/reservations/${res.id}/pay`, { cookie: ana, body: { kind: 'full' } });
+    assert.equal(sessions.at(-1)!.form.has('expires_at'), false);
   });
 
   test('o eroare Stripe devine 502 fără detalii interne', async () => {

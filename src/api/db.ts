@@ -87,6 +87,9 @@ export function openDb(path: string): Database {
   // Rezervările fără cont: hash-ul linkului din email (tokenul însuși nu se păstrează)
   if (!columns.some(c => c.name === 'accessTokenHash')) db.exec('ALTER TABLE reservations ADD COLUMN accessTokenHash TEXT');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS reservations_by_token ON reservations (accessTokenHash)');
+  // Până când o cerere fără cont își ține zilele blocate fără avans; goală la rezervările din cont
+  if (!columns.some(c => c.name === 'holdUntil')) db.exec('ALTER TABLE reservations ADD COLUMN holdUntil TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS reservations_by_hold ON reservations (holdUntil) WHERE holdUntil IS NOT NULL');
 
   return db;
 }

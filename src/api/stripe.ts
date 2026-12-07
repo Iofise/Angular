@@ -23,6 +23,8 @@ export interface CheckoutParams {
   cancelUrl: string;
   /** Limba paginii Stripe Checkout. */
   locale: 'ro' | 'en';
+  /** Cât rămâne deschisă pagina de plată (Stripe cere cel puțin 30 de minute); fără el, 24 de ore. */
+  expiresInMinutes?: number;
 }
 
 /** Creează o sesiune Checkout și întoarce adresa paginii de plată Stripe. */
@@ -41,6 +43,7 @@ export async function createCheckoutSession(cfg: StripeConfig, p: CheckoutParams
     'line_items[0][price_data][product_data][name]': p.productName,
   });
   if (p.customerEmail) form.set('customer_email', p.customerEmail);
+  if (p.expiresInMinutes) form.set('expires_at', String(Math.floor(Date.now() / 1000) + p.expiresInMinutes * 60));
 
   const res = await (cfg.fetch ?? fetch)('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',

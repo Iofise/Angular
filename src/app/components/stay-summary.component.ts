@@ -109,6 +109,9 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           </button>
 
           <p class="summary-note">{{ 'Anulare gratuită cât timp cererea e în așteptare.' | t }}</p>
+          @if (askContact()) {
+            <p class="summary-note">{{ 'Fără avans sau confirmare, cererea își ține zilele o oră.' | t }}</p>
+          }
         </div>
       </div>
     } @else {

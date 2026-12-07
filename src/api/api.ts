@@ -55,10 +55,16 @@ interface ReservationRow {
   paymentStatus: string;
   amountPaid: number;
   phone: string | null;
+  holdUntil: string | null;
 }
 
+/** Cât își ține o cerere fără cont zilele blocate cât timp nu are avans și nu e confirmată. */
+const HOLD_MS = 60 * 60_000;
+/** Cât se mai ține după ce omul a pornit plata cu cardul: sesiunea Stripe durează cel puțin 30 de minute. */
+const PAYING_HOLD_MS = 35 * 60_000;
+
 /** Tot rândul, fără hash-ul linkului de oaspete: asta pleacă spre browser. */
-const ROW = 'id, clientName, clientEmail, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, paidAt, paymentRef, phone, createdAt';
+const ROW = 'id, clientName, clientEmail, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, paidAt, paymentRef, phone, holdUntil, createdAt';
 
 /** Partea din obiectul „Checkout Session" al Stripe pe care o folosim; tot ce vine din webhook se verifică la folosire. */
 interface StripeSession {
@@ -385,6 +391,10 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
 
+    // Cererile fără cont, fără avans și neconfirmate, își pierd zilele după o oră; se face aici, înainte de orice citire
+    db.prepare(`UPDATE reservations SET status = 'Anulat' WHERE status = 'În Așteptare' AND amountPaid = 0 AND holdUntil < ?`)
+      .run(new Date().toISOString());
+
     // Cookie-ul e SameSite=Strict; în plus, refuzăm cererile care modifică date venite de pe alt site
     const origin = req.get('origin');
     if (origin && req.method !== 'GET' && req.method !== 'HEAD') {
@@ -630,10 +640,11 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
 
     const id = randomUUID();
     db.prepare(
-      `INSERT INTO reservations (id, clientName, clientEmail, phone, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, accessTokenHash, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'În Așteptare', 'Neachitat', 0, ?, ?)`,
+      `INSERT INTO reservations (id, clientName, clientEmail, phone, cabinType, checkIn, checkOut, guests, price, status, paymentStatus, amountPaid, accessTokenHash, holdUntil, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'În Așteptare', 'Neachitat', 0, ?, ?, ?)`,
     ).run(id, who.name, who.email, phone, cabin.name, picked.checkIn, picked.checkOut,
-      picked.guests, picked.nights * picked.pricePerNight, accessTokenHash, new Date().toISOString());
+      picked.guests, picked.nights * picked.pricePerNight, accessTokenHash,
+      accessTokenHash ? new Date(Date.now() + HOLD_MS).toISOString() : null, new Date().toISOString());
 
     const created = reservationById(id) as ReservationRow;
     notifyNewRequest(created);
@@ -688,6 +699,11 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     const amount = kind === 'deposit' ? Math.min(Math.round(r.price * DEPOSIT_RATE), remaining) : remaining;
 
     if (stripe) {
+      // Cine a pornit plata nu-și pierde zilele cât timp pagina Stripe e deschisă; sesiunea expiră înainte de sfârșitul acestui interval
+      if (r.holdUntil) {
+        db.prepare('UPDATE reservations SET holdUntil = ? WHERE id = ? AND holdUntil < ?')
+          .run(new Date(Date.now() + PAYING_HOLD_MS).toISOString(), r.id, new Date(Date.now() + PAYING_HOLD_MS).toISOString());
+      }
       try {
         const checkoutUrl = await createCheckoutSession(stripe, {
           reservationId: r.id,
@@ -698,6 +714,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
           successUrl: `${appOrigin}${back}paid=1`,
           cancelUrl: `${appOrigin}${back}paid=0`,
           locale: wantsEnglish(req) ? 'en' : 'ro',
+          ...(r.holdUntil ? { expiresInMinutes: 31 } : {}),
         });
         res.json({ checkoutUrl });
       } catch (err) {
@@ -781,6 +798,7 @@ export function createApi({ db, sendMail, appUrl, stripe, simulatePayments = fal
     const amount = total / 100;
     const now = new Date().toISOString();
     let recorded: ReservationRow;
+    if (r.status === 'Anulat') console.warn(`[stripe] Rezervarea ${r.id} e anulată, dar a primit ${amount} lei: de returnat din Stripe.`);
 
     db.exec('BEGIN');
     try {

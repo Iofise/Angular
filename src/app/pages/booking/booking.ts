@@ -86,6 +86,9 @@ const STATUS_COLOR: Record<string, string> = { 'Confirmat': 'green', 'Anulat': '
                     </button>
                   }
                 }
+                @if (expired()) {
+                  <a nz-button nzType="primary" nzSize="large" nzBlock routerLink="/rezervare">{{ 'Cerere nouă' | t }}</a>
+                }
                 @if (r.status === 'În Așteptare') {
                   <button nz-button nzDanger nzSize="large" nzBlock [disabled]="paying() !== null"
                           nz-popconfirm [nzPopconfirmTitle]="'Anulezi această cerere?' | t" (nzOnConfirm)="cancel()">
@@ -93,6 +96,8 @@ const STATUS_COLOR: Record<string, string> = { 'Confirmat': 'green', 'Anulat': '
                   </button>
                 }
               </div>
+              @if (holdNote(); as note) { <p class="hold-note">{{ note }}</p> }
+              @if (expired()) { <p class="hold-note">{{ 'Cererea a expirat: în prima oră nu s-a plătit avansul și nu a fost confirmată.' | t }}</p> }
             </section>
           </div>
 
@@ -123,6 +128,17 @@ export class Booking implements OnInit {
   photo = computed(() => coverFor(this.booking()?.cabinType ?? ''));
   remaining = computed(() => { const r = this.booking(); return r ? this.reservations.remainingFor(r) : 0; });
   deposit = computed(() => Math.min(this.reservations.depositFor(this.booking()?.price ?? 0), this.remaining()));
+  /** Cererea fără avans își ține zilele o oră; aici se vede până la ce oră. */
+  holdNote = computed(() => {
+    const r = this.booking();
+    if (!r || r.status !== 'În Așteptare' || r.amountPaid > 0 || !r.holdUntil) return '';
+    const time = new Intl.DateTimeFormat(this.i18n.locale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(r.holdUntil));
+    return tr('Cererea își ține zilele până la {0}. Dacă nu plătești avansul și nu o confirmăm până atunci, expiră.', time);
+  });
+  expired = computed(() => {
+    const r = this.booking();
+    return !!r && r.status === 'Anulat' && r.amountPaid === 0 && !!r.holdUntil && Date.parse(r.holdUntil) <= Date.now();
+  });
   canPay = computed(() => this.booking()?.status !== 'Anulat' && this.remaining() > 0 && this.payments.mode() !== 'off');
 
   ngOnInit(): void {
