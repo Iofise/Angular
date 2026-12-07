@@ -155,8 +155,10 @@ const GROUPS = GALLERY.map(g => ({ id: g.id, title: g.title, lead: g.photos[0], 
     @supports (animation-timeline: view()) {
       @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
         .collage { view-timeline: --collage block; }
+        /* Animation nu stă prima în regulă: altfel build-ul minifică și numele cheii rămâne fără prefix, iar animația nu pornește în producție */
         .col {
-          animation: drift linear both;
+          --ease: linear;
+          animation: drift var(--ease) both;
           animation-timeline: --collage;
           animation-range: cover 0% cover 100%;
         }
@@ -164,7 +166,8 @@ const GROUPS = GALLERY.map(g => ({ id: g.id, title: g.title, lead: g.photos[0], 
         .col:nth-child(2) { --drift: 52px; }
         .col:nth-child(3) { --drift: 26px; }
         .thumb {
-          animation: deal both cubic-bezier(0.2, 0.7, 0.2, 1);
+          --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+          animation: deal both var(--ease);
           animation-timeline: view();
           animation-range: entry 0% entry 100%;
         }

@@ -101,6 +101,13 @@
   from { opacity: 0; transform: translateY(14px); }
 }
 
+/* Pașii din „Ai uitat parola”. Stă aici, lângă @keyframes: Angular prefixează numele cheii doar în aceeași foaie de stil,
+   iar animation nu e prima declarație (build-ul minifică înainte și ar rata prefixul). */
+.step-body {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  animation: rise 0.45s var(--ease) both;
+}
+
 input.ant-input { height: 44px; }
 
 .field-row {
