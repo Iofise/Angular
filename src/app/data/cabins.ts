@@ -26,8 +26,8 @@ export interface Cabin {
 /** Ce au în comun cele trei cabane; capacitatea și paturile sunt cele din anunțurile de pe Expedia și Hotels.com. */
 const A_FRAME = {
   price: 798,
-  capacity: '3 persoane',
-  maxGuests: 3,
+  capacity: '4 persoane',
+  maxGuests: 4,
   rooms: '1 dormitor',
   beds: 'Pat queen și canapea extensibilă',
   cover: '/images/hlm-exterior-dusk.webp'

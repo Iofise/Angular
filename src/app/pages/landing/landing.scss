@@ -297,6 +297,19 @@ section[id] { scroll-margin-top: 90px; }
     transition: color 0.25s ease;
   }
 
+  .row-icon {
+    flex: none;
+    color: var(--dim);
+    transition: color 0.25s ease, scale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .row-count {
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+  }
+
   .row-arrow {
     color: var(--dim);
     opacity: 0;
@@ -305,11 +318,13 @@ section[id] { scroll-margin-top: 90px; }
   }
 
   &:hover h3 { color: var(--bone); }
+  &:hover .row-icon { color: var(--bone); }
 
   &.active {
     padding-left: 14px;
 
     h3 { color: var(--birch); }
+    .row-icon { color: var(--ember-text); scale: 1.1; }
     .row-arrow { opacity: 1; transform: translateX(0); color: var(--ember-text); }
   }
 
@@ -318,7 +333,7 @@ section[id] { scroll-margin-top: 90px; }
 
 .row-items {
   list-style: none;
-  margin: 12px 0 2px 0;
+  margin: 12px 0 2px 40px;
   padding: 0;
   animation: unfold 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -367,8 +382,10 @@ section[id] { scroll-margin-top: 90px; }
   min-height: 340px;
   border-radius: var(--r-lg);
   overflow: hidden;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline-hi);
   background: var(--surface-2);
+  /* Ca o fotografie tipărită: lumina cade de sus, marginea de sus prinde un fir de lumină, umbra se așază sub ea */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.5), 0 28px 44px -26px rgba(0, 0, 0, 0.9);
 
   img {
     position: absolute;
@@ -387,9 +404,51 @@ section[id] { scroll-margin-top: 90px; }
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(10, 8, 7, 0.6), transparent 38%);
+    z-index: 1;
+    background: linear-gradient(to top, rgba(10, 8, 7, 0.7), transparent 40%);
     pointer-events: none;
   }
+}
+
+/* Jos, în poză: numele grupului deschis și drumul spre galerie, pe fundal plin (fără estompare) */
+.visual-foot {
+  position: absolute;
+  inset: auto 16px 16px 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.visual-name {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--birch);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+.visual-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-hi);
+  background: rgba(16, 12, 10, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 6px 14px -8px rgba(0, 0, 0, 0.9);
+  color: var(--birch);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 0.25s ease, translate 0.15s ease, box-shadow 0.15s ease;
+
+  svg { transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  &:hover { background: rgba(16, 12, 10, 0.95); svg { translate: 4px 0; } }
+  &:active { translate: 0 1px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 6px -4px rgba(0, 0, 0, 0.9); }
+  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visual-link, .visual-link svg, .amenity-row .row-icon { transition: none; }
 }
 
 /* Reguli de cazare */
@@ -408,12 +467,17 @@ section[id] { scroll-margin-top: 90px; }
   margin: 0;
 
   dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--dim);
-    margin-bottom: 5px;
+    margin-bottom: 8px;
+
+    svg { flex: none; color: var(--smoke); }
   }
 
   dd { margin: 0; font-size: 14.5px; color: var(--bone); }
@@ -503,6 +567,22 @@ section[id] { scroll-margin-top: 90px; }
       line-height: 1.85;
       color: var(--bone);
       margin: 0 0 20px 0;
+    }
+
+    /* Capitolele: unul pentru fiecare fotografie din evantai; fără scena fixată stau unul sub altul */
+    .chapters {
+      display: grid;
+      gap: 22px;
+      margin-bottom: 26px;
+
+      h3 {
+        margin: 0 0 6px;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 400;
+        color: var(--birch);
+      }
+      p { margin: 0; }
     }
 
     /* Primul paragraf, puțin mai mare — intrarea în text */
@@ -609,14 +689,16 @@ section[id] { scroll-margin-top: 90px; }
   details[open]::details-content { block-size: auto; }
 
   p {
-    margin: 0 0 22px;
+    margin: 0 0 12px;
     max-width: 72ch;
     font-size: 15.5px;
     line-height: 1.75;
     color: var(--bone);
   }
-  /* Răspunsul urcă puțin când se deschide */
+  p:last-child { margin-bottom: 24px; }
+  /* Răspunsul urcă puțin când se deschide, paragraf după paragraf */
   details[open] p { animation: answer 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  details[open] p:nth-of-type(2) { animation-delay: 0.1s; }
 }
 @keyframes answer { from { opacity: 0; translate: 0 12px; } }
 @media (prefers-reduced-motion: reduce) {
@@ -696,62 +778,74 @@ section[id] { scroll-margin-top: 90px; }
   }
 }
 
-.map-panel {
-  margin: 0;
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.map-frame {
+.map-card {
   position: relative;
-  aspect-ratio: 16 / 9;
-  background: var(--surface-2);
+  min-height: 340px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--hairline-hi);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 28px 44px -26px rgba(0, 0, 0, 0.9);
 
-  iframe {
+  /* Linii de nivel și un drum, desenate o dată: doar decor, nu o hartă adevărată */
+  .map-art {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    border: 0;
-    display: block;
-    filter: invert(0.92) hue-rotate(180deg) saturate(0.5) contrast(0.92);
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.075);
+    stroke-width: 1;
+
+    path { vector-effect: non-scaling-stroke; }
+    .road { stroke: var(--ember-text); stroke-width: 1.5; stroke-dasharray: 5 6; opacity: 0.75; }
+    .pin-shadow { fill: rgba(0, 0, 0, 0.55); stroke: none; }
+    .pin { fill: var(--ember); stroke: none; }
+    .pin-dot { fill: var(--ink); stroke: none; }
   }
 }
 
-.map-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 18px 22px;
-  border-top: 1px solid var(--hairline);
+/* Eticheta lipită pe hartă: titlul, butonul spre traseu și unde se deschide */
+.map-info {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 270px;
+  padding: 18px 20px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline-hi);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 28px -16px rgba(0, 0, 0, 0.9);
 
-  .map-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  .map-title { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.2; color: var(--birch); }
+  .map-hint { margin: 0; font-size: 12.5px; color: var(--dim); }
 }
 
 .map-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  min-height: 44px;
+  padding: 0 18px;
   font-size: 14px;
   font-weight: 600;
   border-radius: var(--r-sm);
-  border: 1px solid var(--hairline-hi);
-  color: var(--bone);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  border: 1px solid var(--ember);
+  background: var(--ember);
+  color: var(--on-ember);
+  /* Buton care se apasă: lumina de sus, umbra scade când e împins */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 12px -6px rgba(0, 0, 0, 0.8);
+  transition: background-color 0.2s ease, translate 0.12s ease, box-shadow 0.12s ease;
 
-  &:hover { background: var(--surface-2); color: var(--birch); }
-
-  &.primary {
-    background: var(--ember);
-    border-color: var(--ember);
-    color: var(--on-ember);
-    &:hover { background: var(--ember-hi); border-color: var(--ember-hi); }
-  }
+  &:hover { background: var(--ember-hi); border-color: var(--ember-hi); }
+  &:active { translate: 0 1px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.8); }
+  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-btn { transition: none; }
 }
 
 /* =========================================================
@@ -871,9 +965,9 @@ footer {
 
   .amenity-row h3 { font-size: 19px; }
   .rules { padding: 22px 20px; }
-  .map-frame { aspect-ratio: 4 / 3; }
-  .map-buttons { width: 100%; }
-  .map-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+  .map-card { min-height: 320px; }
+  .map-info { inset: auto 14px 14px 14px; max-width: none; }
+  .map-btn { width: 100%; justify-content: center; }
 
   footer { padding-top: 44px; }
 }

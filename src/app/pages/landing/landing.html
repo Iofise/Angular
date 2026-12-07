@@ -63,7 +63,7 @@
       </div>
 
       <dl class="hero-facts">
-        <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ 'până la 3 persoane' | t }}</dd></div>
+        <div><dt>{{ 'Cazare' | t }}</dt><dd>{{ 'până la 4 persoane' | t }}</dd></div>
         <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
         <div><dt>{{ 'Preț / noapte' | t }}</dt><dd>{{ cabin.price | lei }}</dd></div>
       </dl>
@@ -136,8 +136,10 @@
               role="button">
 
               <div class="row-top">
+                <svg class="row-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path [attr.d]="group.icon"></path></svg>
                 <h3>{{ group.title | t }}</h3>
-                <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                <span class="row-count">{{ '{0} dotări' | t: group.items.length }}</span>
+                <svg class="row-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </div>
 
               @if (activeAmenity() === i) {
@@ -159,18 +161,29 @@
               [class.on]="activeAmenity() === i"
               loading="lazy" />
           }
+          <div class="visual-foot">
+            <a class="visual-link" routerLink="/galerie">
+              {{ 'Toate pozele' | t }}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </a>
+            <!-- Numele grupului deschis; doar decor, lista din stânga îl spune deja -->
+            <span class="visual-name" aria-hidden="true">{{ amenityGroups[activeAmenity()].title | t }}</span>
+          </div>
         </div>
 
       </div>
 
       <div class="rules">
         <dl class="rules-grid">
-          <div><dt>{{ 'Check-in' | t }}</dt><dd>{{ 'de la 15:00' | t }}</dd></div>
-          <div><dt>{{ 'Check-out' | t }}</dt><dd>{{ 'până la 11:00' | t }}</dd></div>
-          <div><dt>{{ 'Sejur minim' | t }}</dt><dd>{{ '2 nopți' | t }}</dd></div>
-          <div><dt>{{ 'Animale' | t }}</dt><dd>{{ 'acceptate, fără taxă' | t }}</dd></div>
-          <div><dt>{{ 'Fumat' | t }}</dt><dd>{{ 'doar în exterior' | t }}</dd></div>
-          <div><dt>{{ 'Anulare' | t }}</dt><dd>{{ 'gratuită până la confirmare' | t }}</dd></div>
+          @for (rule of rules; track rule.label) {
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path [attr.d]="rule.icon"></path></svg>
+                {{ rule.label | t }}
+              </dt>
+              <dd>{{ rule.value | t }}</dd>
+            </div>
+          }
         </dl>
       </div>
     </div>
@@ -209,6 +222,16 @@
               {{ 'Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.' | t }}
             </p>
 
+            <!-- Câte un capitol pentru fiecare fotografie din evantai; cu scena fixată se schimbă odată cu poza din față -->
+            <div class="chapters">
+              @for (chapter of aboutChapters; track chapter.title) {
+                <div class="chapter">
+                  <h3>{{ chapter.title | t }}</h3>
+                  <p>{{ chapter.text | t }}</p>
+                </div>
+              }
+            </div>
+
             <p class="more">
               {{ 'Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
             </p>
@@ -244,7 +267,9 @@
               {{ item.q | t }}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
-            <p>{{ item.a | t: depositPercent }}</p>
+            @for (paragraph of item.a; track $index) {
+              <p>{{ paragraph | t: depositPercent }}</p>
+            }
           </details>
         }
       </div>
@@ -291,28 +316,38 @@
           </div>
         </dl>
 
-        <figure class="map-panel">
-          <div class="map-frame">
-            <iframe
-              src="https://www.google.com/maps?q=Calea%20Z%C4%83noaga%2021%2C%20Bran&hl=ro&z=15&output=embed"
-              [title]="'Locația cabanelor pe hartă' | t"
-              loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"
-              allowfullscreen>
-            </iframe>
-          </div>
+        <!-- Fără hartă încorporată: un iframe Google Maps rulează un program întreg lângă pagină și greu derulezi lin lângă el. Doar traseul, într-un clic. -->
+        <div class="map-card">
+          <svg class="map-art" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <path d="M429 170C430 174 431 179 428 182C426 185 419 187 414 188C410 190 405 191 400 191C395 191 391 190 386 188C381 187 374 185 371 182C369 179 370 174 371 170C372 166 375 164 377 160C380 157 381 153 385 151C389 148 395 147 400 147C405 147 411 148 415 151C419 153 420 157 422 161C424 164 428 166 429 170Z"></path>
+            <path d="M468 170C470 177 465 189 459 195C452 201 438 204 428 207C419 210 410 212 400 213C390 214 380 212 369 210C358 207 341 204 337 197C333 190 341 178 343 170C346 162 346 156 350 149C354 141 358 131 366 127C375 122 389 123 400 123C411 123 424 124 432 129C440 134 439 144 445 151C451 158 465 163 468 170Z"></path>
+            <path d="M510 170C512 181 493 195 482 205C471 215 459 223 445 228C432 234 416 237 400 238C384 240 365 240 349 235C333 231 311 221 306 210C301 199 316 183 317 170C319 157 311 145 316 134C322 123 335 111 349 104C363 98 384 93 400 95C416 97 432 106 444 113C456 121 462 129 473 139C484 148 509 159 510 170Z"></path>
+            <path d="M558 170C557 186 526 203 510 217C494 231 482 244 464 251C445 259 424 261 400 264C376 267 342 277 322 269C303 262 289 237 283 220C277 203 285 187 284 170C283 153 267 131 275 117C283 102 309 90 330 81C351 72 379 60 400 63C421 65 438 87 457 96C477 106 501 107 518 120C535 132 559 154 558 170Z"></path>
+            <path d="M598 170C593 192 560 212 541 230C522 249 510 269 486 280C463 291 432 292 400 296C368 300 317 317 294 306C271 295 269 252 260 230C252 207 247 192 243 170C239 148 223 119 234 99C245 79 280 63 308 52C335 41 372 30 400 34C428 38 445 66 473 76C502 86 551 81 572 97C593 112 603 148 598 170Z"></path>
+            <path d="M634 170C625 200 603 225 581 248C560 270 535 287 505 304C474 322 439 346 400 351C361 357 295 358 269 339C242 320 259 265 243 237C226 209 180 197 171 170C161 143 168 105 185 78C203 52 241 23 277 12C312 1 364 6 400 13C436 19 453 41 493 51C533 60 614 49 637 69C661 88 643 140 634 170Z"></path>
+            <path d="M668 170C658 208 661 244 638 272C615 300 571 315 531 339C492 363 446 413 400 416C354 419 287 384 254 357C221 330 227 286 202 255C177 224 117 203 107 170C97 137 117 92 140 59C164 27 205 -16 248 -25C291 -34 352 -1 400 3C448 7 483 -7 533 -1C583 5 677 13 699 42C722 70 679 132 668 170Z"></path>
+            <path d="M710 170C699 214 698 252 674 287C650 323 612 349 566 383C521 418 453 500 400 496C347 492 294 397 251 361C207 326 177 313 139 282C101 250 32 212 20 170C8 128 35 67 68 28C101 -11 161 -56 216 -66C271 -76 337 -30 400 -32C463 -33 536 -86 593 -77C649 -68 720 -17 740 25C759 66 721 126 710 170Z"></path>
+            <path d="M122 268C121 272 118 276 115 279C112 282 108 285 103 286C99 288 92 290 88 289C84 288 80 283 77 279C75 276 74 272 74 268C74 264 74 259 76 256C78 252 84 249 88 248C93 247 98 250 103 251C107 252 112 253 116 256C119 259 122 264 122 268Z"></path>
+            <path d="M148 268C147 277 143 286 137 293C131 299 121 303 111 307C101 311 86 319 77 316C68 314 62 300 56 292C51 284 44 277 44 268C43 259 46 248 51 241C57 234 69 225 79 223C88 222 100 229 110 232C121 235 135 234 142 240C148 246 149 259 148 268Z"></path>
+            <path d="M180 268C178 282 172 297 162 308C153 319 138 328 122 334C106 340 80 350 66 345C52 340 47 316 38 303C29 290 12 281 10 268C8 255 17 238 27 226C37 215 54 201 69 199C84 197 100 209 118 213C135 217 161 213 172 222C182 231 181 254 180 268Z"></path>
+            <path d="M206 268C202 288 197 306 185 322C172 337 154 354 133 362C111 370 76 376 57 368C38 360 31 332 17 316C3 299 -22 286 -25 268C-28 250 -16 224 -1 209C13 194 39 181 61 177C82 174 103 183 128 187C152 191 194 187 207 201C220 215 209 248 206 268Z"></path>
+            <path class="road" d="M-20 330C120 318 190 300 262 262C320 232 360 214 400 188"></path>
+            <ellipse class="pin-shadow" cx="400" cy="190" rx="16" ry="5"></ellipse>
+            <path class="pin" d="M400 190c-16-17-26-30-26-45a26 26 0 0 1 52 0c0 15-10 28-26 45z"></path>
+            <circle class="pin-dot" cx="400" cy="145" r="9"></circle>
+          </svg>
 
-          <figcaption class="map-actions">
-            <div class="map-buttons">
-              <a class="map-btn primary"
-                 [href]="'https://www.google.com/maps/dir/?api=1&destination=' + contact.mapQuery"
-                 target="_blank" rel="noopener noreferrer">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
-                {{ 'Deschide traseul' | t }}
-              </a>
-            </div>
-          </figcaption>
-        </figure>
+          <div class="map-info">
+            <p class="map-title">{{ 'Hai la Munte, Bran' | t }}</p>
+            <a class="map-btn"
+               [href]="'https://www.google.com/maps/dir/?api=1&destination=' + contact.mapQuery"
+               target="_blank" rel="noopener noreferrer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+              {{ 'Deschide traseul' | t }}
+            </a>
+            <p class="map-hint">{{ 'Se deschide în Google Maps.' | t }}</p>
+          </div>
+        </div>
 
       </div>
     </div>
