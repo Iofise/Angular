@@ -147,15 +147,7 @@ section[id] { scroll-margin-top: 90px; }
     font-size: clamp(32px, 5.2vw, 56px);
     font-weight: 400;
     color: var(--birch);
-    margin: 0 0 18px 0;
-  }
-
-  .hero-lead {
-    font-size: 17px;
-    line-height: 1.7;
-    color: var(--bone);
-    margin: 0 0 30px 0;
-    max-width: 460px;
+    margin: 0 0 28px 0;
   }
 
   .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -209,10 +201,6 @@ section[id] { scroll-margin-top: 90px; }
 }
 
 .section-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px;
-  align-items: end;
   padding-bottom: 26px;
   margin-bottom: 44px;
   border-bottom: 1px solid var(--hairline);
@@ -223,15 +211,6 @@ section[id] { scroll-margin-top: 90px; }
     letter-spacing: -0.025em;
     line-height: 1.05;
     margin: 0;
-  }
-
-  .section-head-right {
-    font-size: 15.5px;
-    line-height: 1.75;
-    color: var(--smoke);
-    margin: 0;
-    max-width: 440px;
-    justify-self: end;
   }
 }
 
@@ -248,7 +227,11 @@ section[id] { scroll-margin-top: 90px; }
    5. DOTĂRI INTERACTIVE
    Imaginea se supune înălțimii listei — nu invers.
    ========================================================= */
-.amenities-section,
+.amenities-section {
+  padding: 90px 0;
+  border-top: 1px solid var(--hairline-soft);
+}
+
 .amenities-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
@@ -362,16 +345,6 @@ section[id] { scroll-margin-top: 90px; }
     background: linear-gradient(to top, rgba(10, 8, 7, 0.6), transparent 38%);
     pointer-events: none;
   }
-}
-
-.visual-tag {
-  position: absolute;
-  left: 20px;
-  bottom: 18px;
-  z-index: 1;
-  font-family: var(--font-display);
-  font-size: 19px;
-  color: var(--birch);
 }
 
 /* Reguli de cazare */
@@ -581,11 +554,10 @@ $fan-ease: cubic-bezier(0.45, 0, 0.55, 1);
   align-content: start;
 }
 
-/* Rețelele sociale: iconuri de contur, discrete, 44px fiecare; marginea negativă aliniază primul glif cu textul de deasupra */
+/* Rețelele sociale: iconuri de contur, discrete, 44px fiecare */
 .social {
   display: flex;
   gap: 2px;
-  margin-left: -11px;
 
   a {
     display: inline-grid;
@@ -601,15 +573,21 @@ $fan-ease: cubic-bezier(0.45, 0, 0.55, 1);
   }
 }
 
+/* Un icon în locul etichetei, pe rândul întâi al textului; numele rămâne pentru cititoarele de ecran */
 .contact-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 14px;
+
   dt {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    height: 26px;
+    color: var(--smoke);
   }
+
+  /* Pe tot rândul; marginea negativă aduce primul glif sub iconurile de deasupra (bate margin: 0 de la dd) */
+  .social { grid-column: 1 / -1; margin-left: -11px; }
 
   dd {
     margin: 0;
@@ -763,13 +741,6 @@ footer {
   .about-section .about-layout { grid-template-columns: 1fr; gap: 28px; }
   /* Pe telefon evantaiul stă deasupra textului, cât lățimea ecranului permite */
   .about-section .about-fan { max-width: 420px; margin-inline: auto; width: 100%; }
-
-  .section-head {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    align-items: start;
-    .section-head-right { justify-self: start; }
-  }
 }
 
 @media (max-width: 768px) {
@@ -804,10 +775,8 @@ footer {
   .amenity-row h3 { font-size: 19px; }
   .rules { padding: 22px 20px; }
   .map-frame { aspect-ratio: 4 / 3; }
-  .map-actions { flex-direction: column; align-items: flex-start; }
   .map-buttons { width: 100%; }
-  /* Fără rupere în interiorul butonului: dacă nu încap alături, trec unul sub altul */
-  .map-btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; min-height: 44px; }
+  .map-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
 
   footer { padding-top: 44px; }
 }

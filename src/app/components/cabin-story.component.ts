@@ -60,7 +60,6 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
         @for (s of steps; track s.title; let i = $index) {
           <li [class.on]="step() === i">
             <h2>{{ s.title | t }}</h2>
-            <p>{{ s.text | t }}</p>
           </li>
         }
       </ol>
@@ -176,16 +175,8 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
         font-size: clamp(28px, 4vw, 44px);
         font-weight: 400;
         color: var(--birch);
-        margin: 0 0 12px;
-        text-wrap: balance;
-      }
-
-      p {
-        font-size: 17px;
-        line-height: 1.65;
-        color: var(--bone);
         margin: 0;
-        max-width: 440px;
+        text-wrap: balance;
       }
     }
 
@@ -235,7 +226,6 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 
 
         li { position: static; max-width: none; opacity: 1; transform: none; transition: none; }
         h2 { font-size: 22px; }
-        p { font-size: 15px; }
       }
     }
     :host(.static) { @include still; }
@@ -249,22 +239,10 @@ export class CabinStoryComponent {
 
   /** O legendă pentru fiecare oprire de pe drum, de la CUES[k] până la următoarea. */
   readonly steps = [
-    {
-      title: 'O grădină pentru trei cabane',
-      text: 'Poteca pavată trece prin grădină până la ușa ta. Fiecare cabană are balconul ei spre grădină, iar parcarea e gratuită.',
-    },
-    {
-      title: 'Intri singur, la ora ta',
-      text: 'Primești codul de acces cu o zi înainte. Nu te așteaptă nimeni la recepție, pentru că nu există una.',
-    },
-    {
-      title: 'Sticlă pe toată înălțimea',
-      text: 'Fațada dinspre vale e numai sticlă, așa că pădurea rămâne în cameră și după apus.',
-    },
-    {
-      title: 'Dormitorul de sub acoperiș',
-      text: 'Patul stă sub fereastra triunghiulară, așa că dimineața te trezești cu pădurea în față.',
-    },
+    { title: 'O grădină pentru trei cabane' },
+    { title: 'Intri singur, la ora ta' },
+    { title: 'Sticlă pe toată înălțimea' },
+    { title: 'Dormitorul de sub acoperiș' },
   ].map((s, k) => ({ ...s, from: CUES[k], to: CUES[k + 1] ?? 1.01 }));
 
   readonly step = signal(-1);

@@ -14,9 +14,11 @@ export interface ViewerPhoto {
  * clic rapid pe săgeată ar porni de la ea și n-ar mai avansa.
  */
 export function settledIndex(el: HTMLElement | undefined): number | null {
-  if (!el?.clientWidth) return null;
-  const index = Math.round(el.scrollLeft / el.clientWidth);
-  return Math.abs(el.scrollLeft - index * el.clientWidth) < 2 ? index : null;
+  // Lățimea exactă, cu zecimale: clientWidth e rotunjit și, înmulțit cu 10+ poze, iese cu câțiva pixeli pe lângă
+  const width = el?.getBoundingClientRect().width;
+  if (!el || !width) return null;
+  const index = Math.round(el.scrollLeft / width);
+  return Math.abs(el.scrollLeft - index * width) < 2 ? index : null;
 }
 
 /** Fotografiile pe tot ecranul: swipe pe telefon, săgeți sau tastele ← → pe calculator, Esc închide. */

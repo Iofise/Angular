@@ -1,12 +1,18 @@
 import {
   Component, Input, Output, EventEmitter, ViewChild, ElementRef,
-  signal, computed, ChangeDetectionStrategy
+  signal, computed, afterNextRender, ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CardPhoto, PHOTO_COUNT } from '../data/gallery';
 import { EuroPipe, LeiPipe } from '../pipes/lei.pipe';
 import { TPipe } from '../i18n/i18n';
 import { settledIndex } from './photo-viewer.component';
+
+/**
+ * Poza la care a rămas cardul: după galerie („Înapoi” sau săgeata spre cabane) cardul revine la ea, nu la prima.
+ * shortcut: ține doar cât e deschisă pagina (la reîncărcare pornește de la prima), ceea ce ajunge pentru drumul card → galerie → înapoi.
+ */
+let lastIndex = 0;
 
 @Component({
   selector: 'app-cabin-card',
@@ -28,9 +34,9 @@ import { settledIndex } from './photo-viewer.component';
             }
           </div>
 
-          <a class="all" routerLink="/galerie">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
-            {{ 'Toate cele {0} de fotografii' | t: total }}
+          @let all = 'Toate cele {0} de fotografii' | t: total;
+          <a class="all" routerLink="/galerie" [attr.aria-label]="all" [attr.title]="all">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
           </a>
 
           @if (photos.length > 1) {
@@ -121,7 +127,7 @@ import { settledIndex } from './photo-viewer.component';
       user-select: none;
     }
 
-    /* Ca „Arată toate fotografiile” de pe platformele de cazare: jos în dreapta, peste poză */
+    /* Toate pozele: doar iconul, jos în dreapta, peste poză (numele îl citesc cititoarele de ecran și apare la hover) */
     .all {
       position: absolute;
       right: 12px;
@@ -129,15 +135,13 @@ import { settledIndex } from './photo-viewer.component';
       z-index: 3;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-height: 36px;
-      padding: 0 14px;
-      border-radius: var(--r-sm, 6px);
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
       background: rgba(7, 6, 6, 0.72);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      font-size: 13px;
-      font-weight: 600;
       color: var(--birch, #F6F2EC);
       transition: background-color 0.2s ease;
     }
@@ -204,7 +208,7 @@ import { settledIndex } from './photo-viewer.component';
 
     /* Pe ecran tactil nu există hover: săgețile se văd mereu, mari cât un deget, iar cardul nu „sare" după atingere */
     @media (pointer: coarse) {
-      .all { min-height: 44px; }
+      .all { width: 44px; height: 44px; }
       .nav { width: 44px; height: 44px; opacity: 1; }
       .card-cta { min-height: 44px; }
     }
@@ -324,6 +328,16 @@ export class CabinCardComponent {
 
   readonly total = PHOTO_COUNT;
   active = signal(0);
+
+  constructor() {
+    afterNextRender(() => {
+      const el = this.strip?.nativeElement;
+      if (!el || !lastIndex) return;
+      el.scrollLeft = lastIndex * el.getBoundingClientRect().width;
+      this.active.set(lastIndex);
+      this.revealRoom();
+    });
+  }
   /** Încăperea pozei din față. */
   readonly room = computed(() => this.photos[this.active()]?.roomId);
 
@@ -337,8 +351,11 @@ export class CabinCardComponent {
     if (!el) return;
 
     const clamped = Math.max(0, Math.min(index, this.photos.length - 1));
-    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' });
+    // Un pas cu săgeata alunecă; saltul la altă încăpere e direct, fără să treacă prin toate pozele dintre ele
+    const behavior = Math.abs(clamped - this.active()) > 1 ? 'auto' : 'smooth';
+    el.scrollTo({ left: clamped * el.getBoundingClientRect().width, behavior });
     this.active.set(clamped);
+    lastIndex = clamped;
     this.revealRoom();
   }
 
@@ -347,6 +364,7 @@ export class CabinCardComponent {
     const index = settledIndex(this.strip?.nativeElement);
     if (index !== null && index !== this.active()) {
       this.active.set(index);
+      lastIndex = index;
       this.revealRoom();
     }
   }

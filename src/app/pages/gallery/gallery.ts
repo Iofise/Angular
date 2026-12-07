@@ -3,7 +3,7 @@ import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { PhotoGalleryComponent } from '../../components/photo-gallery.component';
-import { GALLERY, PHOTO_COUNT } from '../../data/gallery';
+import { GALLERY } from '../../data/gallery';
 import { TPipe } from '../../i18n/i18n';
 
 /**
@@ -17,9 +17,9 @@ import { TPipe } from '../../i18n/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="bar">
-      <a class="back" routerLink="/landing" fragment="preturi">
+      @let back = 'Cabanele' | t;
+      <a class="back" routerLink="/landing" fragment="preturi" [attr.aria-label]="back" [attr.title]="back">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-        {{ 'Cabanele' | t }}
       </a>
       <a class="logo" routerLink="/landing"><img src="/images/hlm-logo.svg" alt="Hai la Munte" width="47" height="36" /></a>
       <a nz-button nzType="primary" class="cta" routerLink="/landing" fragment="perioada">{{ 'Rezervă' | t }}</a>
@@ -27,7 +27,6 @@ import { TPipe } from '../../i18n/i18n';
 
     <main class="page">
       <h1>{{ 'Galerie foto' | t }}</h1>
-      <p class="intro">{{ 'Toate cele {0} de fotografii, pe încăperi. Apasă pe oricare ca s-o vezi pe tot ecranul.' | t: count }}</p>
 
       <!-- Încăperile dintr-o privire: un clic sare la pozele ei -->
       <nav class="rooms" [attr.aria-label]="'Încăperi' | t">
@@ -63,11 +62,11 @@ import { TPipe } from '../../i18n/i18n';
 
     .back {
       justify-self: start;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 44px;
-      font-size: 15px;
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-left: -12px;
       color: var(--bone);
       transition: color 0.2s ease;
       &:hover { color: var(--ember-text); }
@@ -90,8 +89,6 @@ import { TPipe } from '../../i18n/i18n';
       letter-spacing: -0.02em;
       color: var(--birch);
     }
-
-    .intro { margin: 14px 0 0; max-width: 56ch; font-size: 16px; line-height: 1.6; color: var(--smoke); }
 
     .rooms {
       display: grid;
@@ -155,7 +152,6 @@ import { TPipe } from '../../i18n/i18n';
 export class Gallery {
   private readonly doc = inject(DOCUMENT);
   protected readonly rooms = GALLERY;
-  protected readonly count = PHOTO_COUNT;
 
   protected jump(id: string): void {
     this.doc.getElementById(id)?.scrollIntoView({ block: 'start' });

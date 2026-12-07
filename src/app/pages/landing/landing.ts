@@ -185,6 +185,7 @@ export class Landing {
       items: [
         'Internet Starlink',
         'Self check-in cu cod propriu',
+        'Curățenia, inclusă în preț',
         'Încălzire în pardoseală',
         'Stație de încărcare electrică'
       ]
@@ -195,6 +196,7 @@ export class Landing {
       items: [
         'Pârtia Bran-Zănoaga, aproape de cabane',
         'Castelul Bran – 3 km',
+        'Drum asfaltat până aproape de poartă',
         'Cetatea Râșnov – 15 km',
         'Magazin și restaurant – 2 km'
       ]
