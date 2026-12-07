@@ -47,7 +47,7 @@ interface AmenityGroup {
     EuroPipe
   ],
   templateUrl: './landing.html',
-  styleUrl: './landing.scss',
+  styleUrls: ['./landing.scss', './landing.motion.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Landing {

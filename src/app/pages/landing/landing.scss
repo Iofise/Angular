@@ -2,6 +2,8 @@
    LANDING — src/app/pages/landing/landing.scss
    ========================================================= */
 
+@use './motion-kit' as *;
+
 :host { display: block; }
 
 .landing-page {
@@ -9,6 +11,8 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  /* Elementele care intră din lateral la derulare nu lărgesc pagina; clip (nu hidden), ca scena fixată din „Despre” să rămână lipicioasă */
+  overflow-x: clip;
 }
 
 section[id] { scroll-margin-top: 90px; }
@@ -201,6 +205,7 @@ section[id] { scroll-margin-top: 90px; }
 }
 
 .section-head {
+  position: relative;
   padding-bottom: 26px;
   margin-bottom: 44px;
   border-bottom: 1px solid var(--hairline);
@@ -210,8 +215,12 @@ section[id] { scroll-margin-top: 90px; }
     font-weight: 400;
     letter-spacing: -0.025em;
     line-height: 1.05;
-    margin: 0;
+    /* Masca pentru titlul care urcă la derulare; marginile negative dau loc accentelor și cozilor literelor, fără să mute nimic */
+    overflow: hidden;
+    padding: 0.14em 0 0.1em;
+    margin: -0.14em 0 -0.1em;
   }
+  h2 span { display: inline-block; }
 }
 
 /* =========================================================
@@ -225,11 +234,6 @@ section[id] { scroll-margin-top: 90px; }
 
 /* Titlul secțiunii: sub linie, creasta munților se termină într-o cabană A-frame */
 .cabins-head {
-  position: relative;
-
-  h2 { overflow: hidden; padding-bottom: 0.06em; }
-  h2 span { display: inline-block; }
-
   .ridge {
     position: absolute;
     right: 0;
@@ -249,39 +253,7 @@ section[id] { scroll-margin-top: 90px; }
   .cabins-head .ridge { display: none; }
 }
 
-/* La derulare (doar cu suport, fără mișcare redusă și nu pe telefon): titlul urcă din mască, creasta se desenează,
-   calendarul se ridică din plan înclinat. Doar transformări și linie desenată, fără estompări. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
-    .cabins-head {
-      view-timeline: --head block;
-
-      h2 span {
-        // `animation` nu stă prima în regulă: vezi nota din cabin-card (Angular ratează numele cheii după minificare)
-        --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-        animation: lift var(--ease) backwards;
-        animation-timeline: --head;
-        animation-range: entry 10% entry 90%;
-      }
-      .ridge path {
-        stroke-dasharray: 1;
-        animation: draw linear both;
-        animation-timeline: --head;
-        animation-range: entry 30% cover 40%;
-      }
-    }
-
-    .stay-picker {
-      transform-origin: 50% 0;
-      animation: tilt-up cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 55%;
-    }
-  }
-}
-@keyframes lift { from { translate: 0 110%; } }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes tilt-up { from { transform: perspective(1000px) rotateX(10deg) translateY(48px) scale(0.97); } }
+@keyframes slide-x { from { opacity: 0; translate: -10px 0; } }
 
 /* =========================================================
    5. DOTĂRI INTERACTIVE
@@ -356,6 +328,9 @@ section[id] { scroll-margin-top: 90px; }
     font-size: 14.5px;
     line-height: 22px;
     color: var(--bone);
+    /* Când se deschide un grup, rândurile intră pe rând */
+    animation: slide-x 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--n, 0) * 40ms);
 
     &::before {
       content: '';
@@ -374,6 +349,10 @@ section[id] { scroll-margin-top: 90px; }
 /* Cu mouse-ul, grupul deschis ține loc cât cel mai lung: rândurile nu mai sar când se schimbă grupul */
 @media (hover: hover) {
   .row-items { min-height: calc(var(--rows) * 34px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-items li { animation: none; }
 }
 
 @keyframes unfold {
@@ -466,9 +445,6 @@ section[id] { scroll-margin-top: 90px; }
    6. DESPRE NOI
    ========================================================= */
 /* Cele trei locuri din evantaiul de la „De ce arată locul așa” */
-@mixin fan-front { transform: none; z-index: 3; filter: brightness(1); }
-@mixin fan-right { transform: translateX(30%) rotate(7deg) scale(0.86); z-index: 1; filter: brightness(0.7); }
-@mixin fan-left  { transform: translateX(-30%) rotate(-7deg) scale(0.86); z-index: 2; filter: brightness(0.7); }
 
 .about-section {
   padding: 90px 0;
@@ -480,6 +456,21 @@ section[id] { scroll-margin-top: 90px; }
     gap: 64px;
     align-items: center;
   }
+
+  .about-visual { display: grid; gap: 18px; align-content: center; }
+
+  /* Legendele pozelor: fără mișcare stau una sub alta; cu scena fixată se schimbă pe rând, ca legendele filmului de la început */
+  .fan-captions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--smoke);
+  }
+  .fan-progress { display: none; }
 
   /* Trei fotografii în evantai: una în față, două înclinate în spatele ei, toate la vedere.
      Locurile de pornire de aici sunt și starea fără animație (browsere mai vechi, mișcare redusă). */
@@ -530,6 +521,40 @@ section[id] { scroll-margin-top: 90px; }
   padding: 90px 0;
   border-top: 1px solid var(--hairline-soft);
 }
+/* Coloana din stânga: ce faci dacă răspunsul nu e aici. Rămâne la vedere cât derulezi lista. */
+.faq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+.faq-help {
+  position: sticky;
+  top: 120px;
+
+  p { margin: 0 0 14px; max-width: 30ch; font-size: 15px; line-height: 1.7; color: var(--smoke); }
+  .faq-help-title { font-family: var(--font-display); font-size: 24px; line-height: 1.25; color: var(--birch); }
+}
+.faq-link {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--bone);
+  cursor: pointer;
+  transition: color 0.2s ease;
+
+  svg { transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  &:hover { color: var(--ember-text); svg { translate: 5px 0; } }
+  &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 4px; border-radius: 4px; }
+}
+
 /* Lista ține toată lățimea titlului de deasupra: săgețile se aliniază cu marginea lui dreaptă, fără gol în dreapta */
 .faq {
   interpolate-size: allow-keywords;
@@ -537,6 +562,8 @@ section[id] { scroll-margin-top: 90px; }
   details { border-bottom: 1px solid var(--hairline); }
 
   summary {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -549,6 +576,21 @@ section[id] { scroll-margin-top: 90px; }
     font-size: 19px;
     color: var(--birch);
 
+    /* Un fond fin se întinde de la stânga sub rândul peste care e cursorul sau care e deschis */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 4px -14px;
+      z-index: -1;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      transform-origin: 0 50%;
+      scale: 0.96 1;
+      opacity: 0;
+      transition: scale 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    &:hover::before { scale: 1 1; opacity: 1; }
+
     &::-webkit-details-marker { display: none; }
     &:hover svg { color: var(--birch); }
     &:focus-visible { outline: 2px solid var(--ember-text); outline-offset: 4px; border-radius: 4px; }
@@ -556,6 +598,7 @@ section[id] { scroll-margin-top: 90px; }
     svg { flex: none; color: var(--smoke); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s; }
   }
   details[open] summary svg { transform: rotate(180deg); }
+  details[open] summary::before { scale: 1 1; opacity: 1; }
 
   /* Unde browserul știe, răspunsul se deschide lin; altfel apare direct */
   details::details-content {
@@ -572,31 +615,14 @@ section[id] { scroll-margin-top: 90px; }
     line-height: 1.75;
     color: var(--bone);
   }
+  /* Răspunsul urcă puțin când se deschide */
+  details[open] p { animation: answer 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 }
+@keyframes answer { from { opacity: 0; translate: 0 12px; } }
 @media (prefers-reduced-motion: reduce) {
-  .faq details::details-content, .faq summary svg { transition: none; }
+  .faq details::details-content, .faq summary svg, .faq summary::before, .faq-link svg { transition: none; }
+  .faq details[open] p { animation: none; }
 }
-
-/* Despre: evantaiul se rotește cu derularea, în ambele sensuri. Fiecare fotografie trece pe rând în față:
-   față → stânga → dreapta, pe rând pentru fiecare; între schimbări, câte o pauză în care evantaiul stă pe loc.
-   Cronologia e trecerea evantaiului prin ecran, la orice lățime. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .about-section {
-      /* Cronologia e trecerea evantaiului prin ecran: schimbările încep când a intrat cam tot și se termină
-         înainte să iasă prea mult, ca fiecare să aibă loc de derulare și pe un ecran scund */
-      .about-fan { view-timeline: --about block; }
-      .fan-card { animation: linear both; animation-timeline: --about; animation-range: entry 70% exit 30%; }
-      .fan-card:nth-child(1) { animation-name: fan-a; }
-      .fan-card:nth-child(2) { animation-name: fan-b; }
-      .fan-card:nth-child(3) { animation-name: fan-c; }
-    }
-  }
-}
-$fan-ease: cubic-bezier(0.45, 0, 0.55, 1);
-@keyframes fan-a { 0%, 12% { @include fan-front; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-left; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-right; } }
-@keyframes fan-b { 0%, 12% { @include fan-right; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-front; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-left; } }
-@keyframes fan-c { 0%, 12% { @include fan-left; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-right; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-front; } }
 
 /* =========================================================
    7. CONTACT & HARTĂ
@@ -801,6 +827,11 @@ footer {
 
   .contact-layout { grid-template-columns: 1fr; }
   .contact-details { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .faq-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .faq-help { position: static; order: 2; }
 }
 
 @media (max-width: 900px) {

@@ -1,0 +1,204 @@
+/* =========================================================
+   LANDING, MIȘCAREA LA DERULARE — src/app/pages/landing/landing.motion.scss
+   Tot ce se mișcă odată cu derularea, doar cu suport pentru cronologii de derulare, fără mișcare redusă
+   (și, unde scrie, doar pe ecran lat). Stă separat de landing.scss: o foaie de stil de componentă are limită de 20 kB,
+   iar o animație trebuie să stea în aceeași foaie cu @keyframes-urile ei, ca Angular să le potrivească numele.
+   ========================================================= */
+@use './motion-kit' as *;
+
+/* La derulare (doar cu suport, fără mișcare redusă și nu pe telefon): fiecare titlu urcă din mască și își trage linia de sub el,
+   creasta se desenează, calendarul se ridică din plan înclinat. Doar transformări și linie desenată, fără estompări. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+    .section-head {
+      view-timeline: --head block;
+      border-bottom-color: transparent;
+
+      h2 span { @include scrub(lift, --head, cover 12% cover 42%); }
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 -1px 0;
+        height: 1px;
+        background: var(--hairline);
+        transform-origin: 0 50%;
+        @include scrub(sweep, --head, cover 18% cover 55%, linear);
+      }
+    }
+    .cabins-head .ridge path {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: --head;
+      animation-range: cover 25% cover 65%;
+    }
+
+    .stay-picker {
+      transform-origin: 50% 0;
+      animation: tilt-up cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+@keyframes lift { from { translate: 0 110%; } }
+@keyframes sweep { from { scale: 0 1; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tilt-up { from { transform: perspective(1000px) rotateX(16deg) translateY(84px) scale(0.94); } }
+/* Cadrul se deschide din crestătură, ca cardul cabanei */
+@keyframes open-frame {
+  from { clip-path: inset(14% 12% round 56px); scale: 0.92; translate: 0 48px; }
+  to { clip-path: inset(0 round var(--r-lg)); scale: 1; translate: 0 0; }
+}
+@keyframes glide { from { translate: 0 -7%; } to { translate: 0 7%; } }
+@keyframes deal-in { from { translate: 0 44px; scale: 0.92; rotate: 2deg; } }
+@keyframes slide-r { from { translate: 48px 0; } }
+@keyframes slide-l { from { translate: -40px 0; } }
+
+/* La derulare: fotografia dotărilor se deschide din crestătură și alunecă în ramă, regulile se așază pe rând */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+    .amenity-visual {
+      view-timeline: --vis block;
+      @include scrub(open-frame, --vis, entry 8% entry 100%, cubic-bezier(0.3, 0, 0.2, 1));
+
+      img {
+        scale: 1.16;
+        animation: glide linear both;
+        animation-timeline: --vis;
+        animation-range: cover 0% cover 100%;
+      }
+    }
+
+    .rules {
+      view-timeline: --rules block;
+      transform-origin: 50% 0;
+      @include scrub(tilt-up, --rules, entry 0% entry 70%);
+    }
+    .rules-grid > div { @include scrub(deal-in, --rules, entry calc(35% + var(--i) * 7%) entry calc(75% + var(--i) * 5%)); }
+    @for $i from 1 through 6 {
+      .rules-grid > div:nth-child(#{$i}) { --i: #{$i - 1}; }
+    }
+  }
+}
+
+/* Rândurile intră din dreapta pe măsură ce ajung în ecran, fiecare după poziția ei; coloana de ajutor din stânga */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+    .faq details { @include scrub(slide-r, view(), cover 8% cover 38%); }
+    .faq-help { @include scrub(slide-l, view(), entry 10% entry 100%); }
+  }
+}
+
+/* Despre: evantaiul se rotește cu derularea, în ambele sensuri. Fiecare fotografie trece pe rând în față:
+   față → stânga → dreapta, pe rând pentru fiecare; între schimbări, câte o pauză în care evantaiul stă pe loc.
+   Cronologia e trecerea evantaiului prin ecran, la orice lățime. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .about-section {
+      /* Cronologia e trecerea evantaiului prin ecran: schimbările încep când a intrat cam tot și se termină
+         înainte să iasă prea mult, ca fiecare să aibă loc de derulare și pe un ecran scund */
+      .about-fan { view-timeline: --about block; }
+      /* Cu animation-name în loc de animation, build-ul minifică și numele cheii rămâne fără prefix (evantaiul nu se mișca în producție):
+         de aceea shorthand-ul, prin mixin-ul scrub */
+      .fan-card:nth-child(1) { @include scrub(fan-a, --about, entry 70% exit 30%, linear, both); }
+      .fan-card:nth-child(2) { @include scrub(fan-b, --about, entry 70% exit 30%, linear, both); }
+      .fan-card:nth-child(3) { @include scrub(fan-c, --about, entry 70% exit 30%, linear, both); }
+    }
+  }
+}
+
+/* Pe desktop, scena „De ce arată locul așa” rămâne fixată cât timp derulezi (secțiunea e mai înaltă decât ecranul):
+   fotografiile își schimbă locurile, legenda se schimbă odată cu ele, linia de jos arată cât a trecut, al doilea paragraf se desface.
+   Pe ecran scund sau îngust, fără suport sau cu mișcare redusă rămâne varianta de mai sus, fără scenă fixată. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 901px) and (min-height: 720px) {
+    .about-section {
+      padding: 0;
+      height: 240vh;
+      view-timeline: --stage block;
+
+      .about-stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        box-sizing: border-box;
+        padding-top: 64px;
+        display: flex;
+        align-items: center;
+      }
+      .about-stage .container { width: 100%; }
+      .section-head { margin-bottom: 24px; }
+      /* Titlul e în scena fixată: cronologia lui proprie ar rula pe toată înălțimea secțiunii, deci îl legăm de intrarea secțiunii */
+      .section-head h2 span { animation-timeline: --stage; animation-range: cover 6% cover 26%; }
+      .section-head::after { animation-timeline: --stage; animation-range: cover 12% cover 29%; }
+
+      .fan-card { width: 58%; }
+      .fan-card:nth-child(n) {
+        animation-timeline: --stage;
+        animation-range: contain 6% contain 94%;
+      }
+
+      .fan-captions { height: 1.7em; overflow: hidden; gap: 0; }
+      .fan-captions li {
+        grid-area: 1 / 1;
+        &:nth-child(1) { @include scrub(cap-a, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+        &:nth-child(2) { @include scrub(cap-b, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+        &:nth-child(3) { @include scrub(cap-c, --stage, contain 6% contain 94%, cubic-bezier(0.45, 0, 0.55, 1), both); }
+      }
+
+      .fan-progress {
+        display: block;
+        height: 2px;
+        background: var(--hairline-hi);
+        overflow: hidden;
+        i {
+          display: block;
+          height: 100%;
+          background: var(--ember);
+          transform-origin: 0 50%;
+          @include scrub(fill, --stage, contain 0% contain 100%, linear, both);
+        }
+      }
+
+      .about-text .more { @include scrub(wipe, --stage, contain 8% contain 30%, cubic-bezier(0.2, 0.7, 0.2, 1), both); }
+    }
+  }
+}
+@keyframes cap-a { 0%, 20% { translate: 0 0; } 32%, 100% { translate: 0 -130%; } }
+@keyframes cap-b { 0%, 20% { translate: 0 130%; } 32%, 68% { translate: 0 0; } 80%, 100% { translate: 0 -130%; } }
+@keyframes cap-c { 0%, 68% { translate: 0 130%; } 80%, 100% { translate: 0 0; } }
+@keyframes fill { from { scale: 0 1; } }
+@keyframes wipe { from { clip-path: inset(0 0 100% 0); translate: 0 28px; } to { clip-path: inset(0); translate: 0 0; } }
+@keyframes fan-a { 0%, 12% { @include fan-front; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-left; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-right; } }
+@keyframes fan-b { 0%, 12% { @include fan-right; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-front; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-left; } }
+@keyframes fan-c { 0%, 12% { @include fan-left; animation-timing-function: $fan-ease; } 42%, 58% { @include fan-right; animation-timing-function: $fan-ease; } 88%, 100% { @include fan-front; } }
+
+/* Contact: rândurile intră pe rând, iconurile își desenează conturul, harta se deschide ca fotografia dotărilor.
+   Subsolul e ultimul pe pagină: folosește doar intrarea, care se termină oricât de jos ajunge derularea. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+    .contact-item {
+      view-timeline: --ci block;
+      @include scrub(slide-r, view(), cover 6% cover 36%);
+
+      dt svg :is(path, circle, rect) {
+        stroke-dasharray: 1;
+        animation: draw linear both;
+        animation-timeline: --ci;
+        animation-range: cover 12% cover 46%;
+      }
+    }
+    .map-panel { @include scrub(open-frame, view(), entry 5% entry 100%, cubic-bezier(0.3, 0, 0.2, 1)); }
+
+    footer {
+      view-timeline: --foot block;
+
+      .footer-brand { display: inline-block; @include scrub(slide-l, --foot, entry 10% entry 80%); }
+      .footer-nav button { @include scrub(deal-in, --foot, entry calc(20% + var(--i) * 8%) entry calc(75% + var(--i) * 5%)); }
+      @for $i from 1 through 5 {
+        .footer-nav button:nth-child(#{$i}) { --i: #{$i - 1}; }
+      }
+    }
+  }
+}

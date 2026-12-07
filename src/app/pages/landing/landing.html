@@ -116,7 +116,7 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>{{ 'Dotări și facilități' | t }}</h2>
+          <h2><span>{{ 'Dotări și facilități' | t }}</span></h2>
         </div>
       </div>
 
@@ -142,8 +142,8 @@
 
               @if (activeAmenity() === i) {
                 <ul class="row-items">
-                  @for (item of group.items; track item) {
-                    <li>{{ item | t }}</li>
+                  @for (item of group.items; track item; let n = $index) {
+                    <li [style.--n]="n">{{ item | t }}</li>
                   }
                 </ul>
               }
@@ -178,30 +178,41 @@
 
   <!-- ================= DESPRE ================= -->
   <section id="despre" class="about-section">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head-left">
-          <h2>{{ 'De ce arată locul așa' | t }}</h2>
-        </div>
-      </div>
-
-      <div class="about-layout">
-        <!-- Trei fotografii în evantai; la derulare își schimbă locurile și fiecare ajunge pe rând în față -->
-        <div class="about-fan">
-          @for (photo of aboutPhotos; track photo.src) {
-            <img class="fan-card" [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
-          }
+    <!-- Pe desktop, cu mișcare, scena rămâne fixată cât timp derulezi: fotografiile își schimbă locurile, legenda și linia de progres le urmează -->
+    <div class="about-stage">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-left">
+            <h2><span>{{ 'De ce arată locul așa' | t }}</span></h2>
+          </div>
         </div>
 
-        <div class="about-text">
-          <p class="lead">
-            {{ 'Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.' | t }}
-          </p>
+        <div class="about-layout">
+          <div class="about-visual">
+            <div class="about-fan">
+              @for (photo of aboutPhotos; track photo.src) {
+                <img class="fan-card" [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
+              }
+            </div>
 
-          <p>
-            {{ 'Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
-          </p>
+            <!-- Aceleași legende ca în alt-ul pozelor: aici doar se văd; cititoarele de ecran le au deja -->
+            <ul class="fan-captions" aria-hidden="true">
+              @for (photo of aboutPhotos; track photo.src) {
+                <li>{{ photo.caption | t }}</li>
+              }
+            </ul>
+            <div class="fan-progress" aria-hidden="true"><i></i></div>
+          </div>
 
+          <div class="about-text">
+            <p class="lead">
+              {{ 'Am cumpărat terenul în 2019, după doi ani în care am căutat un loc unde pădurea să înceapă chiar de la ușă.' | t }}
+            </p>
+
+            <p class="more">
+              {{ 'Materialele sunt puține și alese pe termen lung. Ideea a fost ca bariera dintre interiorul cald și pădurea de afară să fie cât mai subțire, nu ca interiorul să concureze cu peisajul.' | t }}
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -212,8 +223,18 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>{{ 'Întrebări frecvente' | t }}</h2>
+          <h2><span>{{ 'Întrebări frecvente' | t }}</span></h2>
         </div>
+      </div>
+
+      <div class="faq-layout">
+      <div class="faq-help">
+        <p class="faq-help-title">{{ 'Nu ai găsit răspunsul?' | t }}</p>
+        <p>{{ 'Telefonul și emailul sunt mai jos, la „Cum ne găsești”.' | t }}</p>
+        <button type="button" class="faq-link" (click)="navigateTo('contact')">
+          {{ 'Mergi la contact' | t }}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
       </div>
 
       <div class="faq">
@@ -227,6 +248,7 @@
           </details>
         }
       </div>
+      </div>
     </div>
   </section>
 
@@ -235,7 +257,7 @@
     <div class="container">
       <div class="section-head">
         <div class="section-head-left">
-          <h2>{{ 'Cum ne găsești' | t }}</h2>
+          <h2><span>{{ 'Cum ne găsești' | t }}</span></h2>
         </div>
       </div>
 
@@ -243,17 +265,17 @@
 
         <dl class="contact-details">
           <div class="contact-item">
-            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg><span class="sr-only">{{ 'Adresă' | t }}</span></dt>
+            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle pathLength="1" cx="12" cy="9.5" r="2.5"></circle></svg><span class="sr-only">{{ 'Adresă' | t }}</span></dt>
             <dd>{{ contact.street }}<br />{{ 'Bran, Județul Brașov' | t }}</dd>
           </div>
 
           <div class="contact-item">
-            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg><span class="sr-only">{{ 'Telefon' | t }}</span></dt>
+            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg><span class="sr-only">{{ 'Telefon' | t }}</span></dt>
             <dd><a [href]="contact.phoneHref">{{ contact.phone }}</a></dd>
           </div>
 
           <div class="contact-item">
-            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="sr-only">{{ 'Email' | t }}</span></dt>
+            <dt><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect pathLength="1" x="3" y="5" width="18" height="14" rx="2"></rect><path pathLength="1" d="m3 7 9 6 9-6"></path></svg><span class="sr-only">{{ 'Email' | t }}</span></dt>
             <dd><a [href]="'mailto:' + contact.email">{{ contact.email }}</a></dd>
           </div>
 

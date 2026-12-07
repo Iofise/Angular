@@ -326,11 +326,11 @@ let lastIndex = 0;
           --ease: cubic-bezier(0.3, 0, 0.2, 1);
           animation: open var(--ease) backwards;
           animation-timeline: --card;
-          animation-range: entry 0% entry 100%;
+          animation-range: entry 16% entry 100%;
         }
 
         .slide img {
-          scale: 1.14;
+          scale: 1.22;
           animation: pan linear both;
           animation-timeline: --media;
           animation-range: cover 0% cover 100%;
@@ -340,10 +340,10 @@ let lastIndex = 0;
           --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
           animation: chip var(--ease) backwards;
           animation-timeline: --card;
-          animation-range: entry calc(35% + var(--i) * 5%) entry calc(75% + var(--i) * 4%);
+          animation-range: entry calc(42% + var(--i) * 4%) entry calc(80% + var(--i) * 4%);
         }
-        .rooms button:nth-child(odd) { --tilt: -4deg; }
-        .rooms button:nth-child(even) { --tilt: 4deg; }
+        .rooms button:nth-child(odd) { --tilt: -9deg; }
+        .rooms button:nth-child(even) { --tilt: 9deg; }
 
         .card-details h3,
         .cabin-specs div,
@@ -352,26 +352,26 @@ let lastIndex = 0;
           animation: slide-in var(--ease) backwards;
           animation-timeline: --card;
         }
-        .card-details h3 { animation-range: entry 30% entry 80%; }
-        .cabin-specs div:nth-child(1) { animation-range: entry 40% entry 88%; }
-        .cabin-specs div:nth-child(2) { animation-range: entry 48% entry 94%; }
-        .cabin-specs div:nth-child(3) { animation-range: entry 56% entry 100%; }
-        .card-footer { animation-range: entry 62% entry 100%; }
+        .card-details h3 { animation-range: entry 40% entry 84%; }
+        .cabin-specs div:nth-child(1) { animation-range: entry 48% entry 90%; }
+        .cabin-specs div:nth-child(2) { animation-range: entry 55% entry 95%; }
+        .cabin-specs div:nth-child(3) { animation-range: entry 62% entry 100%; }
+        .card-footer { animation-range: entry 68% entry 100%; }
       }
     }
     @keyframes open {
-      from { clip-path: inset(9% 8% round 40px); scale: 0.96; }
-      to { clip-path: inset(0 round 12px); scale: 1; }
+      from { clip-path: inset(15% 13% round 64px); scale: 0.9; translate: 0 56px; }
+      to { clip-path: inset(0 round 12px); scale: 1; translate: 0 0; }
     }
     @keyframes pan {
-      from { translate: 0 -5%; }
-      to { translate: 0 5%; }
+      from { translate: 0 -8%; }
+      to { translate: 0 8%; }
     }
     @keyframes chip {
-      from { scale: 0.6; rotate: var(--tilt, 0deg); }
+      from { scale: 0.5; rotate: var(--tilt, 0deg); translate: 0 18px; }
     }
     @keyframes slide-in {
-      from { translate: 36px 0; }
+      from { translate: 64px 0; }
     }
   `]
 })

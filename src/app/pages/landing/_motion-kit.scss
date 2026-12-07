@@ -1,0 +1,18 @@
+/* Piese comune pentru landing.scss (starea fără mișcare) și landing.motion.scss (mișcarea la derulare) */
+
+/* Mișcarea legată de derulare. `animation` nu stă prima în regulă: build-ul minifică înainte ca Angular să dea numelui cheii
+   prefixul componentei și îl ratează la prima declarație (animația ar porni doar în dezvoltare). De aceea --ease vine întâi. */
+@mixin scrub($name, $timeline, $range, $ease: cubic-bezier(0.2, 0.7, 0.2, 1), $fill: backwards) {
+  --ease: #{$ease};
+  animation: $name var(--ease) $fill;
+  animation-timeline: $timeline;
+  animation-range: $range;
+}
+
+
+/* Cele trei locuri din evantaiul de la „De ce arată locul așa” */
+@mixin fan-front { transform: none; z-index: 3; filter: brightness(1); }
+@mixin fan-right { transform: translateX(30%) rotate(7deg) scale(0.86); z-index: 1; filter: brightness(0.7); }
+@mixin fan-left  { transform: translateX(-30%) rotate(-7deg) scale(0.86); z-index: 2; filter: brightness(0.7); }
+
+$fan-ease: cubic-bezier(0.45, 0, 0.55, 1);
