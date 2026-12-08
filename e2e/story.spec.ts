@@ -134,6 +134,41 @@ test('galeria foto: o poză din mijloc se deschide pe tot ecranul la ea, iar să
   await expect(page.locator('#baia h2')).toBeInViewport();
 });
 
+test('galeria foto: un clic pe o încăpere derulează lin până la ea, nu sare; cu mișcare redusă sare', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/galerie');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  // Notează poziția la fiecare cadru, de la clic până se oprește: lin înseamnă că apar poziții intermediare
+  const positions = () => page.evaluate(async () => {
+    const seen: number[] = [];
+    await new Promise<void>(resolve => {
+      let still = 0, last = -1;
+      const tick = () => {
+        seen.push(Math.round(scrollY));
+        still = scrollY === last ? still + 1 : 0;
+        last = scrollY;
+        if (still > 20) resolve(); else requestAnimationFrame(tick);
+      };
+      document.querySelector<HTMLButtonElement>('.rooms button:last-child')!.click();
+      requestAnimationFrame(tick);
+    });
+    return seen;
+  });
+
+  const seen = await positions();
+  const end = seen[seen.length - 1];
+  expect(end).toBeGreaterThan(400);
+  expect(seen.filter(y => y > 50 && y < end - 50).length, 'poziții intermediare').toBeGreaterThan(5);
+  await expect(page.locator('.rooms button:last-child')).toHaveCount(1);
+  await expect(page.locator('main section.group').last().locator('h2')).toBeInViewport();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => scrollTo(0, 0));
+  const jumped = await positions();
+  expect(jumped.filter(y => y > 50 && y < jumped[jumped.length - 1] - 50).length, 'cu mișcare redusă').toBeLessThanOrEqual(1);
+});
+
 test('cu reducerea mișcării: o singură poză, fără film, toate legendele la vedere', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const photos = new Set<string>();

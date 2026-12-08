@@ -35,6 +35,9 @@
       animation-range: cover 18% cover 90%;
     }
 
+    /* Brazii cresc toți odată și au parcursul cel mai lung: sunt multe linii, iar pe rând s-ar fi desenat prea repede */
+    #dotari .motif path { animation-range: cover 8% cover 88%; }
+
     .stay-picker {
       transform-origin: 50% 0;
       animation: tilt-up cubic-bezier(0.2, 0.7, 0.2, 1) backwards;

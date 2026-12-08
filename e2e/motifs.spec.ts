@@ -17,19 +17,20 @@ for (const width of [800, 1024, 1280]) {
       const { head, svg, touching, rightmost } = await motif.evaluate(el => {
         const section = el.closest('.section-head')!;
         const title = section.querySelector('h2 span')!.getBoundingClientRect();
-        const path = el.querySelector('path')!;
-        const m = path.getScreenCTM()!;
-        // Punctele de pe linia desenului, în pixeli de ecran: câte cad în caseta titlului?
+        // Punctele de pe liniile desenului (brazii sunt câte o linie), în pixeli de ecran: câte cad în caseta titlului?
         // Ce iese din svg (la stânga, tăiat de `slice`) nu se vede, deci nu se numără
         const visibleFrom = el.getBoundingClientRect().left;
-        const length = path.getTotalLength();
         let touching = 0, rightmost = 0;
-        for (let k = 0; k <= 600; k++) {
-          const p = path.getPointAtLength((length * k) / 600);
-          const x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
-          if (x < visibleFrom) continue;
-          rightmost = Math.max(rightmost, x);
-          if (x > title.left && x < title.right && y > title.top && y < title.bottom) touching++;
+        for (const path of el.querySelectorAll('path')) {
+          const m = path.getScreenCTM()!;
+          const length = path.getTotalLength();
+          for (let k = 0; k <= 600; k++) {
+            const p = path.getPointAtLength((length * k) / 600);
+            const x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+            if (x < visibleFrom) continue;
+            rightmost = Math.max(rightmost, x);
+            if (x > title.left && x < title.right && y > title.top && y < title.bottom) touching++;
+          }
         }
         return { head: section.getBoundingClientRect().toJSON(), svg: el.getBoundingClientRect().toJSON(), touching, rightmost };
       });
@@ -44,7 +45,7 @@ for (const width of [800, 1024, 1280]) {
 
 test('se desenează la derulare, ca creasta, și stau nemișcate cu mișcarea redusă', async ({ page }) => {
   await page.goto('/landing');
-  const path = motifs(page).first().locator('path');
+  const path = motifs(page).first().locator('path').first();
   expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).toContain('--head');
   expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('1px');
 
@@ -63,13 +64,16 @@ test('desenele se trasează încet: pe un parcurs lung de derulare, ca să le po
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/landing');
   // Cât din parcursul cronologiei (în procente) ține desenarea; înainte ținea cam 40% la creastă și la desene
-  const span = (selector: string) => page.locator(selector).evaluate(el => {
+  const span = (selector: string) => page.locator(selector).first().evaluate(el => {
     const cs = getComputedStyle(el), pct = (v: string) => parseFloat(v.match(/([\d.]+)%/)![1]);
     return pct(cs.animationRangeEnd) - pct(cs.animationRangeStart);
   });
   for (const selector of ['.cabins-head .ridge path', '#dotari svg.motif path', '#intrebari .section-head svg.motif path', '#contact svg.motif path']) {
     expect(await span(selector), selector).toBeGreaterThanOrEqual(60);
   }
+  // Brazii de la Dotări sunt câte o linie și cresc toți odată, pe același parcurs, cel mai lung dintre toate
+  expect(await page.locator('#dotari svg.motif path').count()).toBeGreaterThan(1);
+  expect(await span('#dotari svg.motif path')).toBeGreaterThanOrEqual(75);
   // Scena „De ce arată locul așa” stă fixată, cu o cronologie de 400vh: 28% sunt aproape 900 px de derulare
   expect(await span('.about-section svg.motif path')).toBeGreaterThanOrEqual(25);
   expect(await span('.faq-art path')).toBeGreaterThanOrEqual(45);

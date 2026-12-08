@@ -119,7 +119,9 @@ export class Gallery {
   private readonly doc = inject(DOCUMENT);
   protected readonly rooms = GALLERY;
 
+  /** Derulează lin până la încăpere (nu sare direct); cu mișcare redusă rămâne saltul. */
   protected jump(id: string): void {
-    this.doc.getElementById(id)?.scrollIntoView({ block: 'start' });
+    const calm = this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.doc.getElementById(id)?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
   }
 }
