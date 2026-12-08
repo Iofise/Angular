@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-/** Intro-ul: logo-ul și două uși peste site, o dată pe sesiune, doar pe prima pagină, fără mișcare redusă. */
+/** Intro-ul: logo-ul și două uși peste site, la fiecare încărcare (și refresh) a paginii principale, fără mișcare redusă. */
 test.describe('intro', () => {
-  // Fără cookie-ul `intro`: ca la prima vizită
+  // Fără cookie-ul `skip-intro`, ca un vizitator obișnuit
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('la prima vizită se joacă, nu blochează clicurile, dispare singur și nu se mai repetă', async ({ page }) => {
+  test('se joacă, nu blochează clicurile, dispare singur și se joacă din nou la refresh', async ({ page }) => {
     await page.goto('/landing');
     const intro = page.locator('#intro');
     await expect(intro).toBeAttached();
@@ -17,13 +17,14 @@ test.describe('intro', () => {
     // Se șterge din pagină după ce ușile s-au deschis
     await expect(intro).toHaveCount(0, { timeout: 5000 });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    expect((await page.context().cookies()).some(c => c.name === 'intro')).toBe(true);
 
+    // La refresh se joacă iar
     await page.reload();
-    await expect(page.locator('#intro')).toHaveCount(0);
+    await expect(page.locator('#intro')).toBeAttached();
+    await expect(page.locator('#intro')).toHaveCount(0, { timeout: 5000 });
   });
 
-  test('nu apare pe alte pagini decât prima', async ({ page }) => {
+  test('nu apare pe alte pagini decât cea principală', async ({ page }) => {
     await page.goto('/login');
     await expect(page.locator('#intro')).toHaveCount(0);
   });
