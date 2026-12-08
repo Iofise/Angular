@@ -88,6 +88,12 @@
   @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
     .faq details { @include scrub(slide-r, view(), cover 8% cover 38%); }
     .faq-help { @include scrub(slide-l, view(), entry 10% entry 100%); }
+    .faq-art path {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: cover 12% cover 50%;
+    }
   }
 }
 

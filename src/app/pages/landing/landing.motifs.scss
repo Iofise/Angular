@@ -1,11 +1,6 @@
 /* Desene fine pe linia de sub titlurile secțiunilor, din aceeași familie cu creasta de la „Cabanele”: aceeași linie de cupru, ceva mai subțire.
    Stau într-un fișier al lor: landing.scss are limita de 20 kB aproape atinsă. */
-.motif {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  width: min(62%, 420px);
-  height: 60px;
+.motif, .faq-art {
   pointer-events: none;
   fill: none;
   stroke: var(--ember-text);
@@ -14,6 +9,24 @@
   stroke-linecap: round;
   opacity: 0.55;
 }
+.motif {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  width: min(62%, 420px);
+  height: 60px;
+}
+/* Sub textul din coloana de ajutor de la Întrebări: pe loc gol, doar cât coloana e lângă listă */
+.faq-art {
+  display: block;
+  width: 100%;
+  max-width: 270px;
+  height: auto;
+  margin-top: 36px;
+}
 @media (max-width: 760px) {
   .motif { display: none; }
+}
+@media (max-width: 900px) {
+  .faq-art { display: none; }
 }

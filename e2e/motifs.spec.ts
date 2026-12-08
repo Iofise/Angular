@@ -61,3 +61,31 @@ test.describe('telefon', () => {
     for (let i = 0; i < 3; i++) await expect(motifs(page).nth(i)).toBeHidden();
   });
 });
+
+test.describe('desenul din coloana de ajutor de la Întrebări', () => {
+  test('stă sub text, în coloana lui, lângă listă și nu o atinge, și se desenează la derulare', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto('/landing');
+    const art = page.locator('.faq-art');
+    await expect(art).toHaveAttribute('aria-hidden', 'true');
+    await expect(art).toHaveCSS('pointer-events', 'none');
+    const { artBox, linkBox, listBox } = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON();
+      return { artBox: box('.faq-art'), linkBox: box('.faq-link'), listBox: box('.faq') };
+    });
+    expect(artBox.top).toBeGreaterThan(linkBox.bottom + 16);   // sub text, cu aer
+    expect(artBox.right).toBeLessThan(listBox.left);           // coloana din stânga, nu peste listă
+    expect(artBox.height).toBeGreaterThan(100);
+
+    const path = art.locator('path');
+    expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).not.toBe('auto');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('none');
+  });
+
+  test('când coloana trece sub listă (900px și mai puțin), desenul dispare', async ({ page }) => {
+    await page.setViewportSize({ width: 880, height: 900 });
+    await page.goto('/landing');
+    await expect(page.locator('.faq-art')).toBeHidden();
+  });
+});
