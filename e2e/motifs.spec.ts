@@ -1,0 +1,63 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Desenele fine de pe linia de sub titlurile secțiunilor (Dotări, Întrebări, Cum ne găsești): decor, din aceeași familie cu creasta. */
+
+const motifs = (page: Page) => page.locator('.section-head > svg.motif');
+
+for (const width of [800, 1024, 1280]) {
+  test(`desenele stau pe linia titlului, la dreapta lui, fără să-l atingă, la ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/landing');
+    await expect(motifs(page)).toHaveCount(3);
+
+    for (let i = 0; i < 3; i++) {
+      const motif = motifs(page).nth(i);
+      await expect(motif).toHaveAttribute('aria-hidden', 'true');
+      await expect(motif).toHaveCSS('pointer-events', 'none');
+      const { head, svg, touching, rightmost } = await motif.evaluate(el => {
+        const section = el.closest('.section-head')!;
+        const title = section.querySelector('h2 span')!.getBoundingClientRect();
+        const path = el.querySelector('path')!;
+        const m = path.getScreenCTM()!;
+        // Punctele de pe linia desenului, în pixeli de ecran: câte cad în caseta titlului?
+        // Ce iese din svg (la stânga, tăiat de `slice`) nu se vede, deci nu se numără
+        const visibleFrom = el.getBoundingClientRect().left;
+        const length = path.getTotalLength();
+        let touching = 0, rightmost = 0;
+        for (let k = 0; k <= 600; k++) {
+          const p = path.getPointAtLength((length * k) / 600);
+          const x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+          if (x < visibleFrom) continue;
+          rightmost = Math.max(rightmost, x);
+          if (x > title.left && x < title.right && y > title.top && y < title.bottom) touching++;
+        }
+        return { head: section.getBoundingClientRect().toJSON(), svg: el.getBoundingClientRect().toJSON(), touching, rightmost };
+      });
+      // Sub titlu, pe linia lui: desenul se sprijină pe marginea de jos a antetului
+      expect(Math.abs(svg.bottom - head.bottom)).toBeLessThanOrEqual(2);
+      // Linia desenului nu trece prin titlu și nu iese din container
+      expect(touching, `desenul ${i} la ${width}px`).toBe(0);
+      expect(rightmost).toBeLessThanOrEqual(head.right + 1);
+    }
+  });
+}
+
+test('se desenează la derulare, ca creasta, și stau nemișcate cu mișcarea redusă', async ({ page }) => {
+  await page.goto('/landing');
+  const path = motifs(page).first().locator('path');
+  expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).toContain('--head');
+  expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('1px');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('none');
+});
+
+test.describe('telefon', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('pe telefon desenele nu se văd (titlurile au nevoie de tot locul)', async ({ page }) => {
+    await page.goto('/landing');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    for (let i = 0; i < 3; i++) await expect(motifs(page).nth(i)).toBeHidden();
+  });
+});

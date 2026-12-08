@@ -26,7 +26,8 @@
         @include scrub(sweep, --head, cover 18% cover 55%, linear);
       }
     }
-    .cabins-head .ridge path {
+    .cabins-head .ridge path,
+    .motif path {
       stroke-dasharray: 1;
       animation: draw linear both;
       animation-timeline: --head;

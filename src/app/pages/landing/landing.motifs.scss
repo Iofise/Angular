@@ -1,0 +1,19 @@
+/* Desene fine pe linia de sub titlurile secțiunilor, din aceeași familie cu creasta de la „Cabanele”: aceeași linie de cupru, ceva mai subțire.
+   Stau într-un fișier al lor: landing.scss are limita de 20 kB aproape atinsă. */
+.motif {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  width: min(62%, 420px);
+  height: 60px;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--ember-text);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+@media (max-width: 760px) {
+  .motif { display: none; }
+}
