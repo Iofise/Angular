@@ -11,17 +11,24 @@ test.describe('intro', () => {
     await expect(intro).toBeAttached();
     expect(await intro.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
     await expect(intro.locator('.name')).toHaveText('Hai la Munte');
+    await expect(intro.locator('.motto')).toHaveText('Pădurea începe chiar de la ușă');
     // Ușile și logo-ul se mișcă (animații CSS), nu stau pe loc
-    expect(await intro.evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThanOrEqual(4);
+    expect(await intro.evaluate(el => el.getAnimations({ subtree: true }).length)).toBeGreaterThanOrEqual(5);
 
     // Se șterge din pagină după ce ușile s-au deschis
-    await expect(intro).toHaveCount(0, { timeout: 5000 });
+    await expect(intro).toHaveCount(0, { timeout: 8000 });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     // La refresh se joacă iar
     await page.reload();
     await expect(page.locator('#intro')).toBeAttached();
-    await expect(page.locator('#intro')).toHaveCount(0, { timeout: 5000 });
+    await expect(page.locator('#intro')).toHaveCount(0, { timeout: 8000 });
+  });
+
+  test('mottoul urmează limba aleasă', async ({ page, context }) => {
+    await context.addCookies([{ name: 'lang', value: 'en', domain: 'localhost', path: '/' }]);
+    await page.goto('/landing');
+    await expect(page.locator('#intro .motto')).toHaveText('The forest begins right at the door');
   });
 
   test('nu apare pe alte pagini decât cea principală', async ({ page }) => {
