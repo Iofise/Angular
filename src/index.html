@@ -52,8 +52,33 @@
     }
     @media (prefers-reduced-motion: reduce), print { #intro { display: none; } }
   </style>
+  <!-- Fundalul: pete moi în mai multe nuanțe de maro, în spatele paginii (doar fundalul se vede prin ele: poze, carduri și text le acoperă).
+       Statice; cu cursorul, ambient.ts le umflă în zona lui. Nuanțele rămân aproape de fundalul #100C0A: pagina e întunecată, iar textul mic (#948C84) trece de contrastul 4.5:1 peste orice pată. -->
+  <style>
+    .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+    .ambient i {
+      --p: 0; --dx: 0px; --dy: 0px;
+      position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+      width: calc(var(--s) * 1vmax); aspect-ratio: 1;
+      background: radial-gradient(closest-side, rgb(var(--c) / 1), rgb(var(--c) / 0.62) 30%, rgb(var(--c) / 0.28) 60%, rgb(var(--c) / 0.08) 84%, rgb(var(--c) / 0));
+      opacity: calc(0.8 + 0.2 * var(--p));
+      transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(calc(1 + 0.22 * var(--p)));
+      transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    @media (prefers-reduced-motion: reduce) { .ambient i { transition: none; } }
+    @media print { .ambient { display: none; } }
+  </style>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true">
+    <i style="--x:14;--y:16;--s:58;--c:30 20 14"></i>
+    <i style="--x:86;--y:8;--s:50;--c:26 21 14"></i>
+    <i style="--x:52;--y:48;--s:64;--c:29 20 15"></i>
+    <i style="--x:10;--y:76;--s:52;--c:33 20 14"></i>
+    <i style="--x:88;--y:84;--s:60;--c:27 18 15"></i>
+    <i style="--x:42;--y:108;--s:48;--c:24 20 16"></i>
+  </div>
   <div id="intro" aria-hidden="true" inert>
     <i class="door door-l"></i><i class="door door-r"></i>
     <svg class="mark" viewBox="0 0 300 232" fill="none" stroke-linejoin="round" stroke-linecap="round">
