@@ -59,6 +59,22 @@ test('în scena fixată de la „De ce arată locul așa”, desenul urmează cr
   expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).toContain('--stage');
 });
 
+test('desenele se trasează încet: pe un parcurs lung de derulare, ca să le poți urmări', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/landing');
+  // Cât din parcursul cronologiei (în procente) ține desenarea; înainte ținea cam 40% la creastă și la desene
+  const span = (selector: string) => page.locator(selector).evaluate(el => {
+    const cs = getComputedStyle(el), pct = (v: string) => parseFloat(v.match(/([\d.]+)%/)![1]);
+    return pct(cs.animationRangeEnd) - pct(cs.animationRangeStart);
+  });
+  for (const selector of ['.cabins-head .ridge path', '#dotari svg.motif path', '#intrebari .section-head svg.motif path', '#contact svg.motif path']) {
+    expect(await span(selector), selector).toBeGreaterThanOrEqual(60);
+  }
+  // Scena „De ce arată locul așa” stă fixată, cu o cronologie de 400vh: 28% sunt aproape 900 px de derulare
+  expect(await span('.about-section svg.motif path')).toBeGreaterThanOrEqual(25);
+  expect(await span('.faq-art path')).toBeGreaterThanOrEqual(45);
+});
+
 test.describe('telefon', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -85,7 +101,7 @@ test.describe('desenul din coloana de ajutor de la Întrebări', () => {
     expect(artBox.height).toBeGreaterThan(100);
 
     const path = art.locator('path');
-    expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).not.toBe('auto');
+    expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).toContain('--faq');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('none');
   });

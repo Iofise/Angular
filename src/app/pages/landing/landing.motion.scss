@@ -31,7 +31,8 @@
       stroke-dasharray: 1;
       animation: draw linear both;
       animation-timeline: --head;
-      animation-range: cover 25% cover 65%;
+      /* Desenul se trasează încet, cât titlul urcă aproape tot ecranul, ca să-l poți urmări */
+      animation-range: cover 18% cover 90%;
     }
 
     .stay-picker {
@@ -88,11 +89,13 @@
   @media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
     .faq details { @include scrub(slide-r, view(), cover 8% cover 38%); }
     .faq-help { @include scrub(slide-l, view(), entry 10% entry 100%); }
+    /* Coloana de ajutor e fixată, deci desenul nu poate urma propria poziție: cronologia e trecerea listei, ca să se tragă încet, până la capăt, cât coloana stă la vedere */
+    .faq-layout { view-timeline: --faq block; }
     .faq-art path {
       stroke-dasharray: 1;
       animation: draw linear both;
-      animation-timeline: view();
-      animation-range: cover 12% cover 50%;
+      animation-timeline: --faq;
+      animation-range: cover 10% cover 58%;
     }
   }
 }
@@ -139,8 +142,8 @@
       /* Titlul e în scena fixată: cronologia lui proprie ar rula pe toată înălțimea secțiunii, deci îl legăm de intrarea secțiunii */
       .section-head h2 span { animation-timeline: --stage; animation-range: cover 6% cover 26%; }
       .section-head::after { animation-timeline: --stage; animation-range: cover 12% cover 29%; }
-      /* Desenul de pe linie se trasează după ce linia s-a tras */
-      .motif path { animation-timeline: --stage; animation-range: cover 20% cover 36%; }
+      /* Desenul de pe linie se trasează încet, după ce linia s-a tras */
+      .motif path { animation-timeline: --stage; animation-range: cover 20% cover 48%; }
 
       .fan-card { width: 58%; }
       .fan-card:nth-child(n) {
