@@ -116,7 +116,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       </div>
     } @else {
       <div class="summary-empty">
-        <p>{{ 'Apasă pe o noapte liberă din calendar, apoi pe ultima noapte a sejurului.' | t }}</p>
+        <p>{{ 'Apasă pe ziua sosirii din calendar, apoi pe ziua plecării.' | t }}</p>
         <ul>
           <li>{{ 'Sejur minim: 2 nopți' | t }}</li>
           <li>{{ 'Avans' | t }} {{ depositPercent }}{{ '% sau plată integrală' | t }}</li>

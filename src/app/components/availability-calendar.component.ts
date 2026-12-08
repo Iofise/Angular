@@ -8,7 +8,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 export interface RangeSelection {
   cabin: string;
   checkIn: string;   // prima noapte
-  checkOut: string;  // dimineața plecării (ultima noapte + 1 zi)
+  checkOut: string;  // ziua plecării: ultima noapte e cea dinainte, iar noaptea acestei zile rămâne liberă pentru alții
   nights: number;
   pricePerNight: number;
   total: number;
@@ -106,7 +106,7 @@ const DAYS_NARROW = 7;
                               type="button"
                               [class]="'cell state-' + st"
                               [class.is-today]="c.iso === todayIso"
-                              [disabled]="st === 'busy' || st === 'past'"
+                              [disabled]="st === 'past' || (st === 'busy' && !canDepart(cabinName, c.iso))"
                               [attr.aria-label]="cabinName + ' ' + c.iso"
                               [attr.aria-pressed]="st === 'free' || st === 'busy' || st === 'past' ? null : true"
                               [attr.aria-current]="c.iso === todayIso ? 'date' : null"
@@ -151,7 +151,7 @@ const DAYS_NARROW = 7;
                         type="button"
                         class="cell"
                         [class]="'cell state-' + state(cabin.name, d.iso)"
-                        [disabled]="state(cabin.name, d.iso) === 'busy' || state(cabin.name, d.iso) === 'past'"
+                        [disabled]="state(cabin.name, d.iso) === 'past' || (state(cabin.name, d.iso) === 'busy' && !canDepart(cabin.name, d.iso))"
                         [attr.aria-label]="cabin.name + ' ' + d.iso"
                         (click)="onCell(cabin, d.iso)">
                       </button>
@@ -500,7 +500,7 @@ const DAYS_NARROW = 7;
       background: var(--ember-text, #C99464);
     }
 
-    /* Perioada aleasă: o bandă între prima și ultima noapte, cu capetele pline, ca două piese apăsate în foaie */
+    /* Perioada aleasă: o bandă între ziua sosirii și ziua plecării, cu capetele pline, ca două piese apăsate în foaie */
     .month .cell.state-mid {
       background: var(--ember-dim, rgba(160,96,47,0.14));
       border-radius: 0;
@@ -605,7 +605,7 @@ export class AvailabilityCalendarComponent {
   @Output() initialRejected = new EventEmitter<void>();
 
   offset = signal(0);
-  /** Pe rândul comun, ultima noapte aleasă cerea o perioadă pe care nicio cabană nu o are liberă de la cap la coadă. */
+  /** Pe rândul comun, ziua plecării aleasă cerea o perioadă pe care nicio cabană nu o are liberă de la cap la coadă. */
   noSingleCabin = signal(false);
   selection = signal<{ cabin: string; start: string; end: string | null } | null>(null);
 
@@ -649,9 +649,9 @@ export class AvailabilityCalendarComponent {
   /** Ce îi spune calendarul oaspetelui acum */
   hint = computed(() =>
     this.noSingleCabin() ? 'Nicio cabană nu e liberă pe toată perioada; alege alte nopți.'
-    : !this.selection() ? 'Alege noaptea de sosire, apoi ultima noapte. Minimum {0} nopți.'
-    : !this.selection()?.end ? 'Acum alege ultima noapte din același rând.'
-    : 'Apasă pe altă noapte ca să reiei selecția.');
+    : !this.selection() ? 'Alege ziua sosirii, apoi ziua plecării. Minimum {0} nopți.'
+    : !this.selection()?.end ? 'Acum alege ziua plecării din același rând.'
+    : 'Apasă pe altă zi ca să reiei selecția.');
 
   /** Zilele săptămânii, de luni, în limba paginii */
   weekdays = computed(() => {
@@ -709,14 +709,17 @@ export class AvailabilityCalendarComponent {
 
   state(cabin: string, iso: string): 'past' | 'busy' | 'free' | 'start' | 'mid' | 'end' | 'only' {
     if (iso < this.todayIso) return 'past';
-    if (this.busy()[cabin]?.has(iso)) return 'busy';
 
     const sel = this.selection();
-    if (sel && sel.cabin === cabin) {
-      if (!sel.end) return iso === sel.start ? 'only' : 'free';
-      if (iso === sel.start) return 'start';
-      if (iso === sel.end) return 'end';
-      if (iso > sel.start && iso < sel.end) return 'mid';
+    const mine = sel && sel.cabin === cabin ? sel : null;
+    // Ziua plecării nu e o noapte a sejurului: se vede ca sfârșit și când în aceeași zi începe alt sejur
+    if (mine?.end && iso === mine.end) return 'end';
+    if (this.busy()[cabin]?.has(iso)) return 'busy';
+
+    if (mine) {
+      if (!mine.end) return iso === mine.start ? 'only' : 'free';
+      if (iso === mine.start) return 'start';
+      if (iso > mine.start && iso < mine.end) return 'mid';
     }
     return 'free';
   }
@@ -725,13 +728,14 @@ export class AvailabilityCalendarComponent {
     const sel = this.selection();
     this.noSingleCabin.set(false);
 
-    if (!sel || sel.cabin !== cabin.name || sel.end || iso <= sel.start) {
+    // A doua zi aleasă e ziua plecării: sejurul are nopțile de la sosire până în ajunul ei, iar sejurul minim se păzește aici
+    if (!sel || sel.cabin !== cabin.name || sel.end || this.nightsBetween(sel.start, iso) < MIN_NIGHTS) {
       this.selection.set({ cabin: cabin.name, start: iso, end: null });
       this.rangeChange.emit(null);
       return;
     }
 
-    if (this.hasBusyBetween(cabin.name, sel.start, iso)) {
+    if (this.hasBusyBetween(cabin.name, sel.start, this.iso(this.addDays(new Date(iso), -1)))) {
       // Pe rândul comun zilele par libere, așa că oaspetele trebuie să afle de ce a reînceput selecția
       this.noSingleCabin.set(cabin.name === CABIN_TYPE.name);
       this.selection.set({ cabin: cabin.name, start: iso, end: null });
@@ -739,18 +743,25 @@ export class AvailabilityCalendarComponent {
       return;
     }
 
-    const nights = this.nightsBetween(sel.start, iso) + 1;
+    const nights = this.nightsBetween(sel.start, iso);
     this.selection.set({ cabin: cabin.name, start: sel.start, end: iso });
 
     this.rangeChange.emit({
       cabin: cabin.name,
       checkIn: sel.start,
-      checkOut: this.iso(this.addDays(new Date(iso), 1)),
+      checkOut: iso,
       nights,
       pricePerNight: cabin.price,
       total: cabin.price * nights,
       maxGuests: cabin.maxGuests
     });
+  }
+
+  /** După alegerea sosirii, ziua plecării poate fi și o zi în care începe alt sejur: noaptea ei nu e a noastră. */
+  canDepart(cabin: string, iso: string): boolean {
+    const sel = this.selection();
+    if (!sel || sel.end || sel.cabin !== cabin || iso < this.todayIso || this.nightsBetween(sel.start, iso) < MIN_NIGHTS) return false;
+    return !this.hasBusyBetween(cabin, sel.start, this.iso(this.addDays(new Date(iso), -1)));
   }
 
   /** Aceleași reguli ca la două clicuri pe calendar, plus zilele trecute și sejurul minim. */
@@ -769,7 +780,7 @@ export class AvailabilityCalendarComponent {
     const arrival = new Date(stay.checkIn);
     this.monthOffset.set(Math.max(0, (arrival.getFullYear() - this.today.getFullYear()) * 12 + arrival.getMonth() - this.today.getMonth()));
     this.onCell(cabin, stay.checkIn);
-    this.onCell(cabin, last);
+    this.onCell(cabin, stay.checkOut);
   }
 
   retryAvailability(): void {

@@ -303,7 +303,7 @@ export class Landing {
       {
         q: 'De ce nu pot alege anumite zile?',
         a: [
-          'Zilele trecute și cele ocupate nu se pot alege. Cele trei cabane sunt la fel, așa că o noapte e liberă cât timp cel puțin una dintre ele e liberă.',
+          'Zilele trecute și nopțile ocupate nu se pot alege. Ziua plecării se poate alege și când în ea începe alt sejur, pentru că noaptea ei nu mai e a ta. Cele trei cabane sunt la fel, așa că o noapte e liberă cât timp cel puțin una dintre ele e liberă.',
           'Sejurul se petrece însă într-o singură cabană, de la început până la sfârșit. Dacă nicio cabană nu e liberă pe toată perioada, calendarul îți spune și alegi alte nopți.',
         ],
       },

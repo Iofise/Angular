@@ -78,7 +78,7 @@ test('paginile de cont în engleză, mesajele serverului în engleză, panoul de
   // Alegerea perioadei din calendar: rezumatul și butoanele în engleză
   await page.goto('/client');
   await page.getByRole('button', { name: `Cabana ${iso(10)}` }).click();
-  await page.getByRole('button', { name: `Cabana ${iso(12)}` }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(13)}` }).click();
   await expect(page.locator('.summary-card')).toContainText(/3 nights/);
   await expect(page.locator('.summary-card')).toContainText('Pay on arrival');
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeVisible();

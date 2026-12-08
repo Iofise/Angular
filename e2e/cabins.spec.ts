@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { ADMIN } from './accounts';
 import { iso } from './helpers';
+
+// Login-ul administratorului din test are limita lui de încercări, pe IP
+test.use({ extraHTTPHeaders: { 'X-Forwarded-For': '10.0.0.4' } });
 
 /** Pagina de aterizare: mișcarea la derulare (doar cu suport, fără mișcare redusă și nu pe telefon), odometrul, dotările la hover, scena „Despre”. */
 
@@ -137,7 +141,7 @@ test('pagina: cu mișcare redusă și pe telefon nu se mișcă nimic la derulare
 test('perioada aleasă: totalul rămâne text citibil, iar cifrele sunt doar decor', async ({ page }) => {
   await page.goto('/landing');
   await page.getByRole('button', { name: `Cabana ${iso(8)}`, exact: true }).click();
-  await page.getByRole('button', { name: `Cabana ${iso(10)}`, exact: true }).click();
+  await page.getByRole('button', { name: `Cabana ${iso(11)}`, exact: true }).click();
   const total = page.locator('.stay-total');
   await expect(total).toContainText('2.394 lei');
   // Coloanele cu cifre nu se citesc cu cititorul de ecran
@@ -250,4 +254,37 @@ test('calendar: pe telefon se vede o singură lună, cu aceleași săgeți', asy
   // Celulele au înălțimea de 44px
   const height = await picker.locator('.cell:not([disabled])').first().evaluate(el => el.getBoundingClientRect().height);
   expect(height).toBeGreaterThanOrEqual(44);
+});
+
+test('calendar: a doua zi aleasă e ziua plecării, deci 24 → 26 sunt două nopți, iar noaptea de 26 rămâne liberă', async ({ page, request }) => {
+  await page.goto('/landing');
+  const picker = page.locator('#perioada');
+  const cell = (days: number) => picker.getByRole('button', { name: `Cabana ${iso(days)}`, exact: true });
+
+  await cell(8).click();
+  await expect(page.locator('.cal-lead')).toContainText('ziua plecării');
+  // O singură noapte nu ajunge (minim 2): ziua de după sosire reia selecția de la ea
+  await cell(9).click();
+  await cell(11).click();
+  await expect(page.locator('.stay-total')).toContainText('1.596 lei');
+  await expect(cell(9)).toHaveClass(/state-start/);
+  await expect(cell(10)).toHaveClass(/state-mid/);
+  await expect(cell(11)).toHaveClass(/state-end/);
+
+  // Pe ziua plecării începe alt sejur (cele trei cabane ocupate din 20 în 22): se poate pleca pe 20, dar nu mai departe
+  await request.post('/api/auth/login', { data: { email: ADMIN.email, password: ADMIN.password } });
+  for (const n of [1, 2, 3]) {
+    const blocked = await request.post('/api/admin/reservations', {
+      data: { clientName: 'Telefon', cabinType: `Cabana ${n}`, checkIn: iso(20), checkOut: iso(22), guests: 2, price: 1, status: 'Confirmat' },
+    });
+    expect(blocked.status()).toBe(201);
+  }
+  await page.reload();
+  await cell(18).click();
+  await expect(cell(20)).toHaveClass(/state-busy/);
+  await expect(cell(20)).toBeEnabled();
+  await expect(cell(21)).toBeDisabled();
+  await cell(20).click();
+  await expect(page.locator('.stay-total')).toContainText('1.596 lei');
+  await expect(cell(20)).toHaveClass(/state-end/);
 });
