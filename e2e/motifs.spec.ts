@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** Desenele fine de pe linia de sub titlurile secțiunilor (Dotări, Întrebări, Cum ne găsești): decor, din aceeași familie cu creasta. */
+/** Desenele fine de pe linia de sub titlurile secțiunilor (Dotări, De ce arată locul așa, Întrebări, Cum ne găsești): decor, din aceeași familie cu creasta. */
 
 const motifs = (page: Page) => page.locator('.section-head > svg.motif');
 
@@ -8,9 +8,9 @@ for (const width of [800, 1024, 1280]) {
   test(`desenele stau pe linia titlului, la dreapta lui, fără să-l atingă, la ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/landing');
-    await expect(motifs(page)).toHaveCount(3);
+    await expect(motifs(page)).toHaveCount(4);
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const motif = motifs(page).nth(i);
       await expect(motif).toHaveAttribute('aria-hidden', 'true');
       await expect(motif).toHaveCSS('pointer-events', 'none');
@@ -52,13 +52,20 @@ test('se desenează la derulare, ca creasta, și stau nemișcate cu mișcarea re
   expect(await path.evaluate(el => getComputedStyle(el).strokeDasharray)).toBe('none');
 });
 
+test('în scena fixată de la „De ce arată locul așa”, desenul urmează cronologia scenei, nu pe a antetului', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/landing');
+  const path = page.locator('.about-section .section-head > svg.motif path');
+  expect(await path.evaluate(el => getComputedStyle(el).animationTimeline)).toContain('--stage');
+});
+
 test.describe('telefon', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test('pe telefon desenele nu se văd (titlurile au nevoie de tot locul)', async ({ page }) => {
     await page.goto('/landing');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    for (let i = 0; i < 3; i++) await expect(motifs(page).nth(i)).toBeHidden();
+    for (let i = 0; i < 4; i++) await expect(motifs(page).nth(i)).toBeHidden();
   });
 });
 

@@ -139,6 +139,8 @@
       /* Titlul e în scena fixată: cronologia lui proprie ar rula pe toată înălțimea secțiunii, deci îl legăm de intrarea secțiunii */
       .section-head h2 span { animation-timeline: --stage; animation-range: cover 6% cover 26%; }
       .section-head::after { animation-timeline: --stage; animation-range: cover 12% cover 29%; }
+      /* Desenul de pe linie se trasează după ce linia s-a tras */
+      .motif path { animation-timeline: --stage; animation-range: cover 20% cover 36%; }
 
       .fan-card { width: 58%; }
       .fan-card:nth-child(n) {
