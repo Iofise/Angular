@@ -21,6 +21,8 @@ export default defineConfig({
     channel: 'chrome',
     // Pe ecran îngust, antetul lipicios al calendarului acoperă celulele
     viewport: { width: 1280, height: 900 },
+    // Intro-ul de la prima vizită se arată o dată pe sesiune (cookie `intro`): testele pornesc ca la o a doua vizită, iar intro.spec.ts îl cere explicit
+    storageState: { cookies: [{ name: 'intro', value: '1', domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' }], origins: [] },
     trace: 'retain-on-failure',
   },
   webServer: {

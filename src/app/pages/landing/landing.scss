@@ -145,7 +145,7 @@ section[id] { scroll-margin-top: 90px; }
 .hero-content {
   max-width: 620px;
   padding-bottom: 56px;
-  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 0.8s var(--intro-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
 
   h1 {
     font-size: clamp(32px, 5.2vw, 56px);
@@ -163,7 +163,7 @@ section[id] { scroll-margin-top: 90px; }
   grid-template-columns: repeat(3, 1fr);
   margin: 0;
   border-top: 1px solid var(--hairline-hi);
-  animation: rise 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 0.8s calc(var(--intro-delay, 0s) + 0.1s) cubic-bezier(0.16, 1, 0.3, 1) both;
 
   > div {
     padding: 22px 28px 22px 0;
