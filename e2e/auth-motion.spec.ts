@@ -123,3 +123,49 @@ test('pe telefon sau cu mișcare redusă nu e niciun val: pagina se schimbă dir
   await expect(page.locator('.auth-shell')).toHaveCount(1);
   await expect(page.locator('.auth-shell')).not.toHaveClass(/leaving/);
 });
+
+const sides = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const v = document.querySelector('.auth-visual')!.getBoundingClientRect();
+    const p = document.querySelector('.auth-panel')!.getBoundingClientRect();
+    return { photoLeftOfForm: v.right <= p.left + 1, photoRightOfForm: v.left >= p.right - 1, photoAboveForm: v.bottom <= p.top + 1 };
+  });
+
+test('autentificarea are fotografia în stânga; contul nou și parola uitată o au în dreapta, cu formularul în stânga', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  expect(await sides(page)).toMatchObject({ photoLeftOfForm: true });
+  await page.goto('/register');
+  expect(await sides(page)).toMatchObject({ photoRightOfForm: true });
+  await page.goto('/forgot-password');
+  expect(await sides(page)).toMatchObject({ photoRightOfForm: true });
+});
+
+test('în pagina oglindită valul stă pe marginea din dreapta a formularului și pleacă din stânga', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const origin = () => page.locator('.auth-panel').evaluate(el => parseFloat(getComputedStyle(el, '::before').transformOrigin));
+  await page.goto('/login');
+  expect(await origin()).toBeGreaterThan(100);
+  await page.goto('/register');
+  expect(await origin()).toBe(0);
+  expect(await page.locator('.auth-panel').evaluate(el => getComputedStyle(el, '::before').right)).toBe('-120px');
+});
+
+test('pe ecran îngust nu se oglindește nimic: fotografia e o bandă deasupra formularului', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto('/register');
+  expect(await sides(page)).toMatchObject({ photoAboveForm: true, photoRightOfForm: false });
+});
+
+test('trecerea de la autentificare la cont nou mută fotografia din stânga în dreapta', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await page.locator('a[href="/register"]').click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.locator('.auth-shell')).toHaveCount(1);
+  await expect.poll(() => sides(page)).toMatchObject({ photoRightOfForm: true });
+  await page.locator('a[href="/login"]').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.auth-shell')).toHaveCount(1);
+  await expect.poll(() => sides(page)).toMatchObject({ photoLeftOfForm: true });
+});

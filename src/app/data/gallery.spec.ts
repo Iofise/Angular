@@ -1,3 +1,4 @@
+import { CABIN_TYPE, SITE_PHOTOS } from './cabins';
 import { CARD_PHOTOS, GALLERY, tileRatio, toColumns } from './gallery';
 
 /** În galerie, prima poză a încăperii e cea mare; colajul primește restul. */
@@ -38,6 +39,17 @@ describe('CARD_PHOTOS', () => {
     const all = GALLERY.flatMap(g => g.photos.map(p => p.src));
     expect(CARD_PHOTOS[0].src).toBe('/images/gallery/04.webp');
     expect(CARD_PHOTOS.map(p => all.indexOf(p.src))).toEqual([...CARD_PHOTOS.map(p => all.indexOf(p.src))].sort((a, b) => a - b));
-    expect(new Set(CARD_PHOTOS.map(p => p.roomId))).toEqual(new Set(GALLERY.map(g => g.id)));
+    // Baia are o singură poză, în picioare, și e la dotări
+    expect([...new Set(CARD_PHOTOS.map(p => p.roomId))]).toEqual(['exterior', 'zona-de-zi', 'bucataria', 'dormitorul', 'gradina']);
+  });
+
+  it('shares no photo with the rest of the site', () => {
+    const elsewhere = [CABIN_TYPE.cover, ...SITE_PHOTOS.about, ...Object.values(SITE_PHOTOS.amenities)];
+    expect(new Set(elsewhere).size).withContext('a photo used twice outside the card').toBe(elsewhere.length);
+    for (const p of CARD_PHOTOS) expect(elsewhere).withContext(p.src).not.toContain(p.src);
+  });
+
+  it('keeps every card photo whole in the 4:3 frame: landscape, or standing with a focal point', () => {
+    for (const p of CARD_PHOTOS) expect(p.w >= p.h || !!p.focus).withContext(p.src).toBe(true);
   });
 });

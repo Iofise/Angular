@@ -39,6 +39,17 @@
         linear-gradient(#000, #000) right top / calc(100% - 119px) 100% no-repeat;
     }
   }
+
+  /* Paginile oglindite: formularul e în stânga, deci valul iese pe marginea din dreapta (aceeași curbă, în oglindă) */
+  /* Cu order, fotografia (primul în document) se pictează peste formular și i-ar acoperi valul: formularul trece deasupra */
+  .auth-shell.flip .auth-panel { z-index: 1; }
+  .auth-shell.flip .auth-panel::before {
+    inset: 0 -120px 0 0;
+    transform-origin: 0 50%;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0H54C86 9 22 20 60 31S106 49 64 60S18 76 68 87S78 98 62 100H0Z'/%3E%3C/svg%3E") right top / 120px 100% no-repeat,
+      linear-gradient(#000, #000) left top / calc(100% - 119px) 100% no-repeat;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

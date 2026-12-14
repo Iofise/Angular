@@ -171,7 +171,11 @@
               [src]="group.image"
               [alt]="group.title"
               [class.on]="activeAmenity() === i"
+              [class.top]="!!group.pair"
               loading="lazy" />
+            @if (group.pair; as pair) {
+              <img class="pair" [src]="pair.src" [style.object-position]="pair.pos" alt="" [class.on]="activeAmenity() === i" loading="lazy" />
+            }
           }
         </div>
 
@@ -212,7 +216,7 @@
           <div class="about-visual">
             <div class="about-fan">
               @for (photo of aboutPhotos; track photo.src) {
-                <img class="fan-card" [src]="photo.src" [alt]="photo.caption | t" loading="lazy" />
+                <img class="fan-card" [src]="photo.src" [style.object-position]="photo.pos" [alt]="photo.caption | t" loading="lazy" />
               }
             </div>
 

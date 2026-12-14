@@ -30,7 +30,7 @@ const A_FRAME = {
   maxGuests: 4,
   rooms: '1 dormitor',
   beds: 'Pat queen și canapea extensibilă',
-  cover: '/images/hlm-exterior-dusk.webp'
+  cover: '/images/gallery/02.webp'
 };
 
 /** Ce vede oaspetele: un singur card și un singur rând în calendar, pentru că toate cabanele sunt la fel. */
@@ -64,11 +64,22 @@ export function coverFor(cabinName: string): string | null {
   return (cabinName === CABIN_TYPE.name ? CABIN_TYPE : CABIN_BY_NAME[cabinName])?.cover ?? null;
 }
 
-/** Imaginile generale, folosite pe landing în afara cardurilor. */
+/**
+ * Fotografiile din afara cardului cabanei și a galeriei, toate din galerie. Fiecare fotografie apare într-un singur loc din site:
+ * nu e nici în card, nici în altă secțiune, nici pe altă pagină (galeria întreagă e singura care le are pe toate).
+ * Paginile de cont și pagina 404 și le iau din CSS (login.scss, register.scss, forgot-password.scss, not-found.ts): 05, 08, 25 și 26;
+ * `cover` de mai sus e 02. Testul din e2e/photos.spec.ts citește paginile și verifică să nu se repete nimic.
+ */
 export const SITE_PHOTOS = {
-  architecture: '/images/hlm-path-dusk.webp',
-  interior:     '/images/hlm-glass-wall.webp',
-  exterior:     '/images/hlm-garden-dusk.webp',
-  comfort:      '/images/hlm-bedroom-warm.webp',
-  nearby:       '/images/hlm-valley.webp'
+  /** „De ce arată locul așa”: afară, înăuntru, seara */
+  about: ['/images/gallery/03.webp', '/images/gallery/10.webp', '/images/gallery/06.webp'],
+  /** Dotări și facilități: câte una pe grup (dormitorul și baia au două, una sub alta) */
+  amenities: {
+    living:  '/images/gallery/14.webp',
+    bedroom: '/images/gallery/17.webp',
+    bath:    '/images/gallery/22.webp',
+    outside: '/images/gallery/23.webp',
+    comfort: '/images/gallery/07.webp',
+    nearby:  '/images/gallery/27.webp',
+  },
 };

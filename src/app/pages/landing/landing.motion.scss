@@ -55,7 +55,8 @@
   from { clip-path: inset(14% 12% round 56px); scale: 0.92; translate: 0 48px; }
   to { clip-path: inset(0 round var(--r-lg)); scale: 1; translate: 0 0; }
 }
-@keyframes glide { from { translate: 0 -7%; } to { translate: 0 7%; } }
+/* Zoom 1.1 lasă 5% de fiecare parte, deci alunecarea de ±4,5% nu descoperă marginea, iar din fotografie se pierde puțin */
+@keyframes glide { from { translate: 0 -4.5%; } to { translate: 0 4.5%; } }
 @keyframes deal-in { from { translate: 0 44px; scale: 0.92; rotate: 2deg; } }
 @keyframes slide-r { from { translate: 48px 0; } }
 @keyframes slide-l { from { translate: -40px 0; } }
@@ -68,10 +69,15 @@
       @include scrub(open-frame, --vis, entry 8% entry 100%, cubic-bezier(0.3, 0, 0.2, 1));
 
       img {
-        scale: 1.16;
+        scale: 1.1;
         animation: glide linear both;
         animation-timeline: --vis;
         animation-range: cover 0% cover 100%;
+      }
+      /* Cele două fotografii suprapuse nu se zoomează și nu alunecă: s-ar încălca una pe alta */
+      img.top, img.pair {
+        scale: 1;
+        animation: none;
       }
     }
 

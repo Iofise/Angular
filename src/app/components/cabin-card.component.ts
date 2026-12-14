@@ -29,7 +29,7 @@ let lastIndex = 0;
           <div class="strip" #strip (scroll)="onScroll()" tabindex="0" role="group" [attr.aria-label]="('Fotografii' | t) + ': ' + title">
             @for (p of photos; track p.src) {
               <a class="slide" routerLink="/galerie" [fragment]="p.roomId" tabindex="-1" draggable="false">
-                <img [src]="p.thumb" [srcset]="p.thumb + ' 720w, ' + p.src + ' 1600w'" sizes="(min-width: 1240px) 700px, (min-width: 760px) 58vw, 100vw"
+                <img [src]="p.thumb" [style.object-position]="p.focus" [srcset]="p.thumb + ' 720w, ' + p.src + ' 1600w'" sizes="(min-width: 1240px) 700px, (min-width: 760px) 58vw, 100vw"
                      [alt]="(p.room | t) + ' – ' + (p.label | t)" loading="lazy" draggable="false" />
               </a>
             }
@@ -331,7 +331,7 @@ let lastIndex = 0;
         }
 
         .slide img {
-          scale: 1.22;
+          scale: 1.12;
           animation: pan linear both;
           animation-timeline: --media;
           animation-range: cover 0% cover 100%;
@@ -364,9 +364,10 @@ let lastIndex = 0;
       from { clip-path: inset(15% 13% round 64px); scale: 0.9; translate: 0 56px; }
       to { clip-path: inset(0 round 12px); scale: 1; translate: 0 0; }
     }
+    /* Zoom 1.12 lasă 6% de fiecare parte: alunecarea de ±4% nu descoperă marginea, iar din poză se pierde puțin */
     @keyframes pan {
-      from { translate: 0 -8%; }
-      to { translate: 0 8%; }
+      from { translate: 0 -4%; }
+      to { translate: 0 4%; }
     }
     @keyframes chip {
       from { scale: 0.5; rotate: var(--tilt, 0deg); translate: 0 18px; }

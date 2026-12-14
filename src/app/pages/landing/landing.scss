@@ -401,6 +401,10 @@ section[id] { scroll-margin-top: 90px; }
   }
 
   img.on { opacity: 1; transform: scale(1); }
+
+  /* Grupul cu două fotografii: sus dormitorul, jos baia, cu o linie de fond între ele */
+  img.top { inset: 0 0 auto 0; height: 63%; }
+  img.pair { inset: auto 0 0 0; height: 36.5%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -874,7 +878,8 @@ footer {
   /* minmax(0, …): fără el, min-height + aspect-ratio lățesc coloana peste ecran (462px la 375px) */
   .amenities-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   /* width explicit: un element cu aspect-ratio nu se întinde singur în grid și ar ieși din ecran */
-  .amenity-visual { width: 100%; min-height: 260px; aspect-ratio: 16 / 9; order: -1; }
+  /* Același cadru în picioare (4:5) ca lângă listă, ca fotografiile alese pentru el să se vadă la fel; pe tabletă nu se lățește peste 520px */
+  .amenity-visual { width: 100%; max-width: 520px; margin-inline: auto; min-height: 260px; aspect-ratio: 4 / 5; order: -1; }
 
   .contact-layout { grid-template-columns: 1fr; }
   .contact-details { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }

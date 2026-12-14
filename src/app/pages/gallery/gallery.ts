@@ -28,7 +28,7 @@ import { TPipe } from '../../i18n/i18n';
       <nav class="rooms" [attr.aria-label]="'Încăperi' | t">
         @for (room of rooms; track room.id) {
           <button type="button" (click)="jump(room.id)">
-            <img [src]="room.photos[0].thumb" alt="" [attr.width]="room.photos[0].w" [attr.height]="room.photos[0].h" />
+            <img [src]="room.photos[0].thumb" [style.object-position]="room.photos[0].focus" alt="" [attr.width]="room.photos[0].w" [attr.height]="room.photos[0].h" />
             <span>{{ (room.short ?? room.title) | t }}</span>
           </button>
         }

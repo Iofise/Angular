@@ -24,7 +24,10 @@ import { AuthService } from '../../services/auth.service';
 interface AmenityGroup {
   title: string;
   items: string[];
+  /** Fotografia grupului, într-un cadru în picioare (4:5): lângă listă pe ecran lat, deasupra ei pe telefon */
   image: string;
+  /** O a doua fotografie, sub prima: dormitorul sus, baia jos; `pos` e punctul ei de tăiere */
+  pair?: { src: string; pos: string };
   /** Conturul iconului (viewBox 24), desenat cu linie, ca restul pictogramelor din pagină */
   icon: string;
 }
@@ -139,10 +142,11 @@ export class Landing {
   }
 
   /** Evantaiul din „De ce arată locul așa”: afară, înăuntru, seara */
-  readonly aboutPhotos = [
-    { src: SITE_PHOTOS.architecture, caption: 'Cabana, văzută dinspre potecă' },
-    { src: '/images/hlm-living.webp', caption: 'Zona de zi, deschisă spre balcon' },
-    { src: '/images/hlm-facade-night-tall.webp', caption: 'Fațada de sticlă, seara' },
+  readonly aboutPhotos: { src: string; caption: string; pos?: string }[] = [
+    { src: SITE_PHOTOS.about[0], caption: 'Cabana, văzută dinspre potecă' },
+    // Poza e culcată, cadrul în picioare: centrul cadrului stă pe scaunul suspendat și canapea, nu pe mijlocul geometric
+    { src: SITE_PHOTOS.about[1], caption: 'Zona de zi, deschisă spre balcon', pos: '30% 50%' },
+    { src: SITE_PHOTOS.about[2], caption: 'Fațada de sticlă, seara' },
   ];
   /**
    * Câte un capitol pentru fiecare fotografie din evantai: cu scena fixată se schimbă odată cu poza din față, altfel stau unul sub altul.
@@ -186,7 +190,7 @@ export class Landing {
     {
       title: 'Zona de zi și bucătăria',
       icon: ICON.living,
-      image: SITE_PHOTOS.interior,
+      image: SITE_PHOTOS.amenities.living,
       items: [
         'Bucătărie complet utilată',
         'Espressor, prăjitor, microunde',
@@ -200,7 +204,9 @@ export class Landing {
     {
       title: 'Dormitorul și baia',
       icon: ICON.bed,
-      image: '/images/gallery/19.webp',
+      // Patul cu lampa și geamul triunghiular, iar dedesubt chiuvetele și toaleta (geamul singur nu arăta nimic din ce spune lista)
+      image: SITE_PHOTOS.amenities.bedroom,
+      pair: { src: SITE_PHOTOS.amenities.bath, pos: '50% 58%' },
       items: [
         'Pat queen sub acoperiș',
         'Geam triunghiular spre pădure, lângă pat',
@@ -213,7 +219,7 @@ export class Landing {
     {
       title: 'Exterior',
       icon: ICON.tree,
-      image: SITE_PHOTOS.exterior,
+      image: SITE_PHOTOS.amenities.outside,
       items: [
         'Balcon cu canapea și măsuță, spre pădure',
         'Grătar și masă afară',
@@ -226,7 +232,7 @@ export class Landing {
     {
       title: 'Confort',
       icon: ICON.key,
-      image: '/images/hlm-living.webp',
+      image: SITE_PHOTOS.amenities.comfort,
       items: [
         'Internet Starlink',
         'Self check-in cu cod propriu',
@@ -238,7 +244,7 @@ export class Landing {
     {
       title: 'Prin apropiere',
       icon: ICON.pin,
-      image: SITE_PHOTOS.nearby,
+      image: SITE_PHOTOS.amenities.nearby,
       items: [
         'Pârtia Bran-Zănoaga, aproape de cabane',
         'Castelul Bran – 3 km',

@@ -24,7 +24,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--photo) center / cover no-repeat;
+    background: var(--photo) var(--photo-pos, center) / cover no-repeat;
     animation: settle 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
@@ -141,6 +141,21 @@ input.ant-input { height: 44px; }
     font-weight: 600;
     transition: color 0.2s ease;
     &:hover { color: var(--birch); }
+  }
+}
+
+/* Autentificarea are fotografia în stânga și formularul în dreapta; paginile la care se ajunge din ea (cont nou, parolă uitată) le oglindesc:
+   formularul în stânga, fotografia în dreapta, iar sigla se mută cu ea. Sub 1025 px fotografia e oricum o bandă deasupra. */
+@media (min-width: 1025px) {
+  .auth-shell.flip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+
+    .auth-visual {
+      order: 2;
+      text-align: right;
+      border-right: none;
+      border-left: 1px solid var(--hairline);
+    }
   }
 }
 

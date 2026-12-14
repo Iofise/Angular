@@ -10,6 +10,8 @@ export interface GalleryPhoto {
   /** Mărimea miniaturii, în pixeli: dă forma plăcii din colaj (în picioare sau culcată) */
   w: number;
   h: number;
+  /** Unde stă subiectul poză, când cadrul o taie (object-position): doar pentru pozele pe care centrul geometric nu le prinde bine */
+  focus?: string;
 }
 
 export interface GalleryGroup {
@@ -22,8 +24,8 @@ export interface GalleryGroup {
   photos: GalleryPhoto[];
 }
 
-const photo = (n: string, label: string, w: number, h: number): GalleryPhoto =>
-  ({ src: `/images/gallery/${n}.webp`, thumb: `/images/gallery/${n}-sm.webp`, label, w, h });
+const photo = (n: string, label: string, w: number, h: number, focus?: string): GalleryPhoto =>
+  ({ src: `/images/gallery/${n}.webp`, thumb: `/images/gallery/${n}-sm.webp`, label, w, h, focus });
 
 export const GALLERY: GalleryGroup[] = [
   {
@@ -75,7 +77,8 @@ export const GALLERY: GalleryGroup[] = [
     id: 'baia',
     title: 'Baia',
     photos: [
-      photo('22', 'Baia, cu chiuvetă și toaletă', 576, 720),
+      // Singura poză a băii e în picioare: în cadrele culcate rămân chiuvetele și toaleta, nu tavanul și gresia
+      photo('22', 'Baia, cu chiuvetă și toaletă', 576, 720, '50% 55%'),
     ],
   },
   {
@@ -100,8 +103,12 @@ export interface CardPhoto extends GalleryPhoto {
   room: string;
 }
 
-/** Pozele importante, pentru cardul cabanei: câteva din fiecare încăpere, în ordinea galeriei. Restul sunt în /galerie. */
-const KEY = ['04', '01', '06', '07', '09', '10', '11', '15', '14', '19', '18', '22', '24', '27'];
+/**
+ * Pozele pentru cardul cabanei: câteva din fiecare încăpere, în ordinea galeriei, toate în același cadru 4:3. De aceea sunt culcate:
+ * cele în picioare s-ar tăia la jumătate și le găsești întregi în /galerie. Nu sunt aici pozele pe care le are altă parte din site
+ * (evantaiul, dotările, paginile de cont, sumarul rezervării; vezi SITE_PHOTOS), ca nicio fotografie să nu se repete: de aceea baia (22) lipsește din card.
+ */
+const KEY = ['04', '01', '09', '11', '12', '16', '15', '19', '18', '24'];
 export const CARD_PHOTOS: CardPhoto[] = GALLERY.flatMap(g =>
   g.photos.filter(p => KEY.some(n => p.src.endsWith(`/${n}.webp`))).map(p => ({ ...p, roomId: g.id, room: g.short ?? g.title })),
 );
