@@ -2,11 +2,15 @@
    Paginile de cont, mișcarea panoului — src/app/pages/auth.motion.scss
    Panoul se toarnă: titlul și fiecare câmp urcă pe rând, linia de jos a câmpului se umple ca un lichid când îl alegi,
    butonul se umflă ca un val la hover și se strânge la apăsare, iar o parolă greșită zguduie formularul o dată.
-   Doar transformări, opacitate și culoare, fără filtre sau neclaritate. Cu mișcare redusă nu se mișcă nimic.
+   Pe ecran lat panoul are o margine ondulată, ca un lichid: un val întunecat care, la intrare, se retrage de peste fotografie, iar la
+   trecerea pe altă pagină de cont mătură înapoi peste ea (LiquidLink). Doar transformări, opacitate și culoare, fără filtre sau
+   neclaritate. Cu mișcare redusă nu se mișcă nimic.
    Stă separat de auth.scss (limita de mărime a foii de stil) și își are @keyframes aici, ca Angular să le potrivească numele.
    ========================================================= */
 @use './landing/motion-kit' as *;
 
+@keyframes sheet-reveal { from { scale: 2.1 1; } }
+@keyframes sheet-cover { to { scale: 2.1 1; } }
 @keyframes pour-in { from { opacity: 0; translate: 0 18px; } }
 @keyframes pour-pop { from { opacity: 0; translate: 0 18px; scale: 0.94; } }
 @keyframes wobble {
@@ -16,7 +20,41 @@
   75% { translate: 2px 0; }
 }
 
+/* Marginea ondulată a panoului. Foaia întunecată e în spatele formularului: o fâșie cu marginea ca un val (masca) și restul plin.
+   Culoarea e a paginii, deci în repaus nu se vede decât ondularea peste fotografie. Pe ecran îngust fotografia e o bandă deasupra, fără val. */
+@media (min-width: 1025px) {
+  .auth-panel {
+    isolation: isolate;
+    background: transparent;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 0 -120px;
+      z-index: -1;
+      background: var(--ink);
+      transform-origin: 100% 50%;
+      mask:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100' preserveAspectRatio='none'%3E%3Cpath d='M120 0H66C34 9 98 20 60 31S14 49 56 60S102 76 52 87S42 98 58 100H120Z'/%3E%3C/svg%3E") left top / 120px 100% no-repeat,
+        linear-gradient(#000, #000) right top / calc(100% - 119px) 100% no-repeat;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  @media (min-width: 1025px) {
+    /* Valul se retrage de la stânga la dreapta și descoperă fotografia; la plecare se întoarce peste ea, iar formularul se stinge */
+    .auth-panel::before {
+      --ease: cubic-bezier(0.65, 0, 0.15, 1);
+      animation: sheet-reveal 1.4s var(--ease) 0.2s backwards;
+    }
+    .auth-shell.leaving .auth-panel::before {
+      --ease: cubic-bezier(0.65, 0, 0.35, 1);
+      animation: sheet-cover 0.7s var(--ease) both;
+    }
+    .auth-shell.leaving .auth-form-wrap { opacity: 0; transition: opacity 0.35s ease; }
+  }
+
   /* Titlul, apoi fiecare element al formularului, câte unul la 70 ms */
   .auth-form-wrap {
     h1 { @include enter(pour-in, 0.9s, 0.1s); }

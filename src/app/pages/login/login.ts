@@ -4,6 +4,7 @@ import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 
 import { TPipe, tr } from '../../i18n/i18n';
 import { LangSwitch } from '../../i18n/lang-switch';
+import { LiquidLink } from '../liquid-link';
 import { AuthService } from '../../services/auth.service';
 
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -17,7 +18,7 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
   selector: 'app-login',
   standalone: true,
   imports: [
-    TPipe, LangSwitch, ReactiveFormsModule, RouterModule, NzButtonModule,
+    TPipe, LangSwitch, LiquidLink, ReactiveFormsModule, RouterModule, NzButtonModule,
     NzInputModule, NzFormModule, NzCardModule, NzCheckboxModule
   ],
   templateUrl: './login.html',

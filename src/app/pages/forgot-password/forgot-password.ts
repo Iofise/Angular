@@ -10,12 +10,13 @@ import { strongPassword } from '../../validators/password';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { LiquidLink } from '../liquid-link';
 import { NzFormModule } from 'ng-zorro-antd/form';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [TPipe, LangSwitch, ReactiveFormsModule, RouterModule, NzButtonModule, NzInputModule, NzFormModule],
+  imports: [TPipe, LangSwitch, LiquidLink, ReactiveFormsModule, RouterModule, NzButtonModule, NzInputModule, NzFormModule],
   templateUrl: './forgot-password.html',
   styleUrls: ['../auth.scss', '../auth.motion.scss', './forgot-password.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

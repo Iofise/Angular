@@ -32,7 +32,7 @@
 
         <div class="form-actions">
           <label nz-checkbox formControlName="remember">{{ 'Ține-mă minte' | t }}</label>
-          <a routerLink="/forgot-password" class="forgot-link">{{ 'Ai uitat parola?' | t }}</a>
+          <a liquidLink="/forgot-password" class="forgot-link">{{ 'Ai uitat parola?' | t }}</a>
         </div>
 
         <button nz-button nzType="primary" nzBlock [nzLoading]="isLoading()" class="submit-btn">
@@ -42,7 +42,7 @@
       </form>
 
       <p class="auth-switch">
-        {{ 'Nu ai încă un cont?' | t }} <a routerLink="/register">{{ 'Creează unul' | t }}</a>
+        {{ 'Nu ai încă un cont?' | t }} <a liquidLink="/register">{{ 'Creează unul' | t }}</a>
       </p>
 
     </div>

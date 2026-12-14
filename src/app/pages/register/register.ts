@@ -10,6 +10,7 @@ import { strongPassword } from '../../validators/password';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { LiquidLink } from '../liquid-link';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzCardModule } from 'ng-zorro-antd/card';
 
@@ -17,7 +18,7 @@ import { NzCardModule } from 'ng-zorro-antd/card';
   selector: 'app-register',
   standalone: true,
   imports: [
-    TPipe, LangSwitch,
+    TPipe, LangSwitch, LiquidLink,
     ReactiveFormsModule, RouterModule, NzButtonModule,
     NzInputModule, NzFormModule, NzCardModule
   ],

@@ -61,3 +61,65 @@ test('și la cont nou butonul are valul și câmpurile intră pe rând', async (
   expect(await page.locator('.submit-btn').evaluate(el => getComputedStyle(el).animationName)).toMatch(/pour-pop$/);
   expect(await delay(page, 'form > :nth-child(1)')).toBeLessThan(await delay(page, 'form > :nth-child(3)'));
 });
+
+const sheet = (page: import('@playwright/test').Page, prop: 'animationName' | 'maskImage' | 'translate' | 'scale') =>
+  page.locator('.auth-panel').evaluate((el, p) => getComputedStyle(el, '::before')[p as 'animationName'], prop);
+
+test('pe ecran lat panoul are margine de val, care se retrage de pe fotografie la intrare', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  expect(await sheet(page, 'maskImage')).toContain('svg');
+  expect(await sheet(page, 'animationName')).toMatch(/sheet-reveal$/);
+  await expect.poll(() => sheet(page, 'scale')).toBe('none');
+});
+
+test('linkul spre altă pagină de cont aduce valul înapoi peste fotografie și abia apoi schimbă pagina', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  await expect(page.locator('a[href="/register"]')).toHaveAttribute('href', '/register');
+  await page.locator('a[href="/register"]').click();
+  await expect(page.locator('.auth-shell')).toHaveClass(/leaving/);
+  expect(await sheet(page, 'animationName')).toMatch(/sheet-cover$/);
+  expect(page.url()).toContain('/login');
+  await expect(page).toHaveURL(/\/register$/);
+  // Pagina nouă pornește curată: valul se retrage din nou
+  await expect(page.locator('.auth-shell')).toHaveCount(1);
+  await expect(page.locator('.auth-shell')).not.toHaveClass(/leaving/);
+  expect(await sheet(page, 'animationName')).toMatch(/sheet-reveal$/);
+
+  await page.locator('a[href="/login"]').click();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('un clic cu Ctrl pe link nu e oprit și nici nu pornește valul', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/login');
+  // Ascultătorul din document rulează după cel al linkului: vede dacă linkul a oprit clicul și îl oprește el, ca să nu se deschidă nimic
+  const prevented = await page.locator('a[href="/register"]').evaluate(link => {
+    let seen: boolean | undefined;
+    const spy = (e: Event) => { seen = e.defaultPrevented; e.preventDefault(); };
+    document.addEventListener('click', spy, { once: true });
+    link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+    return seen;
+  });
+  expect(prevented).toBe(false);
+  await expect(page.locator('.auth-shell')).not.toHaveClass(/leaving/);
+  expect(page.url()).toContain('/login');
+});
+
+test('pe telefon sau cu mișcare redusă nu e niciun val: pagina se schimbă direct', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto('/login');
+  expect(await sheet(page, 'maskImage')).toBe('none');
+  await page.locator('a[href="/register"]').click();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.locator('.auth-shell')).toHaveCount(1);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await sheet(page, 'animationName')).toBe('none');
+  await page.locator('a[href="/login"]').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.auth-shell')).toHaveCount(1);
+  await expect(page.locator('.auth-shell')).not.toHaveClass(/leaving/);
+});
