@@ -145,25 +145,38 @@ section[id] { scroll-margin-top: 90px; }
 .hero-content {
   max-width: 620px;
   padding-bottom: 56px;
-  animation: rise 0.8s var(--intro-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both;
 
+  /* Masca pentru titlul care urcă la prima intrare (landing.entrance.scss); marginile negative dau loc cozilor literelor, fără să mute nimic */
   h1 {
     font-size: clamp(32px, 5.2vw, 56px);
     font-weight: 400;
     color: var(--birch);
-    margin: 0 0 28px 0;
+    overflow: hidden;
+    padding: 0.14em 0 0.1em;
+    margin: -0.14em 0 calc(28px - 0.1em) 0;
   }
+  h1 span { display: inline-block; }
 
   .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 }
 
 /* Banda de fapte ocupă toată lățimea, cu separatoare — fără gol în dreapta */
 .hero-facts {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   margin: 0;
-  border-top: 1px solid var(--hairline-hi);
-  animation: rise 0.8s calc(var(--intro-delay, 0s) + 0.1s) cubic-bezier(0.16, 1, 0.3, 1) both;
+  padding-top: 1px;
+
+  /* Linia de sus nu e un chenar: la prima intrare se trage de la stânga la dreapta (landing.entrance.scss) */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: var(--hairline-hi);
+    transform-origin: 0 50%;
+  }
 
   > div {
     padding: 22px 28px 22px 0;
@@ -188,11 +201,6 @@ section[id] { scroll-margin-top: 90px; }
     font-size: 19px;
     color: var(--birch);
   }
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* =========================================================

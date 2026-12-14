@@ -17,7 +17,7 @@ import { NzFormModule } from 'ng-zorro-antd/form';
   standalone: true,
   imports: [TPipe, LangSwitch, ReactiveFormsModule, RouterModule, NzButtonModule, NzInputModule, NzFormModule],
   templateUrl: './forgot-password.html',
-  styleUrls: ['../auth.scss', './forgot-password.scss'],
+  styleUrls: ['../auth.scss', '../auth.motion.scss', './forgot-password.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ForgotPassword implements OnInit {

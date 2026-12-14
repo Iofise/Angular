@@ -21,12 +21,14 @@ import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
     NzInputModule, NzFormModule, NzCardModule, NzCheckboxModule
   ],
   templateUrl: './login.html',
-  styleUrls: ['../auth.scss', './login.scss'],
+  styleUrls: ['../auth.scss', '../auth.motion.scss', './login.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush // <-- Adăugat pentru performanță
 })
 export class Login implements OnInit {
   loginForm: FormGroup;
   isLoading = signal(false);
+  /** O parolă greșită zguduie formularul o dată (clasa `wobble`, scoasă când se termină mișcarea) */
+  failed = signal(false);
 
   private authService = inject(AuthService);
   private fb = inject(FormBuilder);
@@ -84,6 +86,7 @@ export class Login implements OnInit {
 
     if (!result.success) {
       this.message.error(result.message);
+      this.failed.set(true);
       return;
     }
 

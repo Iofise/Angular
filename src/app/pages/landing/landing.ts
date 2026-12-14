@@ -64,7 +64,7 @@ const ICON = {
     EuroPipe
   ],
   templateUrl: './landing.html',
-  styleUrls: ['./landing.scss', './landing.motion.scss', './landing.motifs.scss'],
+  styleUrls: ['./landing.scss', './landing.motion.scss', './landing.motifs.scss', './landing.entrance.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Landing {

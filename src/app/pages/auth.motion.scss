@@ -1,0 +1,89 @@
+/* =========================================================
+   Paginile de cont, mișcarea panoului — src/app/pages/auth.motion.scss
+   Panoul se toarnă: titlul și fiecare câmp urcă pe rând, linia de jos a câmpului se umple ca un lichid când îl alegi,
+   butonul se umflă ca un val la hover și se strânge la apăsare, iar o parolă greșită zguduie formularul o dată.
+   Doar transformări, opacitate și culoare, fără filtre sau neclaritate. Cu mișcare redusă nu se mișcă nimic.
+   Stă separat de auth.scss (limita de mărime a foii de stil) și își are @keyframes aici, ca Angular să le potrivească numele.
+   ========================================================= */
+@use './landing/motion-kit' as *;
+
+@keyframes pour-in { from { opacity: 0; translate: 0 18px; } }
+@keyframes pour-pop { from { opacity: 0; translate: 0 18px; scale: 0.94; } }
+@keyframes wobble {
+  15% { translate: -9px 0; }
+  35% { translate: 7px 0; }
+  55% { translate: -4px 0; }
+  75% { translate: 2px 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Titlul, apoi fiecare element al formularului, câte unul la 70 ms */
+  .auth-form-wrap {
+    h1 { @include enter(pour-in, 0.9s, 0.1s); }
+    .auth-sub { @include enter(pour-in, 0.9s, 0.2s); }
+    form > * { @include enter(pour-in, 0.9s, 0.25s); }
+    .auth-switch { @include enter(pour-in, 0.9s, 0.7s); }
+  }
+  @for $i from 1 through 9 {
+    .auth-form-wrap form > :nth-child(#{$i}) { animation-delay: #{0.2 + $i * 0.07}s; }
+  }
+
+  /* Butonul intră ultimul și se așază cu o mică săritură, ca o picătură care cade */
+  /* `form > .submit-btn`: ca să bată regula `form > *` de mai sus, care are aceeași greutate cu atributele de încapsulare */
+  .auth-form-wrap form > .submit-btn {
+    --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: pour-pop 0.9s var(--ease) 0.7s backwards;
+  }
+
+  /* Linia de jos a câmpului se umple de la stânga la dreapta când îl alegi, cu cuprul mai deschis decât chenarul */
+  :host ::ng-deep .auth-form-wrap .ant-form-item-control-input-content {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 1px 0 1px;
+      height: 2px;
+      border-radius: 0 0 var(--r-sm) var(--r-sm);
+      background: var(--ember-text);
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    &:focus-within::after { transform: scaleX(1); }
+  }
+
+  /* Butonul: un val de cupru mai deschis se ridică de jos la hover (culoarea de hover a lui Ant e oprită ca valul să se vadă) și se strânge la apăsare */
+  .auth-form-wrap form > .submit-btn.ant-btn.ant-btn-primary {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    &:hover { background: var(--ember) !important; }
+    &:active { scale: 0.97; }
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: 150%;
+      aspect-ratio: 1;
+      margin-left: -75%;
+      border-radius: 50%;
+      background: var(--ember-hi);
+      z-index: -1;
+      transition: translate 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    &:hover::before { translate: 0 -24%; }
+  }
+
+  /* Parola greșită: formularul se zguduie o dată și se liniștește */
+  .login-form.wobble {
+    --ease: cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    animation: wobble 0.55s var(--ease);
+  }
+}

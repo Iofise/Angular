@@ -22,7 +22,7 @@ import { NzCardModule } from 'ng-zorro-antd/card';
     NzInputModule, NzFormModule, NzCardModule
   ],
   templateUrl: './register.html',
-  styleUrls: ['../auth.scss', './register.scss']
+  styleUrls: ['../auth.scss', '../auth.motion.scss', './register.scss']
 })
 export class Register {
   registerForm: FormGroup;

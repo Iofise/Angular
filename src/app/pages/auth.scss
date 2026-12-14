@@ -54,7 +54,6 @@
 .auth-form-wrap {
   width: 100%;
   max-width: 380px;
-  animation: rise 0.6s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   h1 {
     font-size: clamp(30px, 3vw, 38px);
@@ -166,5 +165,5 @@ input.ant-input { height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-visual::before, .auth-form-wrap { animation: none; }
+  .auth-visual::before { animation: none; }
 }

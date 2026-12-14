@@ -14,7 +14,7 @@
 
       <h1>{{ 'Bine ai revenit' | t }}</h1>
 
-      <form nz-form [formGroup]="loginForm" nzLayout="vertical" (ngSubmit)="submitForm()" class="login-form">
+      <form nz-form [formGroup]="loginForm" nzLayout="vertical" (ngSubmit)="submitForm()" class="login-form" [class.wobble]="failed()" (animationend)="$event.target === $event.currentTarget && failed.set(false)">
 
         <nz-form-item>
           <nz-form-label nzFor="email">{{ 'Email' | t }}</nz-form-label>

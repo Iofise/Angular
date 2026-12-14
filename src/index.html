@@ -75,7 +75,8 @@
     <span class="motto">Pădurea începe chiar de la ușă</span>
   </div>
   <!-- La fiecare încărcare a primei pagini (și la refresh), nu la navigarea dintre pagini. Cookie-ul `skip-intro` nu e pus de site: îl pun
-       testele e2e, ca să sară peste intro. Cu mișcare redusă nu se arată; hero-ul își amână intrarea cât timp ușile sunt închise (--intro-delay). -->
+       testele e2e, ca să sară peste intro. Cu mișcare redusă nu se arată. Cât joacă intro-ul, <html> primește clasa `entering` și --intro-delay:
+       navigația și textul din hero își amână intrarea până se deschid ușile (landing.entrance.scss) și intră o singură dată, la prima intrare pe pagină. -->
   <script>
     (function () {
       var intro = document.getElementById('intro');
@@ -83,11 +84,14 @@
       var skip = !/^\/(landing)?\/?$/.test(location.pathname) || /(^|; )skip-intro=1/.test(document.cookie) || matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (skip) { intro.remove(); return; }
       var root = document.documentElement;
-      root.style.setProperty('--intro-delay', '2.35s');
+      root.classList.add('entering');
+      root.style.setProperty('--intro-delay', '2.95s');
       if (/(^|;\s*)lang=en(;|$)/.test(document.cookie)) intro.querySelector('.motto').textContent = 'The forest begins right at the door';
-      var done = function () { intro.remove(); root.style.removeProperty('--intro-delay'); };
+      var done = function () { intro.remove(); };
       intro.addEventListener('animationend', function (e) { if (e.animationName === 'intro-door-r') done(); });
       setTimeout(done, 5000);
+      // Intrarea textului și a navigației se termină cam la 4,7 s; abia apoi se șterg clasa și întârzierea (altfel ar sări animațiile în curs)
+      setTimeout(function () { root.classList.remove('entering'); root.style.removeProperty('--intro-delay'); }, 6000);
     })();
   </script>
   <app-root></app-root>
