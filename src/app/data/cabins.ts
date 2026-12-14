@@ -67,12 +67,12 @@ export function coverFor(cabinName: string): string | null {
 /**
  * Fotografiile din afara cardului cabanei și a galeriei, toate din galerie. Fiecare fotografie apare într-un singur loc din site:
  * nu e nici în card, nici în altă secțiune, nici pe altă pagină (galeria întreagă e singura care le are pe toate).
- * Paginile de cont și pagina 404 și le iau din CSS (login.scss, register.scss, forgot-password.scss, not-found.ts): 05, 08, 25 și 26;
+ * Paginile de cont și pagina 404 și le iau din CSS (login.scss, register.scss, forgot-password.scss, not-found.ts): 06, 08, 25 și 12;
  * `cover` de mai sus e 02. Testul din e2e/photos.spec.ts citește paginile și verifică să nu se repete nimic.
  */
 export const SITE_PHOTOS = {
   /** „De ce arată locul așa”: afară, înăuntru, seara */
-  about: ['/images/gallery/03.webp', '/images/gallery/10.webp', '/images/gallery/06.webp'],
+  about: ['/images/gallery/03.webp', '/images/gallery/10.webp', '/images/gallery/05.webp'],
   /** Dotări și facilități: câte una pe grup (dormitorul și baia au două, una sub alta) */
   amenities: {
     living:  '/images/gallery/14.webp',

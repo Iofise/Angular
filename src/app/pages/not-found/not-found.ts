@@ -27,7 +27,7 @@ import { TPipe } from '../../i18n/i18n';
       padding: 40px 24px;
       background-image:
         linear-gradient(rgba(16, 12, 10, 0.86), rgba(16, 12, 10, 0.96)),
-        url('/images/gallery/26.webp');
+        url('/images/gallery/12.webp');
       background-size: cover;
       background-position: center;
     }

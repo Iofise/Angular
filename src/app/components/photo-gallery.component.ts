@@ -33,7 +33,7 @@ const GROUPS = GALLERY.map(g => ({ id: g.id, title: g.title, lead: g.photos[0], 
                 <div class="col">
                   @for (p of col; track p.src) {
                     <button type="button" class="thumb" [style.aspect-ratio]="1 / ratio(p)" (click)="open(p.src)">
-                      <img [src]="p.thumb" [alt]="p.label | t" loading="lazy" [attr.width]="p.w" [attr.height]="p.h" />
+                      <img [src]="p.thumb" [srcset]="p.src + ' 2x'" [alt]="p.label | t" loading="lazy" [attr.width]="p.w" [attr.height]="p.h" />
                       <span class="cap" aria-hidden="true">{{ p.label | t }}</span>
                     </button>
                   }

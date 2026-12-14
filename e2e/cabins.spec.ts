@@ -99,7 +99,7 @@ test('despre: scena rămâne fixată cât derulezi, iar legenda și linia de pro
   await expect.poll(async () => Math.round((await filled()) * 10)).toBe(5);
 
   await goTo(0.96);
-  await expect.poll(caption).toBe('Fațada de sticlă, seara');
+  await expect.poll(caption).toBe('Cabana, luminată seara');
   await expect.poll(chapter).toBe('Seara, lumin');
   await expect.poll(front).toBe(3);
   // Tot textul încape în ecran cât timp scena e fixată

@@ -2,6 +2,8 @@
  * Galeria completă, pe încăperi, ca turul foto de pe platformele de cazare. Fotografiile vin din anunțul public
  * (cu acordul proprietarului); `NN.webp` are maximum 1600px pentru fereastra pe tot ecranul, `NN-sm.webp` 720px
  * pentru grilă. Legendele spun doar ce se vede în poză.
+ * Pozele care apar mai mari decât fișierul pe ecrane retina (08 și 25 pe paginile de cont, 17 și 27 la dotări, 09 și 15 în galerie) au fost mărite de 1,5 ori
+ * cu Lanczos și o ușoară accentuare, ca să nu se vadă moi: ffmpeg -vf "scale=1.5x:flags=lanczos,unsharp=5:5:0.7:5:5:0.0" apoi cwebp -q 70 -m 6 -sharp_yuv.
  */
 export interface GalleryPhoto {
   src: string;
@@ -108,7 +110,7 @@ export interface CardPhoto extends GalleryPhoto {
  * cele în picioare s-ar tăia la jumătate și le găsești întregi în /galerie. Nu sunt aici pozele pe care le are altă parte din site
  * (evantaiul, dotările, paginile de cont, sumarul rezervării; vezi SITE_PHOTOS), ca nicio fotografie să nu se repete: de aceea baia (22) lipsește din card.
  */
-const KEY = ['04', '01', '09', '11', '12', '16', '15', '19', '18', '24'];
+const KEY = ['04', '01', '09', '11', '16', '15', '19', '18', '24'];
 export const CARD_PHOTOS: CardPhoto[] = GALLERY.flatMap(g =>
   g.photos.filter(p => KEY.some(n => p.src.endsWith(`/${n}.webp`))).map(p => ({ ...p, roomId: g.id, room: g.short ?? g.title })),
 );

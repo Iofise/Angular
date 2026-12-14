@@ -146,7 +146,7 @@ export class Landing {
     { src: SITE_PHOTOS.about[0], caption: 'Cabana, văzută dinspre potecă' },
     // Poza e culcată, cadrul în picioare: centrul cadrului stă pe scaunul suspendat și canapea, nu pe mijlocul geometric
     { src: SITE_PHOTOS.about[1], caption: 'Zona de zi, deschisă spre balcon', pos: '30% 50%' },
-    { src: SITE_PHOTOS.about[2], caption: 'Fațada de sticlă, seara' },
+    { src: SITE_PHOTOS.about[2], caption: 'Cabana, luminată seara', pos: '30% 50%' },
   ];
   /**
    * Câte un capitol pentru fiecare fotografie din evantai: cu scena fixată se schimbă odată cu poza din față, altfel stau unul sub altul.

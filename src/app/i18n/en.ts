@@ -39,6 +39,7 @@ export const EN: Record<string, string> = {
   "Zona de zi, deschisă spre balcon": "The living area, open to the balcony",
   "Balconul, lângă peretele de sticlă": "The balcony, beside the glass wall",
   "Fațada de sticlă, seara": "The glass front at night",
+  "Cabana, luminată seara": "The cabin, lit up at night",
   "Galerie": "Gallery",
   "Galerie foto": "Photo gallery",
   "Toate cele {0} de fotografii": "All {0} photos",
