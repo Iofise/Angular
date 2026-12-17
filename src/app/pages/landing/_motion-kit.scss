@@ -9,7 +9,7 @@
   animation-range: $range;
 }
 
-/* Intrarea la prima încărcare: pornește când se deschid ușile din intro (--intro-delay, pus doar cât joacă intro-ul).
+/* Intrarea la prima încărcare: pornește când se stinge intro-ul (--intro-delay, pus doar cât joacă intro-ul).
    Cu `backwards` elementul stă ascuns până îi vine rândul, iar la sfârșit revine singur la stilul lui. */
 @mixin enter($name, $duration, $delay) {
   --ease: cubic-bezier(0.16, 1, 0.3, 1);

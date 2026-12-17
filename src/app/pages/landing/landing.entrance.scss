@@ -1,6 +1,6 @@
 /* =========================================================
    LANDING, INTRAREA LA PRIMA ÎNCĂRCARE — src/app/pages/landing/landing.entrance.scss
-   După intro (ușile se trag), navigația și textul din hero intră curat, pe rând: bara de sus, linkurile, titlul
+   După intro (se stinge peste hero), navigația și textul din hero intră curat, pe rând: bara de sus, linkurile, titlul
    (urcă din mască, ca titlurile secțiunilor), butonul, linia și faptele. Doar transformări și opacitate.
    Se joacă o singură dată, cât <html> are clasa `entering` (pusă de intro-ul din index.html, nu și cu mișcare redusă):
    la întoarcerea din altă pagină sau fără intro hero-ul apare direct, fără să se mai joace.

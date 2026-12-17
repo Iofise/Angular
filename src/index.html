@@ -22,40 +22,72 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- Intro: logo-ul apare, se mărește și trecem prin el, iar două uși se deschid peste site. CSS pur, doar transform și opacity;
-       stă aici, nu în componente, ca să apară din prima, înainte de JavaScript. Numele animațiilor sunt globale, deci build-ul nu le atinge. -->
+  <!-- Intro: pe fondul închis apar logo-ul și liniile fine de relief, apoi o capsulă se deschide în centru peste poza din hero, i se alătură două mai mici,
+       se unesc și poza umple ecranul; logo-ul se stinge, iar intro-ul se șterge peste hero, care are aceeași poză (nu se vede nicio săritură).
+       CSS pur (fără JavaScript pe drum); stă aici, nu în componente, ca să apară din prima, înainte de Angular. Numele animațiilor sunt globale, deci build-ul nu le atinge. -->
   <style>
-    #intro { --w: clamp(150px, 26vmin, 300px); position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; contain: strict; }
-    #intro .door { position: absolute; top: 0; bottom: 0; width: 50.4%; background: #100C0A; will-change: transform; }
-    #intro .door-l { left: 0; box-shadow: 1px 0 0 rgba(246, 242, 236, 0.07), 44px 0 64px -34px rgba(0, 0, 0, 0.95); animation: intro-door-l 0.95s cubic-bezier(0.77, 0, 0.18, 1) 2.2s both; }
-    #intro .door-r { right: 0; box-shadow: -1px 0 0 rgba(246, 242, 236, 0.07), -44px 0 64px -34px rgba(0, 0, 0, 0.95); animation: intro-door-r 0.95s cubic-bezier(0.77, 0, 0.18, 1) 2.2s both; }
-    #intro .mark { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 0.7733); margin: calc(var(--w) * -0.3867) 0 0 calc(var(--w) * -0.5); will-change: transform, opacity; opacity: 0; animation: intro-mark 3.1s linear both; }
-    #intro .name { position: absolute; left: 0; right: 0; top: calc(50% + var(--w) * 0.24 + 22px); text-align: center; font: 400 clamp(16px, 2.1vmin, 21px) / 1 Fraunces, Georgia, serif; letter-spacing: 0.05em; color: #F6F2EC; opacity: 0; animation: intro-name 2.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both; }
-    #intro .motto { position: absolute; left: 0; right: 0; bottom: calc(clamp(28px, 7vh, 64px) + env(safe-area-inset-bottom, 0px)); padding: 0 24px; text-align: center; font: 400 clamp(14px, 1.7vmin, 17px) / 1.4 Fraunces, Georgia, serif; letter-spacing: 0.04em; color: rgba(246, 242, 236, 0.62); opacity: 0; animation: intro-motto 2s cubic-bezier(0.16, 1, 0.3, 1) 1s both; }
-    @keyframes intro-door-l { to { transform: translate3d(-101%, 0, 0); } }
-    @keyframes intro-door-r { to { transform: translate3d(101%, 0, 0); } }
+    #intro { --w: clamp(120px, 17vmin, 200px); position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; contain: strict; background: #100C0A; animation: intro-out 0.5s ease-in-out 2.9s both; }
+    #intro .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #intro .lines path { fill: none; stroke: #C99464; stroke-width: 1.2; stroke-linecap: round; opacity: 0.24; stroke-dasharray: 1; stroke-dashoffset: 1; animation: intro-line 2.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both; }
+    #intro .photo { position: absolute; inset: 0; will-change: transform; animation: intro-zoom 1.2s cubic-bezier(0.16, 1, 0.3, 1) 1.75s both; }
+    #intro .win { position: absolute; inset: 0; background: url(/images/story/walk-start.webp) 50% 50% / cover no-repeat; }
+    #intro .win-c { animation: intro-win-c 1.05s cubic-bezier(0.7, 0, 0.12, 1) 1.75s both; }
+    #intro .win-r { animation: intro-win-r 0.95s cubic-bezier(0.7, 0, 0.12, 1) 1.9s both; }
+    #intro .win-l { animation: intro-win-l 0.9s cubic-bezier(0.7, 0, 0.12, 1) 1.95s both; }
+    #intro .mark { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 0.7733); margin: calc(var(--w) * -0.3867) 0 0 calc(var(--w) * -0.5); will-change: transform, opacity; opacity: 0; animation: intro-mark 3.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+    #intro .name { position: absolute; left: 0; right: 0; top: calc(50% + var(--w) * 0.3867 + 20px); text-align: center; font: 400 clamp(16px, 2.1vmin, 21px) / 1 Fraunces, Georgia, serif; letter-spacing: 0.05em; color: #F6F2EC; opacity: 0; animation: intro-name 2.7s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both; }
+    #intro .motto { position: absolute; left: 0; right: 0; bottom: calc(clamp(28px, 7vh, 64px) + env(safe-area-inset-bottom, 0px)); padding: 0 24px; text-align: center; font: 400 clamp(14px, 1.7vmin, 17px) / 1.4 Fraunces, Georgia, serif; letter-spacing: 0.04em; color: rgba(246, 242, 236, 0.62); opacity: 0; animation: intro-motto 2.1s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both; }
+    @keyframes intro-line { to { stroke-dashoffset: 0; } }
+    @keyframes intro-zoom { from { transform: scale(1.12); } to { transform: none; } }
+    /* Capsulele (stadion) cresc din mijlocul ecranului până umplu tot: mărimile sunt în vmin, ca să fie înalte și înguste și pe telefon, și pe monitor */
+    @keyframes intro-win-c {
+      0% { opacity: 0; clip-path: inset(27% calc(50% - 14vmin) 27% calc(50% - 14vmin) round 999px); }
+      12% { opacity: 1; }
+      100% { opacity: 1; clip-path: inset(0px 0px 0px 0px round 0px); }
+    }
+    @keyframes intro-win-r {
+      0% { opacity: 0; clip-path: inset(18% calc(50% - 40vmin) 18% calc(50% + 31vmin) round 999px); }
+      14% { opacity: 1; }
+      100% { opacity: 1; clip-path: inset(0px 0px 0px 0px round 0px); }
+    }
+    @keyframes intro-win-l {
+      0% { opacity: 0; clip-path: inset(25% calc(50% + 31vmin) 25% calc(50% - 40vmin) round 999px); }
+      14% { opacity: 1; }
+      100% { opacity: 1; clip-path: inset(0px 0px 0px 0px round 0px); }
+    }
     @keyframes intro-mark {
-      0% { opacity: 0; transform: scale(0.5); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-      26% { opacity: 1; transform: scale(0.6); }
-      71% { opacity: 1; transform: scale(0.62); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4); }
-      100% { opacity: 0; transform: scale(1); }
+      0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+      18%, 80% { opacity: 1; transform: none; }
+      100% { opacity: 0; transform: scale(1.03); animation-timing-function: ease-in; }
     }
     @keyframes intro-name {
       0% { opacity: 0; transform: translate3d(0, 8px, 0); }
-      26%, 78% { opacity: 1; transform: none; }
+      22%, 78% { opacity: 1; transform: none; }
       100% { opacity: 0; transform: none; }
     }
     @keyframes intro-motto {
       0% { opacity: 0; transform: translate3d(0, 10px, 0); }
-      30%, 75% { opacity: 1; transform: none; }
+      24%, 74% { opacity: 1; transform: none; }
       100% { opacity: 0; transform: none; }
     }
+    @keyframes intro-out { to { opacity: 0; } }
     @media (prefers-reduced-motion: reduce), print { #intro { display: none; } }
   </style>
 </head>
 <body>
   <div id="intro" aria-hidden="true" inert>
-    <i class="door door-l"></i><i class="door door-r"></i>
+    <svg class="lines" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+      <path pathLength="1" style="--d:0.05s" d="M-100 155C-83 157 -33 165 0 165C33 166 67 161 100 158C133 155 167 149 200 146C233 143 267 142 300 140C333 139 367 140 400 137C433 135 467 131 500 127C533 123 567 116 600 114C633 112 667 110 700 114C733 117 767 127 800 136C833 144 867 158 900 166C933 174 967 180 1000 184C1033 187 1067 185 1100 184C1133 184 1167 181 1200 180C1233 179 1283 179 1300 178"/>
+      <path pathLength="1" style="--d:0.12s" d="M-100 218C-83 220 -33 229 0 230C33 230 67 225 100 221C133 218 167 211 200 207C233 204 267 202 300 201C333 199 367 200 400 197C433 195 467 190 500 186C533 181 567 172 600 170C633 167 667 166 700 170C733 174 767 185 800 195C833 205 867 221 900 230C933 240 967 247 1000 251C1033 255 1067 253 1100 252C1133 251 1167 248 1200 247C1233 245 1283 245 1300 245"/>
+      <path pathLength="1" style="--d:0.19s" d="M-100 281C-83 283 -33 294 0 294C33 295 67 289 100 285C133 280 167 272 200 269C233 265 267 263 300 261C333 259 367 260 400 257C433 254 467 249 500 244C533 239 567 229 600 226C633 223 667 221 700 226C733 231 767 243 800 255C833 266 867 284 900 295C933 305 967 314 1000 319C1033 323 1067 320 1100 319C1133 319 1167 315 1200 313C1233 312 1283 312 1300 312"/>
+      <path pathLength="1" style="--d:0.26s" d="M-100 344C-83 346 -33 358 0 359C33 360 67 353 100 348C133 343 167 334 200 330C233 325 267 324 300 322C333 320 367 321 400 317C433 314 467 308 500 302C533 296 567 285 600 282C633 279 667 277 700 282C733 287 767 302 800 315C833 327 867 347 900 359C933 371 967 381 1000 386C1033 391 1067 388 1100 387C1133 386 1167 382 1200 380C1233 379 1283 379 1300 378"/>
+      <path pathLength="1" style="--d:0.33s" d="M-100 407C-83 409 -33 423 0 423C33 424 67 417 100 411C133 406 167 396 200 391C233 386 267 384 300 382C333 380 367 381 400 377C433 374 467 367 500 360C533 354 567 342 600 338C633 334 667 332 700 338C733 344 767 360 800 374C833 388 867 411 900 424C933 437 967 448 1000 453C1033 459 1067 456 1100 455C1133 454 1167 449 1200 447C1233 445 1283 445 1300 445"/>
+      <path pathLength="1" style="--d:0.40s" d="M-100 470C-83 473 -33 487 0 488C33 489 67 481 100 475C133 469 167 458 200 453C233 447 267 445 300 443C333 440 367 441 400 437C433 433 467 426 500 419C533 411 567 398 600 394C633 390 667 388 700 394C733 401 767 418 800 434C833 450 867 474 900 488C933 503 967 515 1000 521C1033 527 1067 523 1100 522C1133 521 1167 516 1200 514C1233 512 1283 512 1300 512"/>
+      <path pathLength="1" style="--d:0.47s" d="M-100 532C-83 536 -33 552 0 553C33 553 67 544 100 538C133 532 167 520 200 514C233 508 267 506 300 503C333 500 367 501 400 497C433 493 467 485 500 477C533 469 567 455 600 450C633 446 667 443 700 450C733 458 767 476 800 493C833 511 867 537 900 553C933 569 967 582 1000 588C1033 595 1067 591 1100 590C1133 589 1167 583 1200 581C1233 579 1283 579 1300 578"/>
+      <path pathLength="1" style="--d:0.54s" d="M-100 595C-83 599 -33 616 0 617C33 618 67 608 100 601C133 594 167 582 200 575C233 569 267 566 300 563C333 560 367 562 400 557C433 552 467 544 500 535C533 527 567 511 600 506C633 501 667 499 700 506C733 514 767 535 800 553C833 572 867 600 900 618C933 635 967 649 1000 656C1033 663 1067 659 1100 657C1133 656 1167 650 1200 648C1233 646 1283 645 1300 645"/>
+      <path pathLength="1" style="--d:0.61s" d="M-100 658C-83 662 -33 680 0 682C33 683 67 672 100 665C133 657 167 643 200 637C233 630 267 627 300 624C333 621 367 622 400 617C433 612 467 603 500 593C533 584 567 567 600 562C633 557 667 554 700 562C733 571 767 593 800 613C833 633 867 664 900 682C933 701 967 716 1000 723C1033 731 1067 727 1100 725C1133 724 1167 717 1200 714C1233 712 1283 712 1300 712"/>
+    </svg>
+    <div class="photo"><i class="win win-l"></i><i class="win win-r"></i><i class="win win-c"></i></div>
     <svg class="mark" viewBox="0 0 300 232" fill="none" stroke-linejoin="round" stroke-linecap="round">
       <defs>
         <mask id="i-sun" maskUnits="userSpaceOnUse"><rect width="300" height="232" fill="#fff"/><path d="M22 225 77 100 132 225ZM168 225 225 100 278 225ZM62 225 100 148 150 225ZM150 225 200 148 238 225ZM150 5 197 150 150 222 103 150Z" fill="#000" stroke="#000" stroke-width="21"/></mask>
@@ -76,7 +108,7 @@
   </div>
   <!-- La fiecare încărcare a primei pagini (și la refresh), nu la navigarea dintre pagini. Cookie-ul `skip-intro` nu e pus de site: îl pun
        testele e2e, ca să sară peste intro. Cu mișcare redusă nu se arată. Cât joacă intro-ul, <html> primește clasa `entering` și --intro-delay:
-       navigația și textul din hero își amână intrarea până se deschid ușile (landing.entrance.scss) și intră o singură dată, la prima intrare pe pagină. -->
+       navigația și textul din hero își amână intrarea până se stinge intro-ul (landing.entrance.scss) și intră o singură dată, la prima intrare pe pagină. -->
   <script>
     (function () {
       var intro = document.getElementById('intro');
@@ -85,13 +117,13 @@
       if (skip) { intro.remove(); return; }
       var root = document.documentElement;
       root.classList.add('entering');
-      root.style.setProperty('--intro-delay', '2.95s');
+      root.style.setProperty('--intro-delay', '3.05s');
       if (/(^|;\s*)lang=en(;|$)/.test(document.cookie)) intro.querySelector('.motto').textContent = 'The forest begins right at the door';
       var done = function () { intro.remove(); };
-      intro.addEventListener('animationend', function (e) { if (e.animationName === 'intro-door-r') done(); });
-      setTimeout(done, 5000);
-      // Intrarea textului și a navigației se termină cam la 4,7 s; abia apoi se șterg clasa și întârzierea (altfel ar sări animațiile în curs)
-      setTimeout(function () { root.classList.remove('entering'); root.style.removeProperty('--intro-delay'); }, 6000);
+      intro.addEventListener('animationend', function (e) { if (e.animationName === 'intro-out') done(); });
+      setTimeout(done, 5500);
+      // Intrarea textului și a navigației se termină cam la 4,8 s; abia apoi se șterg clasa și întârzierea (altfel ar sări animațiile în curs)
+      setTimeout(function () { root.classList.remove('entering'); root.style.removeProperty('--intro-delay'); }, 6500);
     })();
   </script>
   <app-root></app-root>
